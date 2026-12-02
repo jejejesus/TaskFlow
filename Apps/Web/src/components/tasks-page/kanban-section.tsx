@@ -241,12 +241,11 @@ function KanbanCard({
         </p>
       )}
       <Select
-        aria-label={`Cambiar estatus de ${task.title}`}
-        value={task.status}
+        value={String(task.status)}
         disabled={pending}
         onValueChange={(value) => onChangeStatus(task, Number(value) as TaskCurrentStatus)}
       >
-        <SelectTrigger className="w-full">
+        <SelectTrigger className="w-full" aria-label={`Cambiar estatus de ${task.title}`}>
           <SelectValue placeholder="Todos">
             {(value: string) => statusLabels[Number(value)]}
           </SelectValue>

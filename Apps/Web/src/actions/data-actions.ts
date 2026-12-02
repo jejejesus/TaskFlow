@@ -35,6 +35,15 @@ function refreshData() {
   }
 }
 
+export async function listProjectsAction(): Promise<ActionResult<ProjectResponse[]>> {
+  try {
+    const data = await serverApiFetch<ProjectResponse[]>("/projects");
+    return { success: true, data };
+  } catch (cause) {
+    return errorResult(cause);
+  }
+}
+
 export async function saveTaskAction(
   id: string | null,
   input: CreateTaskRequest,
