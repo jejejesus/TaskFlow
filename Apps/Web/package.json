@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "oxlint",
     "test": "vitest run",
+    "test:e2e": "pnpm build && playwright test",
     "test:production": "cross-env TASKFLOW_PRODUCTION_TEST=1 vitest run src/app/production.test.ts",
     "lint:fix": "oxlint --fix",
     "fmt": "oxfmt",
@@ -35,6 +36,7 @@
     "undici": "^6.29.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "^4",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
