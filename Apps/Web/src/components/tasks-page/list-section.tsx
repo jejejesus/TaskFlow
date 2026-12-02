@@ -45,7 +45,14 @@ import {
   TaskResponse,
   TaskAllowedSortFields,
 } from "@/lib/api/tasks";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/toast";
@@ -78,6 +85,7 @@ export default function TasksList({
   queryParams,
   onEdit,
   onDelete,
+  onCreate,
   onSaved,
   onQueryChange,
   onPageChange,
@@ -87,6 +95,7 @@ export default function TasksList({
   queryParams: GetTasksQuery;
   onEdit: (task: TaskResponse) => void;
   onDelete: (taskId: string) => void;
+  onCreate?: () => void;
   onSaved?: (task: TaskResponse) => void;
   onQueryChange: (updates: Partial<GetTasksQuery>) => void;
   onPageChange: (page: number) => void;
@@ -95,6 +104,10 @@ export default function TasksList({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
+  const [filterReset, setFilterReset] = useState(0);
+  const hasFilters = Boolean(
+    queryParams.Search || queryParams.Status !== undefined || queryParams.Priority !== undefined,
+  );
 
   async function handleDuplicateTask(task: TaskResponse) {
     const duplicated: CreateTaskRequest = {
@@ -153,7 +166,7 @@ export default function TasksList({
 
   return (
     <section className="flex flex-1 flex-col gap-6">
-      <TaskQuery queryParams={queryParams} onQueryChange={onQueryChange} />
+      <TaskQuery key={filterReset} queryParams={queryParams} onQueryChange={onQueryChange} />
       {expired && !taskToDelete && <SessionExpired />}
 
       {!loading && tasks.items.length <= 0 ? (
@@ -162,11 +175,33 @@ export default function TasksList({
             <EmptyMedia variant="icon">
               <HugeiconsIcon icon={TaskRemove01Icon} strokeWidth={2} />
             </EmptyMedia>
-            <EmptyTitle>Sin tareas</EmptyTitle>
+            <EmptyTitle>{hasFilters ? "Sin resultados" : "Sin tareas"}</EmptyTitle>
             <EmptyDescription>
-              No tienes tareas asignadas todavía o no hay tareas con los filtros seleccionados.
+              {hasFilters
+                ? "No hay tareas que coincidan con los filtros seleccionados."
+                : "Todavía no tienes tareas."}
             </EmptyDescription>
           </EmptyHeader>
+          <EmptyContent>
+            {hasFilters ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setFilterReset((current) => current + 1);
+                  onQueryChange({
+                    Search: undefined,
+                    Status: undefined,
+                    Priority: undefined,
+                    Page: 1,
+                  });
+                }}
+              >
+                Limpiar filtros
+              </Button>
+            ) : onCreate ? (
+              <Button onClick={onCreate}>Crear primera tarea</Button>
+            ) : null}
+          </EmptyContent>
         </Empty>
       ) : loading ? (
         <Empty>
@@ -449,7 +484,7 @@ export function TaskQuery({
               }
             />
             <TooltipContent>
-              <p>{ascDesc === "asc" ? "Mayor a menor" : "Menor a mayor"}</p>
+              <p>{ascDesc === "asc" ? "Menor a mayor" : "Mayor a menor"}</p>
             </TooltipContent>
           </Tooltip>
         </ButtonGroup>

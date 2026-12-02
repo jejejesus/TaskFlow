@@ -2,11 +2,11 @@
 
 ## High priority
 
-- [ ] Add a project selector to the task form so tasks can be assigned, moved, or unassigned when creating or editing them.
-- [ ] Distinguish an empty task list from an empty filtered result, with actions to create a task or clear list filters.
-- [ ] Add a retry action when tasks fail to load without losing the current view or list filters.
-- [ ] Correct the list sort-direction tooltip so its description matches the selected order.
-- [ ] Add end-to-end coverage for list filters and pagination, Kanban drag and keyboard interactions, failed updates, and expired sessions.
+- [x] Add a project selector to the task form so tasks can be assigned, moved, or unassigned when creating or editing them.
+- [x] Distinguish an empty task list from an empty filtered result, with actions to create a task or clear list filters.
+- [x] Add a retry action when tasks fail to load without losing the current view or list filters.
+- [x] Correct the list sort-direction tooltip so its description matches the selected order.
+- [x] Add end-to-end coverage for list filters and pagination, Kanban drag and keyboard interactions, failed updates, and expired sessions.
 
 ## Usability and performance
 
