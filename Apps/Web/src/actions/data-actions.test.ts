@@ -9,7 +9,6 @@ import {
   changeTaskStatusAction,
   deleteProjectAction,
   deleteTaskAction,
-  listProjectsAction,
   saveProjectAction,
   saveTaskAction,
 } from "./data-actions";
@@ -26,20 +25,6 @@ const task = {
 beforeEach(() => {
   mocks.fetch.mockReset();
   mocks.revalidate.mockReset();
-});
-
-describe("project list action", () => {
-  it("returns projects or the authenticated API error", async () => {
-    mocks.fetch.mockResolvedValueOnce([{ id, name: "Trabajo" }]);
-    expect(await listProjectsAction()).toEqual({ success: true, data: [{ id, name: "Trabajo" }] });
-    expect(mocks.fetch).toHaveBeenCalledWith("/projects");
-    mocks.fetch.mockRejectedValueOnce(new ApiError(401, "Sesión expirada"));
-    expect(await listProjectsAction()).toEqual({
-      success: false,
-      status: 401,
-      error: "Sesión expirada",
-    });
-  });
 });
 
 describe("mutation actions", () => {

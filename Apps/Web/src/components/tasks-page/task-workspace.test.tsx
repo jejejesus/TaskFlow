@@ -18,7 +18,6 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/actions/data-actions", () => ({
   saveTaskAction: vi.fn(),
-  listProjectsAction: vi.fn().mockResolvedValue({ success: true, data: [] }),
   deleteTaskAction: mocks.remove,
 }));
 vi.mock("@/actions/auth-actions", () => ({ logoutAction: vi.fn() }));
@@ -132,54 +131,6 @@ it("preserves a sort change while a search is waiting to debounce", async () => 
       ),
     { timeout: 1500 },
   );
-});
-
-it("offers task creation when the list is empty", async () => {
-  mocks.search = "view=list";
-  render(
-    <TaskWorkspace
-      view="list"
-      query={{}}
-      tasks={{ items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 }}
-    />,
-  );
-  expect(screen.getByText("Sin tareas")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Crear primera tarea" }));
-  expect(await screen.findByRole("dialog", { name: "Nueva tarea" })).toBeInTheDocument();
-});
-
-it("clears only filters when no tasks match", () => {
-  mocks.search =
-    "view=list&search=missing&status=1&priority=2&page=1&sortDirection=desc&pageSize=25";
-  render(
-    <TaskWorkspace
-      view="list"
-      query={{ Search: "missing", Status: TaskCurrentStatus.Todo, Priority: TaskPriority.Medium }}
-      tasks={{ items: [], page: 1, pageSize: 25, totalCount: 0, totalPages: 0 }}
-    />,
-  );
-  expect(screen.getByText("Sin resultados")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Limpiar filtros" }));
-  expect(mocks.replace).toHaveBeenCalledWith(
-    "/my-tasks?view=list&page=1&sortDirection=desc&pageSize=25",
-    { scroll: false },
-  );
-});
-
-it.each(["list", "kanban"] as const)("retries a %s load without changing the URL", (view) => {
-  mocks.search = view === "list" ? "view=list&search=informe&status=1" : "view=kanban";
-  render(
-    <TaskWorkspace
-      view={view}
-      query={{ Search: "informe" }}
-      tasks={null}
-      error={{ message: "No disponible", status: 500 }}
-    />,
-  );
-  expect(screen.getByText("No disponible")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
-  expect(mocks.refresh).toHaveBeenCalledOnce();
-  expect(mocks.replace).not.toHaveBeenCalled();
 });
 
 it("returns to the previous page after deleting its last task", async () => {

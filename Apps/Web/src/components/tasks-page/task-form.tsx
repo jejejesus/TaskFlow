@@ -24,8 +24,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CreateTaskRequest, TaskPriority, TaskResponse } from "@/lib/api/tasks";
-import { listProjectsAction, saveTaskAction } from "@/actions/data-actions";
-import type { ProjectResponse } from "@/lib/api/projects";
+import { saveTaskAction } from "@/actions/data-actions";
 import { SessionExpired } from "@/components/session-expired";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -70,9 +69,6 @@ export default function TaskFormDialog({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
-  const [projects, setProjects] = useState<ProjectResponse[] | null>(null);
-  const [projectError, setProjectError] = useState<string | null>(null);
-  const [projectAttempt, setProjectAttempt] = useState(0);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -100,43 +96,14 @@ export default function TaskFormDialog({
     }
   }, [open, task, defaultProjectId]);
 
-  useEffect(() => {
-    if (!open) return;
-    let active = true;
-    setProjects(null);
-    setProjectError(null);
-    setExpired(false);
-    listProjectsAction()
-      .then((result) => {
-        if (!active) return;
-        if (result.success) {
-          setProjects(result.data);
-        } else {
-          setProjectError(result.error);
-          setExpired(result.status === 401);
-        }
-      })
-      .catch(() => {
-        if (active) setProjectError("No se pudieron cargar los proyectos.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [open, projectAttempt]);
-
-  const projectOptions = [
-    { value: "none", label: "Sin proyecto" },
-    ...(projects ?? []).map((project) => ({ value: project.id, label: project.name })),
-  ];
-
-  const priorities = Object.entries(priorityLabels).map(([key, label]) => ({
+  let priorities = Object.entries(priorityLabels).map(([key, label]) => ({
     value: key,
     label,
   }));
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (submitting || !projects) return;
+    if (submitting) return;
 
     setSubmitting(true);
 
@@ -214,46 +181,6 @@ export default function TaskFormDialog({
               />
             </Field>
 
-            <Field>
-              <FieldLabel htmlFor="project">Proyecto</FieldLabel>
-              <Select
-                items={projectOptions}
-                value={projectId || "none"}
-                onValueChange={(value) => setProjectId(value === "none" ? "" : (value ?? ""))}
-                disabled={submitting || !projects}
-              >
-                <SelectTrigger id="project" className="w-full">
-                  <SelectValue placeholder="Selecciona un proyecto" />
-                </SelectTrigger>
-                <SelectContent alignItemWithTrigger>
-                  <SelectGroup>
-                    {projectOptions.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              {!projects && !projectError && <p role="status">Cargando proyectos...</p>}
-              {projectError && (
-                <div className="flex flex-col items-start gap-2">
-                  <p role="alert" className="text-sm text-destructive">
-                    {projectError}
-                  </p>
-                  {!expired && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setProjectAttempt((n) => n + 1)}
-                    >
-                      Reintentar proyectos
-                    </Button>
-                  )}
-                </div>
-              )}
-            </Field>
-
             <Field className="max-w-40">
               <FieldLabel htmlFor="priority">Prioridad</FieldLabel>
               <Select
@@ -309,7 +236,7 @@ export default function TaskFormDialog({
                 </Button>
               }
             />
-            <Button type="submit" disabled={submitting || !projects}>
+            <Button type="submit" disabled={submitting}>
               {submitting ? (
                 <>
                   <Spinner />

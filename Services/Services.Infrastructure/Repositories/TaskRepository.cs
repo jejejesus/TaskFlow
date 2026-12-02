@@ -54,16 +54,6 @@ public sealed class TaskRepository(
         TaskItem task,
         CancellationToken cancellationToken = default)
     {
-        var projectChanged = dbContext.Entry(task)
-            .Property(item => item.ProjectId).OriginalValue != task.ProjectId;
-
-        if (projectChanged)
-        {
-            var project = dbContext.Entry(task).Reference(item => item.Project);
-            project.IsLoaded = false;
-            await project.LoadAsync(cancellationToken);
-        }
-
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

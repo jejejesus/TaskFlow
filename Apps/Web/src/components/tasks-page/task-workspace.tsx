@@ -73,11 +73,6 @@ export default function TaskWorkspace({
     router.replace(`${pathname}?${latestSearch.current}`, { scroll: false });
   }
 
-  function createTask() {
-    setEditing(null);
-    setOpen(true);
-  }
-
   function afterDelete() {
     if (tasks && tasks.items.length === 1 && (query.Page ?? 1) > 1) {
       updateQuery({ Page: (query.Page ?? 1) - 1 });
@@ -90,7 +85,12 @@ export default function TaskWorkspace({
     <div className="flex flex-col gap-6">
       {showCreate && (
         <div>
-          <Button onClick={createTask}>
+          <Button
+            onClick={() => {
+              setEditing(null);
+              setOpen(true);
+            }}
+          >
             <HugeiconsIcon icon={Add01Icon} />
             Crear tarea
           </Button>
@@ -123,9 +123,6 @@ export default function TaskWorkspace({
               <Alert variant="destructive" role="alert">
                 <AlertTitle>Error al cargar tareas</AlertTitle>
                 <AlertDescription>{error.message}</AlertDescription>
-                <Button variant="outline" onClick={() => router.refresh()}>
-                  Reintentar
-                </Button>
               </Alert>
             )
           ) : (
@@ -149,9 +146,6 @@ export default function TaskWorkspace({
               <Alert variant="destructive" role="alert">
                 <AlertTitle>Error al cargar tareas</AlertTitle>
                 <AlertDescription>{error.message}</AlertDescription>
-                <Button variant="outline" onClick={() => router.refresh()}>
-                  Reintentar
-                </Button>
               </Alert>
             )
           ) : (
@@ -164,7 +158,6 @@ export default function TaskWorkspace({
                   setOpen(true);
                 }}
                 onDelete={afterDelete}
-                onCreate={showCreate ? createTask : undefined}
                 onSaved={() => router.refresh()}
                 onQueryChange={updateQuery}
                 onPageChange={(page) => updateQuery({ Page: page })}

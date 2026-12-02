@@ -34,13 +34,6 @@ function column(name: string) {
   return screen.getByRole("region", { name });
 }
 
-async function selectStatus(taskTitle: string, status: string) {
-  fireEvent.click(screen.getByRole("combobox", { name: `Cambiar estatus de ${taskTitle}` }));
-  const option = await screen.findByRole("option", { name: status });
-  fireEvent.pointerDown(option, { pointerType: "mouse" });
-  fireEvent.click(option, { detail: 1 });
-}
-
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
@@ -85,7 +78,7 @@ describe("TasksKanbanBoard", () => {
       expect(section.getByLabelText("1 tareas")).toBeInTheDocument();
       expect(
         section.getByRole("combobox", { name: `Cambiar estatus de ${item.title}` }),
-      ).toHaveTextContent(name);
+      ).toHaveValue(String(item.status));
       if (item.projectName) expect(section.getByText(item.projectName)).toBeInTheDocument();
       else expect(section.queryByText("Trabajo")).not.toBeInTheDocument();
     }
@@ -95,7 +88,9 @@ describe("TasksKanbanBoard", () => {
   it("moves a card only after a successful status change and calls onSaved", async () => {
     mocks.changeStatus.mockResolvedValueOnce({ success: true, data: null });
     const { onSaved } = setup();
-    await selectStatus("Informe", "En progreso");
+    fireEvent.change(screen.getByRole("combobox", { name: "Cambiar estatus de Informe" }), {
+      target: { value: String(TaskCurrentStatus.InProgress) },
+    });
     expect(mocks.changeStatus).toHaveBeenCalledWith(task.id, TaskCurrentStatus.InProgress);
     await waitFor(() =>
       expect(
@@ -107,8 +102,8 @@ describe("TasksKanbanBoard", () => {
     ).not.toBeInTheDocument();
     expect(within(column("Pendiente")).getByLabelText("0 tareas")).toBeInTheDocument();
     expect(within(column("En progreso")).getByLabelText("1 tareas")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Cambiar estatus de Informe" })).toHaveTextContent(
-      "En progreso",
+    expect(screen.getByRole("combobox", { name: "Cambiar estatus de Informe" })).toHaveValue(
+      String(TaskCurrentStatus.InProgress),
     );
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
@@ -119,7 +114,9 @@ describe("TasksKanbanBoard", () => {
   ])("keeps the card in place on a $status failure", async ({ status, error, expired }) => {
     mocks.changeStatus.mockResolvedValueOnce({ success: false, status, error });
     const { onSaved } = setup();
-    await selectStatus("Informe", "Completada");
+    fireEvent.change(screen.getByRole("combobox", { name: "Cambiar estatus de Informe" }), {
+      target: { value: String(TaskCurrentStatus.Done) },
+    });
     await waitFor(() =>
       expect(mocks.toast).toHaveBeenCalledWith({
         title: "Error al cambiar el estatus",
@@ -134,8 +131,8 @@ describe("TasksKanbanBoard", () => {
     expect(
       within(column("Completada")).queryByRole("heading", { name: task.title }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Cambiar estatus de Informe" })).toHaveTextContent(
-      "Pendiente",
+    expect(screen.getByRole("combobox", { name: "Cambiar estatus de Informe" })).toHaveValue(
+      String(TaskCurrentStatus.Todo),
     );
     expect(onSaved).not.toHaveBeenCalled();
     if (expired) {
@@ -150,7 +147,9 @@ describe("TasksKanbanBoard", () => {
   it("handles rejected requests without moving the card", async () => {
     mocks.changeStatus.mockRejectedValueOnce(new Error("network"));
     const { onSaved } = setup();
-    await selectStatus("Informe", "Completada");
+    fireEvent.change(screen.getByRole("combobox", { name: "Cambiar estatus de Informe" }), {
+      target: { value: String(TaskCurrentStatus.Done) },
+    });
     await waitFor(() =>
       expect(mocks.toast).toHaveBeenCalledWith({
         title: "Error al cambiar el estatus",
@@ -181,7 +180,7 @@ describe("TasksKanbanBoard", () => {
     const other = { ...task, id: "task-2", title: "Diseño" };
     const { onEdit, onSaved } = setup([task, other]);
     const selector = screen.getByRole("combobox", { name: "Cambiar estatus de Informe" });
-    await selectStatus("Informe", "En progreso");
+    fireEvent.change(selector, { target: { value: String(TaskCurrentStatus.InProgress) } });
     expect(selector).toBeDisabled();
     expect(screen.getByRole("combobox", { name: "Cambiar estatus de Diseño" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Editar Diseño" })).toBeDisabled();
@@ -189,7 +188,9 @@ describe("TasksKanbanBoard", () => {
     expect(
       within(column("Pendiente")).getByRole("heading", { name: task.title }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("combobox", { name: "Cambiar estatus de Diseño" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Cambiar estatus de Diseño" }), {
+      target: { value: String(TaskCurrentStatus.Done) },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Editar Diseño" }));
     expect(mocks.changeStatus).toHaveBeenCalledTimes(1);
     expect(onEdit).not.toHaveBeenCalled();
