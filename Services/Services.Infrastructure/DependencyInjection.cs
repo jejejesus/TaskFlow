@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,9 +6,11 @@ using Microsoft.IdentityModel.Tokens;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
 using Services.Application.Services;
+using Services.Domain.Security;
 using Services.Infrastructure.Identity;
 using Services.Infrastructure.Persistence;
 using Services.Infrastructure.Repositories;
+using Services.Infrastructure.Security;
 using System.IdentityModel.Tokens.Jwt;
 
 namespace Services.Infrastructure;
@@ -28,24 +29,9 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString));
 
-        services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
-        {
-            options.User.RequireUniqueEmail = true;
-
-            options.Password.RequiredLength = 8;
-            options.Password.RequireDigit = true;
-            options.Password.RequireUppercase = true;
-            options.Password.RequireLowercase = true;
-            options.Password.RequireNonAlphanumeric = true;
-
-            options.Lockout.MaxFailedAccessAttempts = 5;
-            options.Lockout.DefaultLockoutTimeSpan =
-                TimeSpan.FromMinutes(15);
-
-            options.SignIn.RequireConfirmedEmail = false;
-        })
-        .AddEntityFrameworkStores<AppDbContext>()
-        .AddDefaultTokenProviders();
+        // Autenticación propia: sin ASP.NET Identity (no hay tablas de
+        // usuarios/roles/claims de Identity). Hash PBKDF2-SHA256 + JWT.
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 
         var jwt = configuration
             .GetSection(JwtOptions.SectionName)
@@ -122,6 +108,7 @@ public static class DependencyInjection
         // Repositories
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
 
         return services;
     }
