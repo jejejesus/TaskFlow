@@ -5,4 +5,7 @@
     <Project Path="Services.Domain/Services.Domain.csproj" Id="6a858e1f-8496-4393-beac-5c0412988934" />
     <Project Path="Services.Infrastructure/Services.Infrastructure.csproj" Id="46e1cc13-3951-4b8e-a7f0-3aea4b82b48a" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Services.UnitTests/Services.UnitTests.csproj" />
+  </Folder>
 </Solution>

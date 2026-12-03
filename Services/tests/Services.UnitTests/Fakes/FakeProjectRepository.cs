@@ -1,0 +1,39 @@
+using Services.Application.Interfaces.Repositories;
+using Services.Domain.Entities;
+using Services.Domain.Enums;
+
+namespace Services.UnitTests.Fakes;
+
+public sealed class FakeProjectRepository : IProjectRepository
+{
+    public List<Project> Projects { get; } = new();
+
+    public bool HasTasks { get; set; }
+
+    public Task AddAsync(Project project, CancellationToken cancellationToken = default)
+    {
+        Projects.Add(project);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<Project>> GetAllByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<Project>>(Projects.Where(p => p.UserId == userId).ToList());
+
+    public Task<Project?> GetByIdAsync(Guid projectId, Guid userId, CancellationToken cancellationToken = default)
+        => Task.FromResult(Projects.FirstOrDefault(p => p.Id == projectId && p.UserId == userId));
+
+    public Task<bool> HasTasksAsync(Guid projectId, CancellationToken cancellationToken = default)
+        => Task.FromResult(HasTasks);
+
+    public Task UpdateAsync(Project project, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task DeleteAsync(Project project, CancellationToken cancellationToken = default)
+    {
+        Projects.Remove(project);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyDictionary<TaskCurrentStatus, int>> GetTaskCountsByProjectAsync(Guid projectId, Guid userId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyDictionary<TaskCurrentStatus, int>>(new Dictionary<TaskCurrentStatus, int>());
+}

@@ -12,6 +12,7 @@ import {
   FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "./ui/spinner";
 
 export function AuthForm({ register = false }: { register?: boolean }) {
   const [state, action, pending] = useActionState(register ? signupAction : loginAction, null);
@@ -87,13 +88,23 @@ export function AuthForm({ register = false }: { register?: boolean }) {
         )}
         <Field>
           <Button type="submit" disabled={pending} className="w-full">
-            {pending
-              ? register
-                ? "Creando cuenta..."
-                : "Iniciando sesión..."
-              : register
-                ? "Registrarse"
-                : "Iniciar sesión"}
+            {pending ? (
+              register ? (
+                <>
+                  <Spinner />
+                  Creando cuenta"
+                </>
+              ) : (
+                <>
+                  <Spinner />
+                  Iniciando sesión
+                </>
+              )
+            ) : register ? (
+              <>Registrarse</>
+            ) : (
+              <>Iniciar sesión</>
+            )}
           </Button>
           <FieldDescription className="text-center">
             {register ? "¿Ya tienes una cuenta? " : "¿No tienes una cuenta? "}

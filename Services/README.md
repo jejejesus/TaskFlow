@@ -8,7 +8,8 @@ API REST de TaskFlow en ASP.NET Core 10. Gestiona la autenticación, las tareas 
 - `Services.Application/`: servicios de aplicación, DTOs e interfaces de repositorios.
 - `Services.Domain/`: entidades, enumeraciones y reglas del dominio.
 - `Services.Infrastructure/`: JWT, hashing PBKDF2-SHA256 de contraseñas, acceso a PostgreSQL, repositorios y migraciones de EF Core.
-- `Services.slnx`: solución que agrupa los cuatro proyectos.
+- `Services.slnx`: solución que agrupa los cuatro proyectos y la carpeta `tests`.
+- `tests/Services.UnitTests/`: proyecto de pruebas unitarias (xUnit), carpeta de solución `tests`.
 
 ## Requisitos y configuración
 
@@ -52,7 +53,11 @@ Para compilar la solución:
 dotnet build Services.slnx
 ```
 
-Actualmente la solución no incluye proyectos de pruebas.
+Para ejecutar las pruebas unitarias:
+
+```bash
+dotnet test Services.slnx
+```
 
 ## Autenticación
 

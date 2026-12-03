@@ -1,0 +1,42 @@
+using Services.Application.DTOs.Tasks;
+using Services.Application.Interfaces.Repositories;
+using Services.Domain.Entities;
+
+namespace Services.UnitTests.Fakes;
+
+public sealed class FakeTaskRepository : ITaskRepository
+{
+    public List<TaskItem> Tasks { get; } = new();
+
+    public bool ProjectExists { get; set; } = true;
+
+    public Task AddAsync(TaskItem task, CancellationToken cancellationToken = default)
+    {
+        Tasks.Add(task);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<TaskItem>> GetAllByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<TaskItem>>(Tasks.Where(t => t.UserId == userId).ToList());
+
+    public Task<TaskItem?> GetByIdAsync(Guid taskId, Guid userId, CancellationToken cancellationToken = default)
+        => Task.FromResult(Tasks.FirstOrDefault(t => t.Id == taskId && t.UserId == userId));
+
+    public Task UpdateAsync(TaskItem task, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task DeleteAsync(TaskItem task, CancellationToken cancellationToken = default)
+    {
+        Tasks.Remove(task);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> ProjectExistsAsync(Guid projectId, Guid userId, CancellationToken cancellationToken = default)
+        => Task.FromResult(ProjectExists);
+
+    public Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(Guid userId, TaskQueryRequest query, CancellationToken cancellationToken = default)
+        => Task.FromResult<(IReadOnlyList<TaskItem>, int)>((Tasks.Where(t => t.UserId == userId).ToList(), Tasks.Count(t => t.UserId == userId)));
+
+    public Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByProjectIdAsync(Guid projectId, Guid userId, TaskQueryRequest query, CancellationToken cancellationToken = default)
+        => Task.FromResult<(IReadOnlyList<TaskItem>, int)>((Tasks.Where(t => t.ProjectId == projectId && t.UserId == userId).ToList(), 0));
+}
