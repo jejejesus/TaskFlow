@@ -1,6 +1,7 @@
 import { AppSidebar } from "@/components/app-sidebar";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { serverUsers, type UserResponse } from "@/lib/api/users";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 
@@ -9,6 +10,7 @@ async function AuthenticatedSidebar() {
   let email = "";
   let name = "";
 
+  // Valores por defecto desde el JWT (sin verificar firma; solo para UI).
   try {
     const payload = token?.split(".")[1];
     if (payload) {
@@ -21,7 +23,23 @@ async function AuthenticatedSidebar() {
     }
   } catch {}
 
-  const user = { name: name || email.split("@")[0] || "Usuario", email };
+  // Perfil real desde el backend (nombre, correo, foto de perfil).
+  let profilePhotoUrl: string | null = null;
+  try {
+    const me: UserResponse = await serverUsers.me();
+    if (me.email) email = me.email.trim();
+    if (me.fullName?.trim()) name = me.fullName.trim();
+    else if (me.name?.trim()) name = [me.name, me.firstSurname, me.secondSurname].filter(Boolean).join(" ").trim();
+    profilePhotoUrl = me.profilePhotoUrl ?? null;
+  } catch {
+    // sin backend o sin token: usamos lo del JWT
+  }
+
+  const user = {
+    name: name || email.split("@")[0] || "Usuario",
+    email,
+    profilePhotoUrl,
+  };
   return <AppSidebar user={user} />;
 }
 

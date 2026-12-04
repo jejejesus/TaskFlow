@@ -1,6 +1,7 @@
 "use client";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import Link from "next/link";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +32,7 @@ export function NavUser({
   user: {
     name: string;
     email: string;
+    profilePhotoUrl?: string | null;
   };
 }) {
   const { isMobile } = useSidebar();
@@ -51,6 +53,7 @@ export function NavUser({
             render={<SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />}
           >
             <Avatar>
+              {user.profilePhotoUrl ? <AvatarImage src={user.profilePhotoUrl} alt={user.name} /> : null}
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
@@ -69,6 +72,7 @@ export function NavUser({
               <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                   <Avatar>
+                    {user.profilePhotoUrl ? <AvatarImage src={user.profilePhotoUrl} alt={user.name} /> : null}
                     <AvatarFallback>{initials}</AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
@@ -87,7 +91,7 @@ export function NavUser({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />*/}
             <DropdownMenuGroup>
-              <DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/profile" />}>
                 <HugeiconsIcon icon={User02Icon} strokeWidth={2} />
                 Cuenta
               </DropdownMenuItem>

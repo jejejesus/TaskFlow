@@ -51,7 +51,9 @@ const data = {
 export function AppSidebar({
   user,
   ...props
-}: React.ComponentProps<typeof Sidebar> & { user: { name: string; email: string } }) {
+}: React.ComponentProps<typeof Sidebar> & {
+  user: { name: string; email: string; profilePhotoUrl?: string | null };
+}) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
