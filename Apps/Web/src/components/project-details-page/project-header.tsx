@@ -6,6 +6,7 @@ import { Delete02Icon, Edit03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { deleteProjectAction } from "@/actions/data-actions";
 import ProjectFormDialog, { DeleteDialog } from "@/components/projects-page/project-form";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -69,7 +70,10 @@ export function ProjectHeader({ project }: { project: ProjectResponse }) {
               <HugeiconsIcon icon={Delete02Icon} />
             </Button>
           </CardAction>
-          <CardTitle>{project.name}</CardTitle>
+          <CardTitle className="flex flex-wrap items-center gap-2">
+            {project.name}
+            {project.teamName && <Badge variant="outline">{project.teamName}</Badge>}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <CardDescription>{project.description}</CardDescription>

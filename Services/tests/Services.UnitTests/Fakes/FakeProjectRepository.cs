@@ -34,6 +34,6 @@ public sealed class FakeProjectRepository : IProjectRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyDictionary<TaskCurrentStatus, int>> GetTaskCountsByProjectAsync(Guid projectId, Guid userId, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyDictionary<TaskCurrentStatus, int>> GetTaskCountsByProjectAsync(Guid projectId, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyDictionary<TaskCurrentStatus, int>>(new Dictionary<TaskCurrentStatus, int>());
 }

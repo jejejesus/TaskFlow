@@ -5,6 +5,8 @@ public sealed record ProjectResponse(
     string Name,
     string? Description,
     string Color,
+    Guid? TeamId,
+    string? TeamName,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt
 );

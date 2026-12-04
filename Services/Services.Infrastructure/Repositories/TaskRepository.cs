@@ -29,7 +29,16 @@ public sealed class TaskRepository(
         return await dbContext.Tasks
             .AsNoTracking()
             .Include(task => task.Project)
-            .Where(task => task.UserId == userId)
+            .Where(task => (task.ProjectId == null
+                    && task.UserId == userId)
+                || (task.ProjectId != null
+                    && task.Project!.TeamId == null
+                    && task.Project.UserId == userId)
+                || (task.ProjectId != null
+                    && task.Project!.TeamId != null
+                    && dbContext.TeamMemberships.Any(
+                        membership => membership.TeamId == task.Project!.TeamId
+                            && membership.UserId == userId)))
             .OrderBy(task => task.DueDate == null)
             .ThenBy(task => task.DueDate)
             .ThenByDescending(task => task.CreatedAt)
@@ -45,7 +54,16 @@ public sealed class TaskRepository(
             .Include(task => task.Project)
             .FirstOrDefaultAsync(
                 task => task.Id == taskId
-                    && task.UserId == userId,
+                    && ((task.ProjectId == null
+                            && task.UserId == userId)
+                        || (task.ProjectId != null
+                            && task.Project!.TeamId == null
+                            && task.Project.UserId == userId)
+                        || (task.ProjectId != null
+                            && task.Project!.TeamId != null
+                            && dbContext.TeamMemberships.Any(
+                                membership => membership.TeamId == task.Project!.TeamId
+                                    && membership.UserId == userId))),
                 cancellationToken
             );
     }
@@ -84,9 +102,24 @@ public sealed class TaskRepository(
         return await dbContext.Projects
             .AnyAsync(
                 project => project.Id == projectId
-                    && project.UserId == userId,
+                    && ((project.TeamId == null
+                            && project.UserId == userId)
+                        || (project.TeamId != null
+                            && dbContext.TeamMemberships.Any(
+                                membership => membership.TeamId == project.TeamId
+                                    && membership.UserId == userId))),
                 cancellationToken
             );
+    }
+
+    public async Task<Guid?> GetProjectTeamIdAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Projects
+            .Where(project => project.Id == projectId)
+            .Select(project => project.TeamId)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(
@@ -97,7 +130,16 @@ public sealed class TaskRepository(
         IQueryable<TaskItem> tasks = dbContext.Tasks
             .AsNoTracking()
             .Include(task => task.Project)
-            .Where(task => task.UserId == userId);
+            .Where(task => (task.ProjectId == null
+                    && task.UserId == userId)
+                || (task.ProjectId != null
+                    && task.Project!.TeamId == null
+                    && task.Project.UserId == userId)
+                || (task.ProjectId != null
+                    && task.Project!.TeamId != null
+                    && dbContext.TeamMemberships.Any(
+                        membership => membership.TeamId == task.Project!.TeamId
+                            && membership.UserId == userId)));
 
         // Filtro por estado.
         if (query.Status.HasValue)
@@ -175,9 +217,7 @@ public sealed class TaskRepository(
         IQueryable<TaskItem> tasks = dbContext.Tasks
             .AsNoTracking()
             .Include(task => task.Project)
-            .Where(task =>
-                task.UserId == userId &&
-                task.ProjectId == projectId);
+            .Where(task => task.ProjectId == projectId);
 
         // Filtro por estado.
         if (query.Status.HasValue)

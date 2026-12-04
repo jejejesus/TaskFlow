@@ -61,6 +61,8 @@ describe("mutation actions", () => {
       "/my-tasks",
       "/projects",
       "/projects/[projectSlug]",
+      "/teams",
+      "/teams/[teamSlug]",
     ]);
   });
 
@@ -80,6 +82,8 @@ describe("mutation actions", () => {
         ["/my-tasks", "page"],
         ["/projects", "page"],
         ["/projects/[projectSlug]", "page"],
+        ["/teams", "page"],
+        ["/teams/[teamSlug]", "page"],
       ]);
     },
   );

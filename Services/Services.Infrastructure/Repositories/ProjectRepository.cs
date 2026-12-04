@@ -20,6 +20,13 @@ public sealed class ProjectRepository(
         );
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (project.TeamId.HasValue)
+        {
+            await dbContext.Entry(project)
+                .Reference(item => item.Team)
+                .LoadAsync(cancellationToken);
+        }
     }
 
     public async Task<IReadOnlyList<Project>> GetAllByUserIdAsync(
@@ -28,7 +35,13 @@ public sealed class ProjectRepository(
     {
         return await dbContext.Projects
             .AsNoTracking()
-            .Where(project => project.UserId == userId)
+            .Include(project => project.Team)
+            .Where(project => (project.TeamId == null
+                    && project.UserId == userId)
+                || (project.TeamId != null
+                    && dbContext.TeamMemberships.Any(
+                        membership => membership.TeamId == project.TeamId
+                            && membership.UserId == userId)))
             .OrderBy(project => project.Name)
             .ToListAsync(cancellationToken);
     }
@@ -39,9 +52,15 @@ public sealed class ProjectRepository(
         CancellationToken cancellationToken = default)
     {
         return await dbContext.Projects
+            .Include(project => project.Team)
             .FirstOrDefaultAsync(
                 project => project.Id == projectId
-                    && project.UserId == userId,
+                    && ((project.TeamId == null
+                            && project.UserId == userId)
+                        || (project.TeamId != null
+                            && dbContext.TeamMemberships.Any(
+                                membership => membership.TeamId == project.TeamId
+                                    && membership.UserId == userId))),
                 cancellationToken
             );
     }
@@ -75,14 +94,11 @@ public sealed class ProjectRepository(
 
     public async Task<IReadOnlyDictionary<TaskCurrentStatus, int>> GetTaskCountsByProjectAsync(
         Guid projectId,
-        Guid userId,
         CancellationToken cancellationToken = default)
     {
         return await dbContext.Tasks
             .AsNoTracking()
-            .Where(task =>
-                task.ProjectId == projectId &&
-                task.UserId == userId)
+            .Where(task => task.ProjectId == projectId)
             .GroupBy(task => task.Status)
             .Select(group => new
             {

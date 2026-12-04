@@ -1,10 +1,11 @@
 "use client";
 
 import { CreateProjectRequest, ProjectResponse } from "@/lib/api/projects";
-import { saveProjectAction } from "@/actions/data-actions";
+import { saveProjectAction, listTeamsAction } from "@/actions/data-actions";
 import { SessionExpired } from "@/components/session-expired";
 import { SubmitEvent, useEffect, useState } from "react";
 import { toast } from "@/components/ui/toast";
+import { TeamRole, type TeamResponse } from "@/lib/api/teams";
 import {
   Dialog,
   DialogClose,
@@ -30,6 +31,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ColorPicker } from "@/components/ui/color-picker";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function ProjectFormDialog({
   open,
@@ -50,6 +59,8 @@ export default function ProjectFormDialog({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [color, setColor] = useState("");
+  const [teamId, setTeamId] = useState("");
+  const [teams, setTeams] = useState<TeamResponse[] | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -60,12 +71,40 @@ export default function ProjectFormDialog({
       setName(project.name);
       setDescription(project.description ?? "");
       setColor(project.color ?? "#6366F1");
+      setTeamId(project.teamId ?? "");
     } else {
       setName("");
       setDescription("");
       setColor("#6366F1");
+      setTeamId("");
     }
   }, [open, project]);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    setTeams(null);
+    listTeamsAction()
+      .then((result) => {
+        if (!active) return;
+        if (result.success) {
+          setTeams(result.data.filter((team) => team.currentUserRole !== TeamRole.Viewer));
+        } else {
+          setTeams([]);
+        }
+      })
+      .catch(() => {
+        if (active) setTeams([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open]);
+
+  const teamOptions = [
+    { value: "none", label: "Personal (solo yo)" },
+    ...(teams ?? []).map((team) => ({ value: team.id, label: team.name })),
+  ];
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -77,6 +116,7 @@ export default function ProjectFormDialog({
       name: name,
       description: description,
       color: color,
+      teamId: teamId === "" ? null : teamId,
     };
 
     try {
@@ -143,6 +183,34 @@ export default function ProjectFormDialog({
                 className="resize-none"
                 disabled={submitting}
               />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="project-team">Espacio de trabajo</FieldLabel>
+              <Select
+                items={teamOptions}
+                value={teamId || "none"}
+                onValueChange={(value) => setTeamId(value === "none" ? "" : (value ?? ""))}
+                disabled={submitting || isEditing || !teams}
+              >
+                <SelectTrigger id="project-team" className="w-full">
+                  <SelectValue placeholder="Selecciona un espacio" />
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger>
+                  <SelectGroup>
+                    {teamOptions.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {isEditing
+                  ? "El espacio de trabajo no se puede cambiar una vez creado el proyecto."
+                  : "Los proyectos de equipo son visibles para todos sus integrantes."}
+              </p>
             </Field>
 
             <Field>

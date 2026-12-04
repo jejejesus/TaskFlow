@@ -12,6 +12,8 @@ export interface ProjectResponse {
   name: string;
   description: string | null;
   color: string;
+  teamId: string | null;
+  teamName: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -20,12 +22,14 @@ export interface CreateProjectRequest {
   name: string;
   description?: string | null;
   color?: string;
+  teamId?: string | null;
 }
 
 export interface UpdateProjectRequest {
   name: string;
   description?: string | null;
   color?: string;
+  teamId?: string | null;
 }
 
 export interface ProjectSummaryResponse {

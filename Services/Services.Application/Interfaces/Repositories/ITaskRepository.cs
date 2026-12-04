@@ -31,6 +31,10 @@ public interface ITaskRepository
         Guid userId,
         CancellationToken cancellationToken = default);
 
+    Task<Guid?> GetProjectTeamIdAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default);
+
     Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(
         Guid userId,
         TaskQueryRequest query,

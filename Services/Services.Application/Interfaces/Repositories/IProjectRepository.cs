@@ -32,6 +32,5 @@ public interface IProjectRepository
 
     Task<IReadOnlyDictionary<TaskCurrentStatus, int>> GetTaskCountsByProjectAsync(
         Guid projectId,
-        Guid userId,
         CancellationToken cancellationToken = default);
 }

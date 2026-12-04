@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Services.Application.DTOs;
 using Services.Application.DTOs.Tasks;
+using Services.Application.Exceptions;
 using Services.Application.Interfaces.Services;
 using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
@@ -39,6 +40,10 @@ public sealed class TasksController(
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { error = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
         }
         catch (ValidationException ex)
         {
@@ -119,6 +124,10 @@ public sealed class TasksController(
         {
             return NotFound(new { error = ex.Message });
         }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
         catch (ValidationException ex)
         {
             return BadRequest(new { error = ex.Message });
@@ -148,6 +157,10 @@ public sealed class TasksController(
         {
             return NotFound(new { error = "La tarea no existe." });
         }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
         catch (ValidationException ex)
         {
             return BadRequest(new { error = ex.Message });
@@ -174,6 +187,10 @@ public sealed class TasksController(
         catch (KeyNotFoundException)
         {
             return NotFound(new { error = "La tarea no existe." });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
         }
         catch (ValidationException ex)
         {

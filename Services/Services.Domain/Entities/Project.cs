@@ -14,6 +14,10 @@ public sealed class Project
 
     public Guid UserId { get; private set; }
 
+    public Guid? TeamId { get; private set; }
+
+    public Team? Team { get; private set; }
+
     public ICollection<TaskItem> Tasks { get; private set; } =
         new List<TaskItem>();
 
@@ -30,7 +34,8 @@ public sealed class Project
         Guid userId,
         ProjectName name,
         string? description,
-        string color)
+        string color,
+        Guid? teamId)
     {
         if (userId == Guid.Empty)
         {
@@ -44,6 +49,7 @@ public sealed class Project
         Name = name;
         Description = NormalizeDescription(description);
         Color = NormalizeColor(color);
+        TeamId = teamId == Guid.Empty ? null : teamId;
         CreatedAt = DateTimeOffset.UtcNow;
         UpdatedAt = CreatedAt;
     }
@@ -52,7 +58,8 @@ public sealed class Project
         Guid userId,
         ProjectName name,
         string? description = null,
-        string color = "#6366F1")
+        string color = "#6366F1",
+        Guid? teamId = null)
     {
         ArgumentNullException.ThrowIfNull(name);
 
@@ -60,7 +67,8 @@ public sealed class Project
             userId,
             name,
             description,
-            color);
+            color,
+            teamId);
     }
 
     public void UpdateDetails(
@@ -74,6 +82,12 @@ public sealed class Project
         Description = NormalizeDescription(description);
         Color = NormalizeColor(color);
 
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void AssignToTeam(Guid? teamId)
+    {
+        TeamId = teamId == Guid.Empty ? null : teamId;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 

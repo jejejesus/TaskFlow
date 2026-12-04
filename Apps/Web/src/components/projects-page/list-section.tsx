@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteDialog } from "./project-form";
@@ -159,6 +160,11 @@ export default function ProjectsList({
                     <Link className="hover:underline" href={`/projects/${project.id}?view=kanban`}>
                       {project.name}
                     </Link>
+                    {project.teamName && (
+                      <Badge variant="outline" className="ml-2 align-middle">
+                        {project.teamName}
+                      </Badge>
+                    )}
                   </CardTitle>
                   <CardDescription className="line-clamp-3">{project.description}</CardDescription>
                 </CardHeader>

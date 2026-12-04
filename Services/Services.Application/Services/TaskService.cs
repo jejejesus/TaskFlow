@@ -1,5 +1,6 @@
 ﻿using Services.Application.DTOs;
 using Services.Application.DTOs.Tasks;
+using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
 using Services.Domain.Entities;
@@ -10,7 +11,8 @@ using System.ComponentModel.DataAnnotations;
 namespace Services.Application.Services;
 
 public sealed class TaskService(
-    ITaskRepository taskRepository
+    ITaskRepository taskRepository,
+    ITeamRepository? teamRepository = null
 ) : ITaskService
 {
     public async Task<TaskResponse> CreateAsync(
@@ -27,8 +29,14 @@ public sealed class TaskService(
 
         ValidatePriority(request.Priority);
 
-        await ValidateProjectAsync(
+        var teamId = await ValidateProjectAsync(
             request.ProjectId,
+            userId,
+            cancellationToken
+        );
+
+        await EnsureCanContributeToTeamAsync(
+            teamId,
             userId,
             cancellationToken
         );
@@ -93,13 +101,25 @@ public sealed class TaskService(
             cancellationToken
         );
 
+        await EnsureCanModifyTaskAsync(
+            task,
+            userId,
+            cancellationToken
+        );
+
         var title = TaskTitle.Create(request.Title);
         var description = CreateDescription(request.Description);
 
         ValidatePriority(request.Priority);
 
-        await ValidateProjectAsync(
+        var teamId = await ValidateProjectAsync(
             request.ProjectId,
+            userId,
+            cancellationToken
+        );
+
+        await EnsureCanContributeToTeamAsync(
+            teamId,
             userId,
             cancellationToken
         );
@@ -134,6 +154,12 @@ public sealed class TaskService(
             cancellationToken
         );
 
+        await EnsureCanModifyTaskAsync(
+            task,
+            userId,
+            cancellationToken
+        );
+
         task.ChangeStatus(request.Status);
 
         await taskRepository.UpdateAsync(task, cancellationToken);
@@ -151,6 +177,12 @@ public sealed class TaskService(
         var task = await GetOwnedTaskAsync(
             userId,
             taskId,
+            cancellationToken
+        );
+
+        await EnsureCanModifyTaskAsync(
+            task,
+            userId,
             cancellationToken
         );
 
@@ -247,13 +279,13 @@ public sealed class TaskService(
         );
     }
 
-    private async Task ValidateProjectAsync(
+    private async Task<Guid?> ValidateProjectAsync(
     Guid? projectId,
     Guid userId,
     CancellationToken cancellationToken)
     {
         if (!projectId.HasValue)
-            return;
+            return null;
 
         if (projectId.Value == Guid.Empty)
         {
@@ -271,9 +303,82 @@ public sealed class TaskService(
             throw new KeyNotFoundException(
                 "El proyecto no existe o no pertenece al usuario.");
         }
+
+        return await taskRepository.GetProjectTeamIdAsync(
+            projectId.Value,
+            cancellationToken);
     }
 
+    private async Task EnsureCanContributeToTeamAsync(
+        Guid? teamId,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        if (!teamId.HasValue)
+        {
+            return;
+        }
 
+        if (teamRepository is null)
+        {
+            return;
+        }
+
+        var membership = await teamRepository.GetMembershipAsync(
+            teamId.Value,
+            userId,
+            cancellationToken);
+
+        if (membership is null)
+        {
+            throw new ForbiddenException(
+                "No perteneces al equipo de este proyecto.");
+        }
+
+        if (membership.Role == TeamRole.Viewer)
+        {
+            throw new ForbiddenException(
+                "Los usuarios con rol de solo lectura no pueden modificar tareas.");
+        }
+    }
+
+    private async Task EnsureCanModifyTaskAsync(
+        TaskItem task,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        if (task.Project?.TeamId is not Guid teamId)
+        {
+            if (task.UserId != userId)
+            {
+                throw new KeyNotFoundException("La tarea no existe.");
+            }
+
+            return;
+        }
+
+        if (teamRepository is null)
+        {
+            return;
+        }
+
+        var membership = await teamRepository.GetMembershipAsync(
+            teamId,
+            userId,
+            cancellationToken);
+
+        if (membership is null)
+        {
+            throw new ForbiddenException(
+                "No perteneces al equipo de este proyecto.");
+        }
+
+        if (membership.Role == TeamRole.Viewer)
+        {
+            throw new ForbiddenException(
+                "Los usuarios con rol de solo lectura no pueden modificar tareas.");
+        }
+    }
 
     private static TaskDescription? CreateDescription(string? description)
     {

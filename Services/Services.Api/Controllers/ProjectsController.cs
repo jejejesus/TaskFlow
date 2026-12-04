@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Services.Application.DTOs;
 using Services.Application.DTOs.Projects;
 using Services.Application.DTOs.Tasks;
+using Services.Application.Exceptions;
 using Services.Application.Interfaces.Services;
 using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
@@ -35,6 +36,10 @@ public sealed class ProjectsController(
                 new { id = project.Id },
                 project
             );
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
         }
         catch (ValidationException ex)
         {
@@ -69,6 +74,10 @@ public sealed class ProjectsController(
         {
             return NotFound(new { error = "El proyecto no existe." });
         }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
         catch (ValidationException ex)
         {
             return BadRequest(new { error = ex.Message });
@@ -96,6 +105,10 @@ public sealed class ProjectsController(
         {
             return NotFound(new { error = ex.Message });
         }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
         catch (ValidationException ex)
         {
             return BadRequest(new { error = ex.Message });
@@ -121,6 +134,10 @@ public sealed class ProjectsController(
         {
             return NotFound(new { error = "El proyecto no existe." });
         }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
         catch (ValidationException ex)
         {
             return BadRequest(new { error = ex.Message });
@@ -145,6 +162,10 @@ public sealed class ProjectsController(
         catch (KeyNotFoundException)
         {
             return NotFound(new { error = "El proyecto no existe." });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
         }
         catch (ValidationException ex)
         {
@@ -189,6 +210,10 @@ public sealed class ProjectsController(
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { error = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
         }
         catch (ArgumentException ex)
         {

@@ -1,4 +1,5 @@
 ﻿using Services.Application.DTOs.Projects;
+using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
 using Services.Domain.Entities;
@@ -9,7 +10,8 @@ using System.ComponentModel.DataAnnotations;
 namespace Services.Application.Services;
 
 public sealed class ProjectService(
-    IProjectRepository projectRepository
+    IProjectRepository projectRepository,
+    ITeamRepository? teamRepository = null
 ) : IProjectService
 {
     public async Task<ProjectResponse> CreateAsync(
@@ -22,11 +24,17 @@ public sealed class ProjectService(
 
         var name = ProjectName.Create(request.Name);
 
+        await EnsureCanUseTeamAsync(
+            request.TeamId,
+            userId,
+            cancellationToken);
+
         var project = Project.Create(
             userId: userId,
             name: name,
             description: request.Description,
-            color: request.Color
+            color: request.Color,
+            teamId: request.TeamId
         );
 
         await projectRepository.AddAsync(
@@ -82,6 +90,11 @@ public sealed class ProjectService(
             cancellationToken
         );
 
+        await EnsureCanManageProjectAsync(
+            project,
+            userId,
+            cancellationToken);
+
         var name = ProjectName.Create(request.Name);
 
         project.UpdateDetails(
@@ -110,6 +123,11 @@ public sealed class ProjectService(
             projectId,
             cancellationToken
         );
+
+        await EnsureCanManageProjectAsync(
+            project,
+            userId,
+            cancellationToken);
 
         if (await projectRepository.HasTasksAsync(
             projectId,
@@ -140,6 +158,84 @@ public sealed class ProjectService(
         return project ?? throw new KeyNotFoundException(
             "El proyecto no existe."
         );
+    }
+
+    private async Task EnsureCanUseTeamAsync(
+        Guid? teamId,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        if (!teamId.HasValue)
+        {
+            return;
+        }
+
+        if (teamId.Value == Guid.Empty)
+        {
+            throw new ValidationException(
+                "El identificador del equipo no es válido.");
+        }
+
+        if (teamRepository is null)
+        {
+            return;
+        }
+
+        var membership = await teamRepository.GetMembershipAsync(
+            teamId.Value,
+            userId,
+            cancellationToken);
+
+        if (membership is null)
+        {
+            throw new ForbiddenException(
+                "No perteneces al equipo indicado.");
+        }
+
+        if (membership.Role == TeamRole.Viewer)
+        {
+            throw new ForbiddenException(
+                "Los usuarios con rol de solo lectura no pueden crear proyectos en el equipo.");
+        }
+    }
+
+    private async Task EnsureCanManageProjectAsync(
+        Project project,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        if (!project.TeamId.HasValue)
+        {
+            if (project.UserId != userId)
+            {
+                throw new ForbiddenException(
+                    "No puedes modificar este proyecto.");
+            }
+
+            return;
+        }
+
+        if (teamRepository is null)
+        {
+            return;
+        }
+
+        var membership = await teamRepository.GetMembershipAsync(
+            project.TeamId.Value,
+            userId,
+            cancellationToken);
+
+        if (membership is null)
+        {
+            throw new ForbiddenException(
+                "No perteneces al equipo de este proyecto.");
+        }
+
+        if (membership.Role == TeamRole.Viewer)
+        {
+            throw new ForbiddenException(
+                "Los usuarios con rol de solo lectura no pueden modificar proyectos.");
+        }
     }
 
     private static void ValidateUserId(Guid userId)
@@ -173,6 +269,8 @@ public sealed class ProjectService(
             Name: project.Name.Value,
             Description: project.Description,
             Color: project.Color,
+            TeamId: project.TeamId,
+            TeamName: project.Team?.Name.Value,
             CreatedAt: project.CreatedAt,
             UpdatedAt: project.UpdatedAt
         );
@@ -204,7 +302,6 @@ public sealed class ProjectService(
 
         var taskCounts = await projectRepository.GetTaskCountsByProjectAsync(
             projectId,
-            userId,
             cancellationToken);
 
         var totalTasks = taskCounts.Values.Sum();

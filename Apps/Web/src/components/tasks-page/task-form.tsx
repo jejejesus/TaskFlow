@@ -126,7 +126,10 @@ export default function TaskFormDialog({
 
   const projectOptions = [
     { value: "none", label: "Sin proyecto" },
-    ...(projects ?? []).map((project) => ({ value: project.id, label: project.name })),
+    ...(projects ?? []).map((project) => ({
+      value: project.id,
+      label: project.teamName ? `${project.name} · ${project.teamName}` : project.name,
+    })),
   ];
 
   const priorities = Object.entries(priorityLabels).map(([key, label]) => ({

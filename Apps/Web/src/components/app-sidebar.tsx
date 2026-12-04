@@ -19,6 +19,7 @@ import {
   ChartGanttIcon,
   TaskDaily01Icon,
   KanbanIcon,
+  UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 
 const data = {
@@ -44,6 +45,11 @@ const data = {
       title: "Proyectos",
       url: "/projects",
       icon: ChartGanttIcon,
+    },
+    {
+      title: "Equipos",
+      url: "/teams",
+      icon: UserGroupIcon,
     },
   ],
 };

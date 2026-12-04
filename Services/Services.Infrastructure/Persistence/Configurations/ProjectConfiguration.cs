@@ -33,6 +33,8 @@ public sealed class ProjectConfiguration
         builder.Property(project => project.UserId)
             .IsRequired();
 
+        builder.Property(project => project.TeamId);
+
         builder.Property(project => project.CreatedAt)
             .IsRequired();
 
@@ -40,5 +42,11 @@ public sealed class ProjectConfiguration
             .IsRequired();
 
         builder.HasIndex(project => project.UserId);
+        builder.HasIndex(project => project.TeamId);
+
+        builder.HasOne(project => project.Team)
+            .WithMany(team => team.Projects)
+            .HasForeignKey(project => project.TeamId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

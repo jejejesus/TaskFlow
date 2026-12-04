@@ -12,7 +12,7 @@ El objetivo es ofrecer funcionalidades para trabajar individualmente o en equipo
 
 | Fase | Descripción                       | Prioridad | Estado      |
 | ---- | --------------------------------- | --------- | ----------- |
-| 1    | Fundamentos de equipos y permisos | Crítica   | Pendiente   |
+| 1    | Fundamentos de equipos y permisos | Crítica   | Completada  |
 | 2    | Colaboración y comunicación       | Alta      | Pendiente   |
 | 3    | Gestión de proyectos              | Alta      | Pendiente   |
 | 4    | Modelo de Issues y workflows      | Alta      | Pendiente   |
@@ -36,35 +36,35 @@ Establecer la arquitectura necesaria para soportar equipos, proyectos compartido
 
 ### Backend - Services
 
-- [ ] Diseñar el modelo de dominio para Teams.
-- [ ] Implementar entidad `Team`.
-- [ ] Implementar entidad `TeamMembership`.
-- [ ] Implementar sistema de invitaciones a equipos.
-- [ ] Implementar estados de invitación: Pending, Accepted, Rejected y Expired.
-- [ ] Implementar membresías y administración de integrantes.
-- [ ] Implementar roles por equipo:
-  - [ ] Admin
-  - [ ] Member
-  - [ ] Viewer
-- [ ] Implementar autorización basada en membresías y permisos.
-- [ ] Implementar asignación de usuarios a equipos.
-- [ ] Implementar asignación de usuarios a proyectos.
-- [ ] Permitir que un proyecto pueda estar asociado a un equipo.
-- [ ] Mantener compatibilidad con proyectos personales.
-- [ ] Implementar aislamiento de datos entre equipos.
-- [ ] Crear pruebas unitarias para permisos y membresías.
+- [x] Diseñar el modelo de dominio para Teams.
+- [x] Implementar entidad `Team`.
+- [x] Implementar entidad `TeamMembership`.
+- [x] Implementar sistema de invitaciones a equipos.
+- [x] Implementar estados de invitación: Pending, Accepted, Rejected y Expired.
+- [x] Implementar membresías y administración de integrantes.
+- [x] Implementar roles por equipo:
+  - [x] Admin
+  - [x] Member
+  - [x] Viewer
+- [x] Implementar autorización basada en membresías y permisos.
+- [x] Implementar asignación de usuarios a equipos.
+- [x] Implementar asignación de usuarios a proyectos.
+- [x] Permitir que un proyecto pueda estar asociado a un equipo.
+- [x] Mantener compatibilidad con proyectos personales.
+- [x] Implementar aislamiento de datos entre equipos.
+- [x] Crear pruebas unitarias para permisos y membresías.
 
 ### Frontend - Web
 
-- [ ] Crear sección de equipos.
-- [ ] Crear formulario para crear equipos.
-- [ ] Implementar selector de equipo/workspace.
-- [ ] Crear página de configuración del equipo.
-- [ ] Crear vista de integrantes.
-- [ ] Implementar invitaciones.
-- [ ] Mostrar roles y permisos de integrantes.
-- [ ] Implementar administración de miembros.
-- [ ] Integrar equipos con el selector de proyectos.
+- [x] Crear sección de equipos.
+- [x] Crear formulario para crear equipos.
+- [x] Implementar selector de equipo/workspace.
+- [x] Crear página de configuración del equipo.
+- [x] Crear vista de integrantes.
+- [x] Implementar invitaciones.
+- [x] Mostrar roles y permisos de integrantes.
+- [x] Implementar administración de miembros.
+- [x] Integrar equipos con el selector de proyectos.
 
 ---
 

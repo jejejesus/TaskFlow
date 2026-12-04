@@ -10,6 +10,7 @@ import {
   type TaskResponse,
 } from "@/lib/api/tasks";
 import type { CreateProjectRequest, ProjectResponse } from "@/lib/api/projects";
+import type { TeamResponse } from "@/lib/api/teams";
 
 export type ActionResult<T> =
   | { success: true; data: T }
@@ -29,9 +30,20 @@ function refreshData() {
     revalidatePath("/my-tasks", "page");
     revalidatePath("/projects", "page");
     revalidatePath("/projects/[projectSlug]", "page");
+    revalidatePath("/teams", "page");
+    revalidatePath("/teams/[teamSlug]", "page");
   } catch (error) {
     // The write has already succeeded; never report it as a failed mutation.
     console.error("Unable to revalidate task data", error);
+  }
+}
+
+export async function listTeamsAction(): Promise<ActionResult<TeamResponse[]>> {
+  try {
+    const data = await serverApiFetch<TeamResponse[]>("/teams");
+    return { success: true, data };
+  } catch (cause) {
+    return errorResult(cause);
   }
 }
 
@@ -136,7 +148,8 @@ export async function saveProjectAction(
     (input.description != null &&
       (typeof input.description !== "string" || input.description.length > 1000)) ||
     (input.color != null &&
-      (typeof input.color !== "string" || !/^#[0-9a-f]{6}$/i.test(input.color)))
+      (typeof input.color !== "string" || !/^#[0-9a-f]{6}$/i.test(input.color))) ||
+    (input.teamId != null && (typeof input.teamId !== "string" || !guidPattern.test(input.teamId)))
   ) {
     return { success: false, error: "Los datos del proyecto no son válidos." };
   }
@@ -148,6 +161,7 @@ export async function saveProjectAction(
         name: input.name.trim(),
         description: input.description,
         color: input.color,
+        ...(id ? {} : { teamId: input.teamId ?? null }),
       }),
     });
     refreshData();
