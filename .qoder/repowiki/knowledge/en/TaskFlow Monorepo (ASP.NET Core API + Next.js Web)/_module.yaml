@@ -1,9 +1,0 @@
-schema_version: 1
-module_path: ""
-title: TaskFlow Monorepo (ASP.NET Core API + Next.js Web)
-scope:
-    - README.md
-    - .gitignore
-source_files: []
-depends_on: []
-related_to: []

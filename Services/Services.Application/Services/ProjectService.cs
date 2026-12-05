@@ -1,4 +1,5 @@
-﻿using Services.Application.DTOs.Projects;
+﻿using Services.Application.DTOs.Activity;
+using Services.Application.DTOs.Projects;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
@@ -11,7 +12,9 @@ namespace Services.Application.Services;
 
 public sealed class ProjectService(
     IProjectRepository projectRepository,
-    ITeamRepository? teamRepository = null
+    ITeamRepository? teamRepository = null,
+    IActivityService? activityService = null,
+    IAuditLogService? auditLogService = null
 ) : IProjectService
 {
     public async Task<ProjectResponse> CreateAsync(
@@ -41,6 +44,23 @@ public sealed class ProjectService(
             project,
             cancellationToken
         );
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.ProjectCreated,
+            $"Creó el proyecto '{project.Name.Value}'.",
+            project.TeamId,
+            project.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.ProjectCreated,
+            "Project",
+            $"Creó el proyecto '{project.Name.Value}'.",
+            project.Id,
+            project.TeamId,
+            cancellationToken);
 
         return MapToResponse(project);
     }
@@ -108,6 +128,23 @@ public sealed class ProjectService(
             cancellationToken
         );
 
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.ProjectUpdated,
+            $"Actualizó el proyecto '{project.Name.Value}'.",
+            project.TeamId,
+            project.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.ProjectUpdated,
+            "Project",
+            $"Actualizó el proyecto '{project.Name.Value}'.",
+            project.Id,
+            project.TeamId,
+            cancellationToken);
+
         return MapToResponse(project);
     }
 
@@ -137,6 +174,23 @@ public sealed class ProjectService(
                 "No se puede eliminar el proyecto porque tiene tareas asociadas."
             );
         }
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.ProjectDeleted,
+            $"Eliminó el proyecto '{project.Name.Value}'.",
+            project.TeamId,
+            project.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.ProjectDeleted,
+            "Project",
+            $"Eliminó el proyecto '{project.Name.Value}'.",
+            project.Id,
+            project.TeamId,
+            cancellationToken);
 
         await projectRepository.DeleteAsync(
             project,
@@ -260,6 +314,53 @@ public sealed class ProjectService(
                 "El identificador del proyecto no es válido."
             );
         }
+    }
+
+    private async Task RecordActivityAsync(
+        Guid userId,
+        ActivityEventType type,
+        string message,
+        Guid? teamId,
+        Guid? projectId,
+        CancellationToken cancellationToken)
+    {
+        if (activityService is null)
+        {
+            return;
+        }
+
+        await activityService.RecordAsync(
+            new ActivityEventRequest(
+                ActorUserId: userId,
+                Type: type,
+                Message: message,
+                TeamId: teamId,
+                ProjectId: projectId),
+            cancellationToken);
+    }
+
+    private async Task RecordAuditAsync(
+        Guid userId,
+        AuditAction action,
+        string entityType,
+        string description,
+        Guid? entityId,
+        Guid? teamId,
+        CancellationToken cancellationToken)
+    {
+        if (auditLogService is null)
+        {
+            return;
+        }
+
+        await auditLogService.RecordAsync(
+            userId,
+            action,
+            entityType,
+            description,
+            entityId,
+            teamId,
+            cancellationToken: cancellationToken);
     }
 
     private static ProjectResponse MapToResponse(Project project)

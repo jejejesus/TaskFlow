@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Services.Application.DTOs;
 using Services.Application.DTOs.Users;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Services;
@@ -23,6 +24,52 @@ public sealed class UsersController(IUserService userService) : ControllerBase
     public async Task<ActionResult<UserResponse>> GetMe(CancellationToken cancellationToken)
     {
         return await GetById(GetCurrentUserId(), cancellationToken);
+    }
+
+    // ------------------------------------------------------------------
+    // Directorio de usuarios: solo usuarios visibles para el usuario
+    // autenticado (él mismo y miembros de sus equipos).
+    // ------------------------------------------------------------------
+    [HttpGet("directory")]
+    [ProducesResponseType(
+        typeof(PagedResponse<UserDirectoryItem>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedResponse<UserDirectoryItem>>> GetDirectory(
+        [FromQuery] UserDirectoryQuery query,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await userService.SearchDirectoryAsync(
+                GetCurrentUserId(),
+                query,
+                cancellationToken));
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            return ToErrorResult(exception);
+        }
+    }
+
+    [HttpGet("directory/{id:guid}")]
+    [ProducesResponseType(typeof(UserDirectoryItem), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<UserDirectoryItem>> GetDirectoryUser(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await userService.GetDirectoryUserAsync(
+                GetCurrentUserId(),
+                id,
+                cancellationToken));
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            return ToErrorResult(exception);
+        }
     }
 
     [HttpGet("{id:guid}")]
@@ -145,6 +192,51 @@ public sealed class UsersController(IUserService userService) : ControllerBase
     }
 
     // ------------------------------------------------------------------
+    private static bool IsExpected(Exception exception)
+    {
+        return exception is ValidationException
+            or ArgumentException
+            or ForbiddenException
+            or NotFoundException
+            or KeyNotFoundException
+            or InvalidOperationException
+            or UnauthorizedAccessException;
+    }
+
+    private static ObjectResult ToErrorResult(Exception exception)
+    {
+        var message = exception.Message;
+
+        return exception switch
+        {
+            ValidationException or ArgumentException =>
+                new BadRequestObjectResult(new { error = message }),
+
+            ForbiddenException =>
+                new ObjectResult(new { error = message })
+                {
+                    StatusCode = StatusCodes.Status403Forbidden
+                },
+
+            UnauthorizedAccessException =>
+                new ObjectResult(new { error = message })
+                {
+                    StatusCode = StatusCodes.Status401Unauthorized
+                },
+
+            NotFoundException or KeyNotFoundException =>
+                new NotFoundObjectResult(new { error = message }),
+
+            InvalidOperationException =>
+                new ConflictObjectResult(new { error = message }),
+
+            _ => new ObjectResult(new { error = message })
+            {
+                StatusCode = StatusCodes.Status500InternalServerError
+            }
+        };
+    }
+
     private Guid GetCurrentUserId()
     {
         var userIdValue =

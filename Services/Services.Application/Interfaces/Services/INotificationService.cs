@@ -1,0 +1,51 @@
+using Services.Application.DTOs;
+using Services.Application.DTOs.Notifications;
+using Services.Domain.Enums;
+
+namespace Services.Application.Interfaces.Services;
+
+public interface INotificationService
+{
+    Task<PagedResponse<NotificationResponse>> GetAsync(
+        Guid userId,
+        NotificationQuery query,
+        CancellationToken cancellationToken = default);
+
+    Task<NotificationUnreadCountResponse> GetUnreadCountAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task<NotificationResponse> MarkAsReadAsync(
+        Guid userId,
+        Guid notificationId,
+        CancellationToken cancellationToken = default);
+
+    Task MarkAllAsReadAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(
+        Guid userId,
+        Guid notificationId,
+        CancellationToken cancellationToken = default);
+
+    Task<NotificationPreferenceResponse> GetPreferencesAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task<NotificationPreferenceResponse> UpdatePreferencesAsync(
+        Guid userId,
+        UpdateNotificationPreferencesRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<NotificationResponse> CreateAsync(
+        Guid recipientUserId,
+        NotificationType type,
+        string title,
+        string message,
+        Guid? actorUserId = null,
+        Guid? teamId = null,
+        Guid? projectId = null,
+        Guid? taskId = null,
+        CancellationToken cancellationToken = default);
+}

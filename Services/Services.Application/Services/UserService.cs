@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
+using Services.Application.DTOs;
 using Services.Application.DTOs.Users;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
 using Services.Domain.Entities;
+using Services.Domain.Enums;
 using Services.Domain.Security;
 using Services.Domain.ValueObjects;
 
@@ -11,7 +13,8 @@ namespace Services.Application.Services;
 
 public sealed class UserService(
     IUserRepository userRepository,
-    IPasswordHasher passwordHasher
+    IPasswordHasher passwordHasher,
+    ITeamRepository? teamRepository = null
 ) : IUserService
 {
     public async Task<UserResponse?> GetByIdAsync(
@@ -23,6 +26,69 @@ public sealed class UserService(
         var user = await userRepository.GetByIdAsync(userId, cancellationToken);
 
         return user is null ? null : MapToResponse(user);
+    }
+
+    public async Task<PagedResponse<UserDirectoryItem>> SearchDirectoryAsync(
+        Guid currentUserId,
+        UserDirectoryQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ValidateUserId(currentUserId);
+
+        var normalizedQuery = ValidateAndNormalizeDirectoryQuery(query);
+
+        var (visibleUserIds, roles) = await GetVisibleUserIdsAsync(
+            currentUserId,
+            normalizedQuery.TeamId,
+            cancellationToken);
+
+        var (items, totalCount) = await userRepository.SearchByIdsAsync(
+            visibleUserIds,
+            normalizedQuery.Search,
+            normalizedQuery.Page,
+            normalizedQuery.PageSize,
+            cancellationToken);
+
+        var totalPages = (int)Math.Ceiling(
+            totalCount / (double)normalizedQuery.PageSize);
+
+        return new PagedResponse<UserDirectoryItem>(
+            Items: items
+                .Select(user => MapToDirectoryItem(
+                    user,
+                    roles.TryGetValue(user.Id, out var role) ? role : null))
+                .ToList(),
+            Page: normalizedQuery.Page,
+            PageSize: normalizedQuery.PageSize,
+            TotalCount: totalCount,
+            TotalPages: totalPages);
+    }
+
+    public async Task<UserDirectoryItem> GetDirectoryUserAsync(
+        Guid currentUserId,
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateUserId(currentUserId);
+        ValidateUserId(userId);
+
+        var (visibleUserIds, _) = await GetVisibleUserIdsAsync(
+            currentUserId,
+            teamId: null,
+            cancellationToken);
+
+        if (!visibleUserIds.Contains(userId))
+        {
+            throw new NotFoundException("El usuario no existe.");
+        }
+
+        var user = await userRepository.GetByIdAsync(
+            userId,
+            cancellationToken)
+            ?? throw new NotFoundException("El usuario no existe.");
+
+        return MapToDirectoryItem(user, teamRole: null);
     }
 
     // ------------------------------------------------------------------
@@ -250,6 +316,95 @@ public sealed class UserService(
         user.ChangeEmail(email);
     }
 
+    private async Task<(
+        IReadOnlyCollection<Guid> UserIds,
+        IReadOnlyDictionary<Guid, TeamRole> Roles)>
+        GetVisibleUserIdsAsync(
+            Guid currentUserId,
+            Guid? teamId,
+            CancellationToken cancellationToken)
+    {
+        var userIds = new HashSet<Guid> { currentUserId };
+        var roles = new Dictionary<Guid, TeamRole>();
+
+        if (teamRepository is null)
+        {
+            return (userIds, roles);
+        }
+
+        if (teamId.HasValue)
+        {
+            var team = await teamRepository.GetByIdAsync(
+                teamId.Value,
+                cancellationToken)
+                ?? throw new NotFoundException("El equipo no existe.");
+
+            if (!team.Memberships.Any(
+                    membership => membership.UserId == currentUserId))
+            {
+                throw new NotFoundException("El equipo no existe.");
+            }
+
+            foreach (var teamMembership in team.Memberships)
+            {
+                userIds.Add(teamMembership.UserId);
+                roles[teamMembership.UserId] = teamMembership.Role;
+            }
+
+            return (userIds, roles);
+        }
+
+        var teams = await teamRepository.GetAllByUserIdAsync(
+            currentUserId,
+            cancellationToken);
+
+        foreach (var team in teams)
+        {
+            foreach (var membership in team.Memberships)
+            {
+                userIds.Add(membership.UserId);
+            }
+        }
+
+        return (userIds, roles);
+    }
+
+    private static UserDirectoryQuery ValidateAndNormalizeDirectoryQuery(
+        UserDirectoryQuery query)
+    {
+        if (query.Page < 1)
+        {
+            throw new ValidationException(
+                "La página debe ser mayor o igual a 1.");
+        }
+
+        if (query.PageSize < 1 || query.PageSize > 100)
+        {
+            throw new ValidationException(
+                "El tamaño de página debe estar entre 1 y 100.");
+        }
+
+        if (query.TeamId == Guid.Empty)
+        {
+            throw new ValidationException(
+                "El identificador del equipo no es válido.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search)
+            && query.Search.Trim().Length > 100)
+        {
+            throw new ValidationException(
+                "La búsqueda no puede superar los 100 caracteres.");
+        }
+
+        return query with
+        {
+            Search = string.IsNullOrWhiteSpace(query.Search)
+                ? null
+                : query.Search.Trim()
+        };
+    }
+
     private async Task<User> GetRequiredUserAsync(
         Guid userId,
         CancellationToken cancellationToken)
@@ -345,5 +500,17 @@ public sealed class UserService(
             ProfilePhotoUrl: user.ProfilePhotoUrl?.Value,
             CreatedAt: user.CreatedAt,
             UpdatedAt: user.UpdatedAt);
+    }
+
+    private static UserDirectoryItem MapToDirectoryItem(
+        User user,
+        TeamRole? teamRole)
+    {
+        return new UserDirectoryItem(
+            Id: user.Id,
+            FullName: user.FullName?.FullName,
+            Email: user.Email.Value,
+            ProfilePhotoUrl: user.ProfilePhotoUrl?.Value,
+            TeamRole: teamRole);
     }
 }

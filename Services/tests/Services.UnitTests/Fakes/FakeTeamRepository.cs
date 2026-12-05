@@ -47,12 +47,27 @@ public sealed class FakeTeamRepository : ITeamRepository
     public Task<IReadOnlyList<Team>> GetAllByUserIdAsync(
         Guid userId,
         CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<Team>>(
-            Teams
-                .Where(team => Memberships.Any(
-                    membership => membership.TeamId == team.Id
-                        && membership.UserId == userId))
-                .ToList());
+    {
+        var teams = Teams
+            .Where(team => Memberships.Any(
+                membership => membership.TeamId == team.Id
+                    && membership.UserId == userId))
+            .ToList();
+
+        foreach (var team in teams)
+        {
+            foreach (var membership in Memberships.Where(
+                item => item.TeamId == team.Id))
+            {
+                if (!team.Memberships.Contains(membership))
+                {
+                    team.Memberships.Add(membership);
+                }
+            }
+        }
+
+        return Task.FromResult<IReadOnlyList<Team>>(teams);
+    }
 
     public Task UpdateAsync(
         Team team,
