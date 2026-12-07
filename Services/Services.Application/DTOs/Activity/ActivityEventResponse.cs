@@ -12,6 +12,7 @@ public sealed record ActivityEventResponse(
     string? TeamName,
     Guid? ProjectId,
     string? ProjectName,
+    string? ProjectColor,
     Guid? TaskId,
     string? Metadata,
     DateTimeOffset CreatedAt);

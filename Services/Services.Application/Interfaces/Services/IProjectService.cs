@@ -13,6 +13,11 @@ public interface IProjectService
         Guid userId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<ProjectResponse>> GetByTeamIdAsync(
+        Guid userId,
+        Guid teamId,
+        CancellationToken cancellationToken = default);
+
     Task<ProjectResponse> GetByIdAsync(
         Guid userId,
         Guid projectId,

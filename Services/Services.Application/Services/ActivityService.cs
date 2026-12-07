@@ -148,6 +148,7 @@ public sealed class ActivityService(
             TeamName: activityEvent.Team?.Name.Value,
             ProjectId: activityEvent.ProjectId,
             ProjectName: activityEvent.Project?.Name.Value,
+            ProjectColor: activityEvent.Project?.Color,
             TaskId: activityEvent.TaskId,
             Metadata: activityEvent.Metadata,
             CreatedAt: activityEvent.CreatedAt);

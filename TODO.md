@@ -88,12 +88,12 @@ Agregar funcionalidades que permitan la colaboración entre integrantes de un eq
 
 ### Frontend - Web
 
-- [ ] Crear vista de actividad reciente.
-- [ ] Implementar notificaciones dentro de la aplicación.
-- [ ] Crear centro de notificaciones.
-- [ ] Implementar indicador de notificaciones pendientes.
-- [ ] Implementar menciones de usuarios.
-- [ ] Crear configuración de preferencias de notificaciones.
+- [x] Crear vista de actividad reciente.
+- [x] Implementar notificaciones dentro de la aplicación.
+- [x] Crear centro de notificaciones.
+- [x] Implementar indicador de notificaciones pendientes.
+- [x] Implementar menciones de usuarios.
+- [x] Crear configuración de preferencias de notificaciones.
 
 ---
 

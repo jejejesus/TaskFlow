@@ -46,6 +46,18 @@ public sealed class ProjectRepository(
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Project>> GetByTeamIdAsync(
+        Guid teamId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Projects
+            .AsNoTracking()
+            .Include(project => project.Team)
+            .Where(project => project.TeamId == teamId)
+            .OrderBy(project => project.Name)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Project?> GetByIdAsync(
         Guid projectId,
         Guid userId,

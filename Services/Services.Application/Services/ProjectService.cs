@@ -79,6 +79,44 @@ public sealed class ProjectService(
         return projects.Select(MapToResponse).ToList();
     }
 
+    public async Task<IReadOnlyList<ProjectResponse>> GetByTeamIdAsync(
+        Guid userId,
+        Guid teamId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateUserId(userId);
+
+        if (teamId == Guid.Empty)
+        {
+            throw new ValidationException(
+                "El identificador del equipo no es válido."
+            );
+        }
+
+        if (teamRepository is not null)
+        {
+            var membership = await teamRepository.GetMembershipAsync(
+                teamId,
+                userId,
+                cancellationToken
+            );
+
+            if (membership is null)
+            {
+                throw new ForbiddenException(
+                    "No perteneces al equipo indicado."
+                );
+            }
+        }
+
+        var projects = await projectRepository.GetByTeamIdAsync(
+            teamId,
+            cancellationToken
+        );
+
+        return projects.Select(MapToResponse).ToList();
+    }
+
     public async Task<ProjectResponse> GetByIdAsync(
         Guid userId,
         Guid projectId,

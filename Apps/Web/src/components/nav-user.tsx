@@ -24,6 +24,8 @@ import {
   User02Icon,
   NotificationIcon,
   LogoutIcon,
+  Clock01Icon,
+  Settings01Icon,
 } from "@hugeicons/core-free-icons";
 
 export function NavUser({
@@ -95,9 +97,17 @@ export function NavUser({
                 <HugeiconsIcon icon={User02Icon} strokeWidth={2} />
                 Cuenta
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/notifications" />}>
                 <HugeiconsIcon icon={NotificationIcon} strokeWidth={2} />
                 Notificaciones
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/activity" />}>
+                <HugeiconsIcon icon={Clock01Icon} strokeWidth={2} />
+                Actividad reciente
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/settings/notifications" />}>
+                <HugeiconsIcon icon={Settings01Icon} strokeWidth={2} />
+                Preferencias de notificaciones
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

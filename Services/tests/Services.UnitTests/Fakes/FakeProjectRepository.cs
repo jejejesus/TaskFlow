@@ -19,6 +19,9 @@ public sealed class FakeProjectRepository : IProjectRepository
     public Task<IReadOnlyList<Project>> GetAllByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Project>>(Projects.Where(p => p.UserId == userId).ToList());
 
+    public Task<IReadOnlyList<Project>> GetByTeamIdAsync(Guid teamId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<Project>>(Projects.Where(p => p.TeamId == teamId).ToList());
+
     public Task<Project?> GetByIdAsync(Guid projectId, Guid userId, CancellationToken cancellationToken = default)
         => Task.FromResult(Projects.FirstOrDefault(p => p.Id == projectId && p.UserId == userId));
 
