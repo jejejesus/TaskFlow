@@ -1,4 +1,5 @@
 ﻿using Services.Application.DTOs;
+using Services.Application.DTOs.Activity;
 using Services.Application.DTOs.Tasks;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
@@ -12,7 +13,10 @@ namespace Services.Application.Services;
 
 public sealed class TaskService(
     ITaskRepository taskRepository,
-    ITeamRepository? teamRepository = null
+    ITeamRepository? teamRepository = null,
+    IActivityService? activityService = null,
+    IMentionService? mentionService = null,
+    IAuditLogService? auditLogService = null
 ) : ITaskService
 {
     public async Task<TaskResponse> CreateAsync(
@@ -51,6 +55,30 @@ public sealed class TaskService(
         );
 
         await taskRepository.AddAsync(task, cancellationToken);
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.TaskCreated,
+            $"Creó la tarea '{task.Title.Value}'.",
+            teamId,
+            task.ProjectId,
+            task.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.TaskCreated,
+            "Task",
+            $"Creó la tarea '{task.Title.Value}'.",
+            task.Id,
+            teamId,
+            cancellationToken);
+
+        await ProcessMentionsAsync(
+            userId,
+            task,
+            teamId,
+            cancellationToken);
 
         return MapToResponse(task);
     }
@@ -135,6 +163,34 @@ public sealed class TaskService(
 
         await taskRepository.UpdateAsync(task, cancellationToken);
 
+        // AssignToProject solo cambia el identificador; el teamId ya se
+        // resolvió a partir del proyecto destino.
+        var teamIdAfterUpdate = teamId;
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.TaskUpdated,
+            $"Actualizó la tarea '{task.Title.Value}'.",
+            teamIdAfterUpdate,
+            task.ProjectId,
+            task.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.TaskUpdated,
+            "Task",
+            $"Actualizó la tarea '{task.Title.Value}'.",
+            task.Id,
+            teamIdAfterUpdate,
+            cancellationToken);
+
+        await ProcessMentionsAsync(
+            userId,
+            task,
+            teamIdAfterUpdate,
+            cancellationToken);
+
         return MapToResponse(task);
     }
 
@@ -164,6 +220,26 @@ public sealed class TaskService(
 
         await taskRepository.UpdateAsync(task, cancellationToken);
 
+        var teamIdAfterStatusChange = task.Project?.TeamId;
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.TaskStatusChanged,
+            $"Cambió el estado de la tarea '{task.Title.Value}' a {task.Status}.",
+            teamIdAfterStatusChange,
+            task.ProjectId,
+            task.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.TaskUpdated,
+            "Task",
+            $"Cambió el estado de la tarea '{task.Title.Value}' a {task.Status}.",
+            task.Id,
+            teamIdAfterStatusChange,
+            cancellationToken);
+
         return MapToResponse(task);
     }
 
@@ -185,6 +261,26 @@ public sealed class TaskService(
             userId,
             cancellationToken
         );
+
+        var teamIdForDelete = task.Project?.TeamId;
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.TaskDeleted,
+            $"Eliminó la tarea '{task.Title.Value}'.",
+            teamIdForDelete,
+            task.ProjectId,
+            task.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.TaskDeleted,
+            "Task",
+            $"Eliminó la tarea '{task.Title.Value}'.",
+            task.Id,
+            teamIdForDelete,
+            cancellationToken);
 
         await taskRepository.DeleteAsync(task, cancellationToken);
     }
@@ -495,6 +591,79 @@ public sealed class TaskService(
             SortBy = sortBy,
             SortDirection = sortDirection
         };
+    }
+
+    private async Task RecordActivityAsync(
+        Guid userId,
+        ActivityEventType type,
+        string message,
+        Guid? teamId,
+        Guid? projectId,
+        Guid? taskId,
+        CancellationToken cancellationToken)
+    {
+        if (activityService is null)
+        {
+            return;
+        }
+
+        await activityService.RecordAsync(
+            new ActivityEventRequest(
+                ActorUserId: userId,
+                Type: type,
+                Message: message,
+                TeamId: teamId,
+                ProjectId: projectId,
+                TaskId: taskId),
+            cancellationToken);
+    }
+
+    private async Task RecordAuditAsync(
+        Guid userId,
+        AuditAction action,
+        string entityType,
+        string description,
+        Guid? entityId,
+        Guid? teamId,
+        CancellationToken cancellationToken)
+    {
+        if (auditLogService is null)
+        {
+            return;
+        }
+
+        await auditLogService.RecordAsync(
+            userId,
+            action,
+            entityType,
+            description,
+            entityId,
+            teamId,
+            cancellationToken: cancellationToken);
+    }
+
+    private async Task ProcessMentionsAsync(
+        Guid userId,
+        TaskItem task,
+        Guid? teamId,
+        CancellationToken cancellationToken)
+    {
+        if (mentionService is null || !teamId.HasValue)
+        {
+            return;
+        }
+
+        var text = task.Description is null
+            ? task.Title.Value
+            : $"{task.Title.Value}\n{task.Description.Value}";
+
+        await mentionService.ProcessMentionsAsync(
+            userId,
+            task.Id,
+            task.Title.Value,
+            teamId,
+            text,
+            cancellationToken);
     }
 
     private static TaskResponse MapToResponse(TaskItem task)

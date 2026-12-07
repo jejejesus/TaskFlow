@@ -4,6 +4,7 @@ using Services.Domain.Entities;
 using Services.Domain.ValueObjects;
 
 namespace Services.Infrastructure.Persistence.Configurations;
+
 public sealed class ProjectConfiguration
     : IEntityTypeConfiguration<Project>
 {

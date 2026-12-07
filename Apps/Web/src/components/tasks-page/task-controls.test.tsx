@@ -11,6 +11,7 @@ vi.mock("@/actions/data-actions", () => ({
   deleteTaskAction: actions.remove,
 }));
 vi.mock("@/actions/auth-actions", () => ({ logoutAction: vi.fn() }));
+vi.mock("@/actions/mention-actions", () => ({ searchMentionsAction: vi.fn() }));
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 import TaskFormDialog from "./task-form";
 import TasksList, { TaskQuery } from "./list-section";

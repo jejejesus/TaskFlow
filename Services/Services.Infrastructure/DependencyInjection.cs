@@ -7,6 +7,7 @@ using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
 using Services.Application.Services;
 using Services.Domain.Security;
+using Services.Infrastructure.Emailing;
 using Services.Infrastructure.Identity;
 using Services.Infrastructure.Persistence;
 using Services.Infrastructure.Repositories;
@@ -102,14 +103,22 @@ public static class DependencyInjection
         services.Configure<JwtOptions>(
             configuration.GetSection(JwtOptions.SectionName));
 
+        services.Configure<EmailOptions>(
+            configuration.GetSection(EmailOptions.SectionName));
+
         services.AddSingleton<JwtTokenGenerator>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
 
         // Repositories
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ITeamRepository, TeamRepository>();
+        services.AddScoped<IActivityRepository, ActivityRepository>();
+        services.AddScoped<IMentionRepository, MentionRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 
         return services;
     }

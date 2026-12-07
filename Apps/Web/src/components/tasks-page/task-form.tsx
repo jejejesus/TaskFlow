@@ -27,7 +27,7 @@ import { CreateTaskRequest, TaskPriority, TaskResponse } from "@/lib/api/tasks";
 import { listProjectsAction, saveTaskAction } from "@/actions/data-actions";
 import type { ProjectResponse } from "@/lib/api/projects";
 import { SessionExpired } from "@/components/session-expired";
-import { Textarea } from "@/components/ui/textarea";
+import { MentionTextarea } from "@/components/mentions/mention-textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -137,6 +137,9 @@ export default function TaskFormDialog({
     label,
   }));
 
+  const selectedProject = (projects ?? []).find((project) => project.id === projectId);
+  const mentionTeamId = selectedProject?.teamId ?? null;
+
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (submitting || !projects) return;
@@ -208,13 +211,18 @@ export default function TaskFormDialog({
 
             <Field>
               <FieldLabel htmlFor="description">Descripción</FieldLabel>
-              <Textarea
+              <MentionTextarea
                 id="description"
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="resize-none"
+                onChange={setDescription}
                 disabled={submitting}
+                teamId={mentionTeamId}
               />
+              <p className="text-xs text-muted-foreground">
+                {mentionTeamId
+                  ? "Escribe @ para mencionar a un integrante del equipo."
+                  : "Selecciona un proyecto de equipo para poder mencionar integrantes."}
+              </p>
             </Field>
 
             <Field>

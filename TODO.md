@@ -76,24 +76,24 @@ Agregar funcionalidades que permitan la colaboración entre integrantes de un eq
 
 ### Backend - Services
 
-- [ ] Implementar directorio de usuarios.
-- [ ] Implementar búsqueda de usuarios.
-- [ ] Implementar sistema de menciones (@usuario).
-- [ ] Implementar feed de actividad.
-- [ ] Implementar registro de eventos de actividad.
-- [ ] Implementar sistema de notificaciones.
-- [ ] Implementar preferencias de notificaciones.
-- [ ] Implementar notificaciones por correo electrónico.
-- [ ] Implementar registro de auditoría (Audit Log).
+- [x] Implementar directorio de usuarios.
+- [x] Implementar búsqueda de usuarios.
+- [x] Implementar sistema de menciones (@usuario).
+- [x] Implementar feed de actividad.
+- [x] Implementar registro de eventos de actividad.
+- [x] Implementar sistema de notificaciones.
+- [x] Implementar preferencias de notificaciones.
+- [x] Implementar notificaciones por correo electrónico.
+- [x] Implementar registro de auditoría (Audit Log).
 
 ### Frontend - Web
 
-- [ ] Crear vista de actividad reciente.
-- [ ] Implementar notificaciones dentro de la aplicación.
-- [ ] Crear centro de notificaciones.
-- [ ] Implementar indicador de notificaciones pendientes.
-- [ ] Implementar menciones de usuarios.
-- [ ] Crear configuración de preferencias de notificaciones.
+- [x] Crear vista de actividad reciente.
+- [x] Implementar notificaciones dentro de la aplicación.
+- [x] Crear centro de notificaciones.
+- [x] Implementar indicador de notificaciones pendientes.
+- [x] Implementar menciones de usuarios.
+- [x] Crear configuración de preferencias de notificaciones.
 
 ---
 

@@ -49,8 +49,29 @@ public sealed class ProjectsController(
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ProjectResponse>>> GetAll(
+        [FromQuery] Guid? teamId,
         CancellationToken cancellationToken)
     {
+        if (teamId.HasValue)
+        {
+            try
+            {
+                return Ok(await projectService.GetByTeamIdAsync(
+                    GetCurrentUserId(),
+                    teamId.Value,
+                    cancellationToken
+                ));
+            }
+            catch (ForbiddenException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(new { error = ex.Message });
+            }
+        }
+
         return Ok(await projectService.GetAllAsync(
             GetCurrentUserId(),
             cancellationToken

@@ -19,6 +19,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<TeamInvitation> TeamInvitations => Set<TeamInvitation>();
 
+    public DbSet<ActivityEvent> ActivityEvents => Set<ActivityEvent>();
+
+    public DbSet<UserMention> UserMentions => Set<UserMention>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<NotificationPreference> NotificationPreferences =>
+        Set<NotificationPreference>();
+
+    public DbSet<AuditLogEntry> AuditLogEntries => Set<AuditLogEntry>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -29,5 +40,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         modelBuilder.ApplyConfiguration(new TeamConfiguration());
         modelBuilder.ApplyConfiguration(new TeamMembershipConfiguration());
         modelBuilder.ApplyConfiguration(new TeamInvitationConfiguration());
+        modelBuilder.ApplyConfiguration(new ActivityEventConfiguration());
+        modelBuilder.ApplyConfiguration(new UserMentionConfiguration());
+        modelBuilder.ApplyConfiguration(new NotificationConfiguration());
+        modelBuilder.ApplyConfiguration(
+            new NotificationPreferenceConfiguration());
+        modelBuilder.ApplyConfiguration(new AuditLogEntryConfiguration());
     }
 }

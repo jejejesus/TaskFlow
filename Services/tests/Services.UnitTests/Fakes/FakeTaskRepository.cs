@@ -10,6 +10,8 @@ public sealed class FakeTaskRepository : ITaskRepository
 
     public bool ProjectExists { get; set; } = true;
 
+    public Guid? ProjectTeamId { get; set; }
+
     public Task AddAsync(TaskItem task, CancellationToken cancellationToken = default)
     {
         Tasks.Add(task);
@@ -35,7 +37,7 @@ public sealed class FakeTaskRepository : ITaskRepository
         => Task.FromResult(ProjectExists);
 
     public Task<Guid?> GetProjectTeamIdAsync(Guid projectId, CancellationToken cancellationToken = default)
-        => Task.FromResult<Guid?>(null);
+        => Task.FromResult(ProjectTeamId);
 
     public Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(Guid userId, TaskQueryRequest query, CancellationToken cancellationToken = default)
         => Task.FromResult<(IReadOnlyList<TaskItem>, int)>((Tasks.Where(t => t.UserId == userId).ToList(), Tasks.Count(t => t.UserId == userId)));

@@ -63,6 +63,13 @@ export const projectsApi = {
     return apiFetch<ProjectResponse[]>("/projects", { method: "GET" });
   },
 
+  /** GET /api/projects?TeamId={teamId} */
+  listByTeam(teamId: string): Promise<ProjectResponse[]> {
+    return apiFetch<ProjectResponse[]>(`/projects?TeamId=${encodeURIComponent(teamId)}`, {
+      method: "GET",
+    });
+  },
+
   /** GET /api/projects/{id} */
   getById(id: string): Promise<ProjectResponse> {
     return apiFetch<ProjectResponse>(`/projects/${id}`, { method: "GET" });

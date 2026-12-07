@@ -14,9 +14,11 @@ import {
 } from "@/components/ui/sidebar";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Activity01Icon,
   DashboardSpeed01Icon,
   CheckListIcon,
   ChartGanttIcon,
+  Notification01Icon,
   TaskDaily01Icon,
   KanbanIcon,
   UserGroupIcon,
@@ -50,6 +52,16 @@ const data = {
       title: "Equipos",
       url: "/teams",
       icon: UserGroupIcon,
+    },
+    {
+      title: "Actividad",
+      url: "/activity",
+      icon: Activity01Icon,
+    },
+    {
+      title: "Notificaciones",
+      url: "/notifications",
+      icon: Notification01Icon,
     },
   ],
 };

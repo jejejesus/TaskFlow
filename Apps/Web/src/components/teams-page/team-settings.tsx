@@ -4,18 +4,36 @@ import { SubmitEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft01Icon,
+  ArrowRight01Icon,
+  ChartGanttIcon,
   Delete02Icon,
   Edit03Icon,
   Mail01Icon,
+  MoreVerticalIcon,
   UserAdd01Icon,
   UserGroupIcon,
   UserRemove01Icon,
+  ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -55,6 +73,7 @@ import {
   type TeamMemberResponse,
   type TeamResponse,
 } from "@/lib/api/teams";
+import type { ProjectResponse } from "@/lib/api/projects";
 
 const roleOptions = [
   { value: String(TeamRole.Admin), label: teamRoleLabels[TeamRole.Admin] },
@@ -72,11 +91,13 @@ export function TeamSettings({
   team,
   members,
   invitations,
+  projects,
   currentUserId,
 }: {
   team: TeamResponse;
   members: TeamMemberResponse[];
   invitations: TeamInvitationResponse[];
+  projects: ProjectResponse[];
   currentUserId: string;
 }) {
   const router = useRouter();
@@ -168,11 +189,16 @@ export function TeamSettings({
         expired={expired}
       />
 
-      <Tabs defaultValue="members" className="gap-4">
+      <Tabs defaultValue="projects" className="gap-4">
         <TabsList>
+          <TabsTrigger value="projects">Proyectos</TabsTrigger>
           <TabsTrigger value="members">Integrantes</TabsTrigger>
           {isAdmin && <TabsTrigger value="invitations">Invitaciones</TabsTrigger>}
         </TabsList>
+
+        <TabsContent value="projects">
+          <TeamProjects projects={projects} />
+        </TabsContent>
 
         <TabsContent value="members">
           <MembersTable
@@ -194,6 +220,50 @@ export function TeamSettings({
           </TabsContent>
         )}
       </Tabs>
+    </div>
+  );
+}
+
+function TeamProjects({ projects }: { projects: ProjectResponse[] }) {
+  if (projects.length === 0) {
+    return (
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <HugeiconsIcon icon={ChartGanttIcon} strokeWidth={2} />
+          </EmptyMedia>
+          <EmptyTitle>Este equipo aún no tiene proyectos</EmptyTitle>
+          <EmptyDescription>
+            Los proyectos que se creen para este equipo aparecerán aquí.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap gap-3">
+      {projects.map((project) => (
+        <Card
+          className="border-t-3 w-sm h-30"
+          style={{ borderTopColor: project.color || "#6366F1" }}
+          key={project.id}
+        >
+          <CardHeader>
+            <CardTitle>
+              <Link className="hover:underline" href={`/projects/${project.id}?view=kanban`}>
+                {project.name}
+              </Link>
+              {project.teamName && (
+                <Badge variant="outline" className="ml-2 align-middle">
+                  {project.teamName}
+                </Badge>
+              )}
+            </CardTitle>
+            <CardDescription className="line-clamp-3">{project.description}</CardDescription>
+          </CardHeader>
+        </Card>
+      ))}
     </div>
   );
 }

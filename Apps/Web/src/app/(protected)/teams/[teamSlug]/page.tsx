@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { UserGroupIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { serverTeams } from "@/lib/api/server";
+import { serverTeams, serverProjects } from "@/lib/api/server";
 import { serverUsers } from "@/lib/api/users";
 import { ApiError } from "@/lib/api/helper";
 import { DataError } from "@/components/data-error";
@@ -27,8 +27,12 @@ async function TeamData({ params }: Props) {
 
   let members;
   let invitations;
+  let projects;
   try {
-    members = await serverTeams.members(team.id);
+    [members, projects] = await Promise.all([
+      serverTeams.members(team.id),
+      serverProjects.listByTeam(team.id),
+    ]);
     invitations =
       team.currentUserRole === TeamRole.Admin ? await serverTeams.invitations(team.id) : [];
   } catch (error) {
@@ -48,6 +52,7 @@ async function TeamData({ params }: Props) {
       team={team}
       members={members}
       invitations={invitations}
+      projects={projects}
       currentUserId={currentUserId}
     />
   );
@@ -62,7 +67,7 @@ export default function Page(props: Props) {
           Configuración del equipo
         </h1>
         <p className="text-muted-foreground">
-          Administra los integrantes, roles e invitaciones del equipo.
+          Administra los proyectos, integrantes, roles e invitaciones del equipo.
         </p>
       </header>
       <Suspense

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Services.Application.DTOs.Activity;
 using Services.Application.DTOs.Teams;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
@@ -11,7 +12,10 @@ namespace Services.Application.Services;
 
 public sealed class TeamService(
     ITeamRepository teamRepository,
-    IUserRepository userRepository
+    IUserRepository userRepository,
+    IActivityService? activityService = null,
+    IAuditLogService? auditLogService = null,
+    INotificationService? notificationService = null
 ) : ITeamService
 {
     public async Task<TeamResponse> CreateAsync(
@@ -36,6 +40,22 @@ public sealed class TeamService(
 
         await teamRepository.AddMembershipAsync(
             membership,
+            cancellationToken);
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.TeamCreated,
+            $"Creó el equipo '{team.Name.Value}'.",
+            team.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.TeamCreated,
+            "Team",
+            $"Creó el equipo '{team.Name.Value}'.",
+            team.Id,
+            team.Id,
             cancellationToken);
 
         return MapTeam(
@@ -95,6 +115,22 @@ public sealed class TeamService(
 
         await teamRepository.UpdateAsync(team, cancellationToken);
 
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.TeamUpdated,
+            $"Actualizó el equipo '{team.Name.Value}'.",
+            team.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.TeamUpdated,
+            "Team",
+            $"Actualizó el equipo '{team.Name.Value}'.",
+            team.Id,
+            team.Id,
+            cancellationToken);
+
         return MapTeam(team, userId);
     }
 
@@ -115,6 +151,22 @@ public sealed class TeamService(
             throw new InvalidOperationException(
                 "No se puede eliminar el equipo porque tiene proyectos asociados.");
         }
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.TeamDeleted,
+            $"Eliminó el equipo '{team.Name.Value}'.",
+            team.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.TeamDeleted,
+            "Team",
+            $"Eliminó el equipo '{team.Name.Value}'.",
+            team.Id,
+            team.Id,
+            cancellationToken);
 
         await teamRepository.DeleteAsync(team, cancellationToken);
     }
@@ -185,6 +237,24 @@ public sealed class TeamService(
             membership,
             cancellationToken);
 
+        var memberName = GetUserName(membership);
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.MemberRoleChanged,
+            $"Cambió el rol de {memberName} a {membership.Role}.",
+            team.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.MemberRoleChanged,
+            "TeamMembership",
+            $"Cambió el rol de {memberName} a {membership.Role}.",
+            membership.Id,
+            team.Id,
+            cancellationToken);
+
         return MapMember(membership);
     }
 
@@ -221,6 +291,24 @@ public sealed class TeamService(
                 teamId,
                 cancellationToken);
         }
+
+        var removedMemberName = GetUserName(membership);
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.MemberRemoved,
+            $"Eliminó a {removedMemberName} del equipo.",
+            team.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.MemberRemoved,
+            "TeamMembership",
+            $"Eliminó a {removedMemberName} del equipo.",
+            membership.Id,
+            team.Id,
+            cancellationToken);
 
         await teamRepository.DeleteMembershipAsync(
             membership,
@@ -288,6 +376,34 @@ public sealed class TeamService(
         await teamRepository.AddInvitationAsync(
             invitation,
             cancellationToken);
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.MemberInvited,
+            $"Invitó a {email.Value} a unirse al equipo como {request.Role}.",
+            team.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.MemberInvited,
+            "TeamInvitation",
+            $"Invitó a {email.Value} a unirse al equipo como {request.Role}.",
+            invitation.Id,
+            team.Id,
+            cancellationToken);
+
+        if (notificationService is not null && existingUser is not null)
+        {
+            await notificationService.CreateAsync(
+                recipientUserId: existingUser.Id,
+                type: NotificationType.TeamInvitation,
+                title: "Invitación a equipo",
+                message: $"Recibiste una invitación para unirte al equipo '{team.Name.Value}'.",
+                actorUserId: userId,
+                teamId: team.Id,
+                cancellationToken: cancellationToken);
+        }
 
         return MapInvitation(invitation, team.Name.Value);
     }
@@ -441,6 +557,22 @@ public sealed class TeamService(
             invitation,
             cancellationToken);
 
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.MemberJoined,
+            $"Se unió al equipo '{team.Name.Value}'.",
+            team.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.MemberInvitationAccepted,
+            "TeamInvitation",
+            $"Aceptó la invitación al equipo '{team.Name.Value}'.",
+            invitation.Id,
+            team.Id,
+            cancellationToken);
+
         return await GetByIdAsync(userId, team.Id, cancellationToken);
     }
 
@@ -498,6 +630,24 @@ public sealed class TeamService(
         await teamRepository.UpdateInvitationAsync(
             invitation,
             cancellationToken);
+
+        var teamName = invitation.Team?.Name.Value ?? "el equipo";
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.InvitationRejected,
+            $"Rechazó la invitación a {teamName}.",
+            invitation.TeamId,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.MemberInvitationRejected,
+            "TeamInvitation",
+            $"Rechazó la invitación a {teamName}.",
+            invitation.Id,
+            invitation.TeamId,
+            cancellationToken);
     }
 
     public async Task RevokeInvitationAsync(
@@ -514,7 +664,7 @@ public sealed class TeamService(
                 "El identificador de la invitación no es válido.");
         }
 
-        await GetTeamForAdminAsync(teamId, userId, cancellationToken);
+        var team = await GetTeamForAdminAsync(teamId, userId, cancellationToken);
 
         var invitation = await teamRepository.GetInvitationByIdAsync(
             invitationId,
@@ -525,6 +675,22 @@ public sealed class TeamService(
         {
             throw new NotFoundException("La invitación no existe.");
         }
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.InvitationRevoked,
+            $"Revocó la invitación de {invitation.Email.Value} al equipo '{team.Name.Value}'.",
+            teamId,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.MemberInvitationRevoked,
+            "TeamInvitation",
+            $"Revocó la invitación de {invitation.Email.Value} al equipo '{team.Name.Value}'.",
+            invitation.Id,
+            teamId,
+            cancellationToken);
 
         await teamRepository.DeleteInvitationAsync(
             invitation,
@@ -585,6 +751,58 @@ public sealed class TeamService(
             throw new InvalidOperationException(
                 "El equipo debe conservar al menos un administrador.");
         }
+    }
+
+    private async Task RecordActivityAsync(
+        Guid actorUserId,
+        ActivityEventType type,
+        string message,
+        Guid teamId,
+        CancellationToken cancellationToken)
+    {
+        if (activityService is null)
+        {
+            return;
+        }
+
+        await activityService.RecordAsync(
+            new ActivityEventRequest(
+                ActorUserId: actorUserId,
+                Type: type,
+                Message: message,
+                TeamId: teamId),
+            cancellationToken);
+    }
+
+    private async Task RecordAuditAsync(
+        Guid actorUserId,
+        AuditAction action,
+        string entityType,
+        string description,
+        Guid? entityId,
+        Guid? teamId,
+        CancellationToken cancellationToken)
+    {
+        if (auditLogService is null)
+        {
+            return;
+        }
+
+        await auditLogService.RecordAsync(
+            actorUserId,
+            action,
+            entityType,
+            description,
+            entityId,
+            teamId,
+            cancellationToken: cancellationToken);
+    }
+
+    private static string GetUserName(TeamMembership membership)
+    {
+        return membership.User?.FullName?.FullName
+            ?? membership.User?.Email.Value
+            ?? membership.UserId.ToString();
     }
 
     private static void ValidateUserId(Guid userId)
