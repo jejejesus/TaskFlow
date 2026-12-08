@@ -1,6 +1,10 @@
 "use client";
 
-import type { ProjectResponse } from "@/lib/api/projects";
+import {
+  ProjectStatus,
+  projectStatusLabels,
+  type ProjectResponse,
+} from "@/lib/api/projects";
 import { deleteProjectAction } from "@/actions/data-actions";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -9,6 +13,7 @@ import {
   Delete02Icon,
   Edit03Icon,
   MoreVerticalIcon,
+  Settings02Icon,
   TaskRemove01Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
@@ -141,6 +146,14 @@ export default function ProjectsList({
                           <HugeiconsIcon icon={Edit03Icon} />
                           Editar
                         </DropdownMenuItem>
+                        <DropdownMenuItem
+                          render={
+                            <Link href={`/projects/${project.id}/settings`}>
+                              <HugeiconsIcon icon={Settings02Icon} />
+                              Configuración
+                            </Link>
+                          }
+                        />
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           variant="destructive"
@@ -156,14 +169,14 @@ export default function ProjectsList({
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </CardAction>
-                  <CardTitle>
+                  <CardTitle className="flex flex-wrap items-center gap-2">
+                    <Badge variant="secondary">{project.key}</Badge>
                     <Link className="hover:underline" href={`/projects/${project.id}?view=kanban`}>
                       {project.name}
                     </Link>
-                    {project.teamName && (
-                      <Badge variant="outline" className="ml-2 align-middle">
-                        {project.teamName}
-                      </Badge>
+                    {project.teamName && <Badge variant="outline">{project.teamName}</Badge>}
+                    {project.status !== ProjectStatus.Active && (
+                      <Badge variant="outline">{projectStatusLabels[project.status]}</Badge>
                     )}
                   </CardTitle>
                   <CardDescription className="line-clamp-3">{project.description}</CardDescription>

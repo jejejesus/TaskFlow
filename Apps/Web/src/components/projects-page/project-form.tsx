@@ -1,11 +1,21 @@
 "use client";
 
-import { CreateProjectRequest, ProjectResponse } from "@/lib/api/projects";
-import { saveProjectAction, listTeamsAction } from "@/actions/data-actions";
+import {
+  ProjectTemplate,
+  projectTemplateDescriptions,
+  projectTemplateLabels,
+  type CreateProjectRequest,
+  type ProjectResponse,
+} from "@/lib/api/projects";
+import {
+  saveProjectAction,
+  listTeamMembersAction,
+  listTeamsAction,
+} from "@/actions/data-actions";
 import { SessionExpired } from "@/components/session-expired";
 import { SubmitEvent, useEffect, useState } from "react";
 import { toast } from "@/components/ui/toast";
-import { TeamRole, type TeamResponse } from "@/lib/api/teams";
+import { TeamRole, type TeamMemberResponse, type TeamResponse } from "@/lib/api/teams";
 import {
   Dialog,
   DialogClose,
@@ -29,6 +39,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { ColorPicker } from "@/components/ui/color-picker";
 import {
@@ -60,7 +71,11 @@ export default function ProjectFormDialog({
   const [description, setDescription] = useState("");
   const [color, setColor] = useState("");
   const [teamId, setTeamId] = useState("");
+  const [key, setKey] = useState("");
+  const [template, setTemplate] = useState<ProjectTemplate>(ProjectTemplate.Kanban);
+  const [leadUserId, setLeadUserId] = useState("");
   const [teams, setTeams] = useState<TeamResponse[] | null>(null);
+  const [members, setMembers] = useState<TeamMemberResponse[] | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -72,11 +87,17 @@ export default function ProjectFormDialog({
       setDescription(project.description ?? "");
       setColor(project.color ?? "#6366F1");
       setTeamId(project.teamId ?? "");
+      setKey(project.key);
+      setTemplate(project.template);
+      setLeadUserId(project.leadUserId ?? "");
     } else {
       setName("");
       setDescription("");
       setColor("#6366F1");
       setTeamId("");
+      setKey("");
+      setTemplate(ProjectTemplate.Kanban);
+      setLeadUserId("");
     }
   }, [open, project]);
 
@@ -101,9 +122,52 @@ export default function ProjectFormDialog({
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open || !teamId) {
+      setMembers([]);
+      return;
+    }
+    let active = true;
+    setMembers(null);
+    listTeamMembersAction(teamId)
+      .then((result) => {
+        if (!active) return;
+        setMembers(result.success ? result.data : []);
+      })
+      .catch(() => {
+        if (active) setMembers([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, teamId]);
+
   const teamOptions = [
     { value: "none", label: "Personal (solo yo)" },
     ...(teams ?? []).map((team) => ({ value: team.id, label: team.name })),
+  ];
+
+  const templateOptions = [
+    ProjectTemplate.Kanban,
+    ProjectTemplate.Scrum,
+    ProjectTemplate.SimpleTaskManagement,
+  ].map((value) => ({ value: String(value), label: projectTemplateLabels[value] }));
+
+  const leadOptions = [
+    { value: "none", label: "Sin responsable (yo)" },
+    ...(members ?? []).map((member) => ({
+      value: member.userId,
+      label: member.fullName ?? member.email,
+    })),
+    ...(project?.leadUserId &&
+    !(members ?? []).some((member) => member.userId === project.leadUserId)
+      ? [
+          {
+            value: project.leadUserId,
+            label: project.leadName ?? "Responsable actual",
+          },
+        ]
+      : []),
   ];
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
@@ -117,6 +181,13 @@ export default function ProjectFormDialog({
       description: description,
       color: color,
       teamId: teamId === "" ? null : teamId,
+      ...(isEditing
+        ? {}
+        : {
+            key: key.trim() || null,
+            template,
+            leadUserId: teamId && leadUserId ? leadUserId : null,
+          }),
     };
 
     try {
@@ -142,7 +213,7 @@ export default function ProjectFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <form onSubmit={handleSubmit} className="contents">
           <DialogHeader>
             <DialogTitle>{isEditing ? "Editar proyecto" : "Nuevo proyecto"}</DialogTitle>
@@ -184,6 +255,90 @@ export default function ProjectFormDialog({
                 disabled={submitting}
               />
             </Field>
+
+            {!isEditing ? (
+              <>
+                <Field>
+                  <FieldLabel htmlFor="key">Clave del proyecto</FieldLabel>
+                  <Input
+                    id="key"
+                    value={key}
+                    onChange={(e) =>
+                      setKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))
+                    }
+                    placeholder="Se genera a partir del nombre"
+                    maxLength={10}
+                    disabled={submitting}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Entre 2 y 10 caracteres. Empieza con una letra y usa solo letras y números.
+                  </p>
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="template">Plantilla</FieldLabel>
+                  <Select
+                    items={templateOptions}
+                    value={String(template)}
+                    onValueChange={(value) => setTemplate(Number(value) as ProjectTemplate)}
+                    disabled={submitting}
+                  >
+                    <SelectTrigger id="template" className="w-full">
+                      <SelectValue placeholder="Selecciona una plantilla" />
+                    </SelectTrigger>
+                    <SelectContent alignItemWithTrigger>
+                      <SelectGroup>
+                        {templateOptions.map((item) => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {projectTemplateDescriptions[template]}
+                  </p>
+                </Field>
+
+                {teamId && (
+                  <Field>
+                    <FieldLabel htmlFor="lead">Responsable</FieldLabel>
+                    <Select
+                      items={leadOptions}
+                      value={leadUserId || "none"}
+                      onValueChange={(value) =>
+                        setLeadUserId(value === "none" ? "" : (value ?? ""))
+                      }
+                      disabled={submitting || !members}
+                    >
+                      <SelectTrigger id="lead" className="w-full">
+                        <SelectValue placeholder="Selecciona un responsable" />
+                      </SelectTrigger>
+                      <SelectContent alignItemWithTrigger>
+                        <SelectGroup>
+                          {leadOptions.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                )}
+              </>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <Badge variant="outline">{project?.key}</Badge>
+                <span className="text-muted-foreground">
+                  {project ? projectTemplateLabels[project.template] : ""}
+                </span>
+                <span className="text-muted-foreground">
+                  · La clave y la plantilla no se pueden cambiar.
+                </span>
+              </div>
+            )}
 
             <Field>
               <FieldLabel htmlFor="project-team">Espacio de trabajo</FieldLabel>

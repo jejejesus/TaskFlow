@@ -224,6 +224,7 @@ function KanbanCard({
         <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{task.description}</p>
       )}
       <div className="mt-3 mb-2 flex flex-wrap items-center gap-2">
+        {task.issueKey && <Badge variant="outline">{task.issueKey}</Badge>}
         <Badge className={priorityStyles[task.priority]}>{priorityLabels[task.priority]}</Badge>
         {task.projectName && (
           <Badge variant="secondary">

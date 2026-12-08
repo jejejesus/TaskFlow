@@ -47,6 +47,8 @@ export interface TaskResponse {
   projectId: string | null;
   projectName: string | null;
   projectColor: string | null;
+  issueNumber?: number | null;
+  issueKey?: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -125,13 +125,13 @@ Convertir los proyectos actuales en espacios de trabajo configurables, similares
 
 ### Frontend - Web
 
-- [ ] Crear formulario de creación de proyectos.
-- [ ] Permitir seleccionar una plantilla.
-- [ ] Mostrar Project Key.
-- [ ] Crear página de configuración del proyecto.
-- [ ] Implementar administración de componentes.
-- [ ] Implementar administración de versiones y releases.
-- [ ] Implementar opciones para archivar y cerrar proyectos.
+- [x] Crear formulario de creación de proyectos.
+- [x] Permitir seleccionar una plantilla.
+- [x] Mostrar Project Key.
+- [x] Crear página de configuración del proyecto.
+- [x] Implementar administración de componentes.
+- [x] Implementar administración de versiones y releases.
+- [x] Implementar opciones para archivar y cerrar proyectos.
 
 ---
 

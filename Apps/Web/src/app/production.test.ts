@@ -40,6 +40,17 @@ describe.skipIf(!enabled)("production HTTP rendering", () => {
         name: `Proyecto ${name}`,
         description: null,
         color: "#123456",
+        key: "PRO",
+        status: 1,
+        template: 1,
+        leadUserId: null,
+        leadName: null,
+        settings: {
+          enableBoard: true,
+          enableSprints: false,
+          enableComponents: true,
+          enableVersions: true,
+        },
         createdAt: "2026-01-01T00:00:00Z",
         updatedAt: "2026-01-01T00:00:00Z",
       };
@@ -53,6 +64,8 @@ describe.skipIf(!enabled)("production HTTP rendering", () => {
         projectId: project.id,
         projectName: project.name,
         projectColor: project.color,
+        issueNumber: 1,
+        issueKey: "PRO-1",
         createdAt: project.createdAt,
         updatedAt: project.updatedAt,
       };

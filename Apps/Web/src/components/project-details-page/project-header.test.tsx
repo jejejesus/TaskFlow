@@ -21,6 +21,17 @@ const project = {
   color: "#123456",
   teamId: null,
   teamName: null,
+  key: "TRA",
+  status: 1,
+  template: 1,
+  leadUserId: null,
+  leadName: null,
+  settings: {
+    enableBoard: true,
+    enableSprints: false,
+    enableComponents: true,
+    enableVersions: true,
+  },
   createdAt: "2026-01-01T00:00:00Z",
   updatedAt: "2026-01-01T00:00:00Z",
 };

@@ -241,7 +241,16 @@ export default function TasksList({
             <TableBody>
               {tasks.items.map((task) => (
                 <TableRow key={task.id}>
-                  <TableCell className="font-medium">{task.title}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-1">
+                      {task.issueKey && (
+                        <span className="text-xs font-medium text-muted-foreground">
+                          {task.issueKey}
+                        </span>
+                      )}
+                      <span className="font-medium">{task.title}</span>
+                    </div>
+                  </TableCell>
                   <TableCell>
                     <Badge
                       className={statusStyles[task.status] ?? "bg-muted text-muted-foreground"}

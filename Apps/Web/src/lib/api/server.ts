@@ -3,7 +3,12 @@ import "server-only";
 import { cookies } from "next/headers";
 import { ApiError, parseApiResponse, type PagedResponse } from "./helper";
 import { buildTaskQuery, type GetTasksQuery, type TaskResponse } from "./tasks";
-import type { ProjectResponse } from "./projects";
+import type {
+  ProjectComponentResponse,
+  ProjectResponse,
+  ProjectSettingsResponse,
+  ProjectVersionResponse,
+} from "./projects";
 import type { TeamInvitationResponse, TeamMemberResponse, TeamResponse } from "./teams";
 import {
   buildActivityQuery,
@@ -87,6 +92,21 @@ export const serverProjects = {
   },
   get(id: string) {
     return serverApiFetch<ProjectResponse>(`/projects/${encodeURIComponent(id)}`);
+  },
+  settings(id: string) {
+    return serverApiFetch<ProjectSettingsResponse>(
+      `/projects/${encodeURIComponent(id)}/settings`,
+    );
+  },
+  components(id: string) {
+    return serverApiFetch<ProjectComponentResponse[]>(
+      `/projects/${encodeURIComponent(id)}/components`,
+    );
+  },
+  versions(id: string) {
+    return serverApiFetch<ProjectVersionResponse[]>(
+      `/projects/${encodeURIComponent(id)}/versions`,
+    );
   },
 };
 

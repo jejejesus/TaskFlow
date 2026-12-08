@@ -9,8 +9,12 @@ import {
   type CreateTaskRequest,
   type TaskResponse,
 } from "@/lib/api/tasks";
-import type { CreateProjectRequest, ProjectResponse } from "@/lib/api/projects";
-import type { TeamResponse } from "@/lib/api/teams";
+import {
+  ProjectTemplate,
+  type CreateProjectRequest,
+  type ProjectResponse,
+} from "@/lib/api/projects";
+import type { TeamMemberResponse, TeamResponse } from "@/lib/api/teams";
 
 export type ActionResult<T> =
   | { success: true; data: T }
@@ -50,6 +54,22 @@ export async function listTeamsAction(): Promise<ActionResult<TeamResponse[]>> {
 export async function listProjectsAction(): Promise<ActionResult<ProjectResponse[]>> {
   try {
     const data = await serverApiFetch<ProjectResponse[]>("/projects");
+    return { success: true, data };
+  } catch (cause) {
+    return errorResult(cause);
+  }
+}
+
+export async function listTeamMembersAction(
+  teamId: string,
+): Promise<ActionResult<TeamMemberResponse[]>> {
+  if (typeof teamId !== "string" || !guidPattern.test(teamId)) {
+    return { success: false, error: "El identificador del equipo no es válido." };
+  }
+  try {
+    const data = await serverApiFetch<TeamMemberResponse[]>(
+      `/teams/${teamId}/members`,
+    );
     return { success: true, data };
   } catch (cause) {
     return errorResult(cause);
@@ -149,7 +169,17 @@ export async function saveProjectAction(
       (typeof input.description !== "string" || input.description.length > 1000)) ||
     (input.color != null &&
       (typeof input.color !== "string" || !/^#[0-9a-f]{6}$/i.test(input.color))) ||
-    (input.teamId != null && (typeof input.teamId !== "string" || !guidPattern.test(input.teamId)))
+    (input.teamId != null && (typeof input.teamId !== "string" || !guidPattern.test(input.teamId))) ||
+    (input.key != null &&
+      (typeof input.key !== "string" || !/^[A-Z][A-Z0-9]{1,9}$/i.test(input.key.trim()))) ||
+    (input.template != null &&
+      ![
+        ProjectTemplate.Kanban,
+        ProjectTemplate.Scrum,
+        ProjectTemplate.SimpleTaskManagement,
+      ].includes(input.template)) ||
+    (input.leadUserId != null &&
+      (typeof input.leadUserId !== "string" || !guidPattern.test(input.leadUserId)))
   ) {
     return { success: false, error: "Los datos del proyecto no son válidos." };
   }
@@ -161,7 +191,14 @@ export async function saveProjectAction(
         name: input.name.trim(),
         description: input.description,
         color: input.color,
-        ...(id ? {} : { teamId: input.teamId ?? null }),
+        ...(id
+          ? {}
+          : {
+              teamId: input.teamId ?? null,
+              key: input.key?.trim() || null,
+              template: input.template ?? ProjectTemplate.Kanban,
+              leadUserId: input.leadUserId ?? null,
+            }),
       }),
     });
     refreshData();
