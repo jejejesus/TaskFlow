@@ -45,13 +45,23 @@ public sealed class TaskService(
             cancellationToken
         );
 
+        int? issueNumber = null;
+
+        if (request.ProjectId.HasValue)
+        {
+            issueNumber = await taskRepository.ReserveIssueNumberAsync(
+                request.ProjectId.Value,
+                cancellationToken);
+        }
+
         var task = TaskItem.Create(
             userId: userId,
             title: title,
             description: description,
             priority: request.Priority,
             dueDate: request.DueDate,
-            projectId: request.ProjectId
+            projectId: request.ProjectId,
+            issueNumber: issueNumber
         );
 
         await taskRepository.AddAsync(task, cancellationToken);
@@ -152,6 +162,18 @@ public sealed class TaskService(
             cancellationToken
         );
 
+        var projectChanged = task.ProjectId != request.ProjectId;
+        var issueNumber = task.IssueNumber;
+
+        if (projectChanged)
+        {
+            issueNumber = request.ProjectId.HasValue
+                ? await taskRepository.ReserveIssueNumberAsync(
+                    request.ProjectId.Value,
+                    cancellationToken)
+                : null;
+        }
+
         task.UpdateDetails(
             title,
             description,
@@ -160,6 +182,7 @@ public sealed class TaskService(
         );
 
         task.AssignToProject(request.ProjectId);
+        task.AssignIssueNumber(issueNumber);
 
         await taskRepository.UpdateAsync(task, cancellationToken);
 
@@ -678,6 +701,10 @@ public sealed class TaskService(
             ProjectId: task.ProjectId,
             ProjectName: task.Project?.Name.Value,
             ProjectColor: task.Project?.Color,
+            IssueNumber: task.IssueNumber,
+            IssueKey: task.Project is not null && task.IssueNumber.HasValue
+                ? $"{task.Project.Key.Value}-{task.IssueNumber.Value}"
+                : null,
             CreatedAt: task.CreatedAt,
             UpdatedAt: task.UpdatedAt
         );

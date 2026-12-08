@@ -12,5 +12,7 @@ public sealed record TaskResponse(
     Guid? ProjectId,
     string? ProjectName,
     string? ProjectColor,
+    int? IssueNumber,
+    string? IssueKey,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);

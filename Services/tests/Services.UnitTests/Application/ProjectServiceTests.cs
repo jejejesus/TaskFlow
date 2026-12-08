@@ -50,13 +50,14 @@ public class ProjectServiceTests
     }
 
     [Fact]
-    public async Task DeleteAsync_removes_project_without_tasks()
+    public async Task DeleteAsync_marks_project_as_deleted_without_tasks()
     {
         var created = await _sut.CreateAsync(_userId, new CreateProjectRequest("Web"));
 
         await _sut.DeleteAsync(_userId, created.Id);
 
-        Assert.Empty(_repository.Projects);
+        Assert.Single(_repository.Projects);
+        Assert.Equal(ProjectStatus.Deleted, _repository.Projects[0].Status);
     }
 
     [Fact]

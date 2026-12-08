@@ -214,13 +214,30 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid?>("LeadUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<int>("NextIssueNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("TeamId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Template")
+                        .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -230,11 +247,115 @@ namespace Services.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.HasIndex("LeadUserId");
+
                     b.HasIndex("TeamId");
 
                     b.HasIndex("UserId");
 
                     b.ToTable("Projects", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.ProjectComponent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("LeadUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LeadUserId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ProjectId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("ProjectComponents", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.ProjectSettings", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("EnableBoard")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EnableComponents")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EnableSprints")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EnableVersions")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("ProjectId");
+
+                    b.ToTable("ProjectSettings", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.ProjectVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ReleaseDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ProjectId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("ProjectVersions", (string)null);
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>
@@ -251,6 +372,9 @@ namespace Services.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("DueDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("IssueNumber")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Priority")
                         .HasColumnType("integer");
@@ -280,9 +404,11 @@ namespace Services.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProjectId");
-
                     b.HasIndex("UserId");
+
+                    b.HasIndex("ProjectId", "IssueNumber")
+                        .IsUnique()
+                        .HasFilter("\"IssueNumber\" IS NOT NULL");
 
                     b.HasIndex("UserId", "Status");
 
@@ -582,12 +708,59 @@ namespace Services.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Services.Domain.Entities.Project", b =>
                 {
+                    b.HasOne("Services.Domain.Entities.User", "LeadUser")
+                        .WithMany()
+                        .HasForeignKey("LeadUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Services.Domain.Entities.Team", "Team")
                         .WithMany("Projects")
                         .HasForeignKey("TeamId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.Navigation("LeadUser");
+
                     b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.ProjectComponent", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.User", "LeadUser")
+                        .WithMany()
+                        .HasForeignKey("LeadUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Services.Domain.Entities.Project", "Project")
+                        .WithMany("Components")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("LeadUser");
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.ProjectSettings", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.Project", "Project")
+                        .WithOne("Settings")
+                        .HasForeignKey("Services.Domain.Entities.ProjectSettings", "ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.ProjectVersion", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.Project", "Project")
+                        .WithMany("Versions")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>
@@ -674,7 +847,13 @@ namespace Services.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Services.Domain.Entities.Project", b =>
                 {
+                    b.Navigation("Components");
+
+                    b.Navigation("Settings");
+
                     b.Navigation("Tasks");
+
+                    b.Navigation("Versions");
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.Team", b =>

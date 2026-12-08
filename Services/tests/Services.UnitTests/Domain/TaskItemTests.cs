@@ -78,4 +78,20 @@ public class TaskItemTests
         task.AssignToProject(null);
         Assert.Null(task.ProjectId);
     }
+
+    [Fact]
+    public void Create_and_assign_issue_number()
+    {
+        var task = TaskItem.Create(
+            Guid.NewGuid(),
+            TaskTitle.Create("Tarea"),
+            issueNumber: 7);
+
+        Assert.Equal(7, task.IssueNumber);
+
+        task.AssignIssueNumber(null);
+        Assert.Null(task.IssueNumber);
+
+        Assert.Throws<ArgumentException>(() => task.AssignIssueNumber(0));
+    }
 }

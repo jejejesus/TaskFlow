@@ -27,8 +27,27 @@ public sealed class ProjectService(
 
         var name = ProjectName.Create(request.Name);
 
+        if (!Enum.IsDefined(request.Template))
+        {
+            throw new ValidationException(
+                "La plantilla del proyecto no es válida.");
+        }
+
         await EnsureCanUseTeamAsync(
             request.TeamId,
+            userId,
+            cancellationToken);
+
+        var key = await ResolveKeyAsync(
+            request.Key,
+            name.Value,
+            cancellationToken);
+
+        var leadUserId = request.LeadUserId ?? userId;
+
+        await EnsureLeadIsAllowedAsync(
+            request.TeamId,
+            leadUserId,
             userId,
             cancellationToken);
 
@@ -37,7 +56,10 @@ public sealed class ProjectService(
             name: name,
             description: request.Description,
             color: request.Color,
-            teamId: request.TeamId
+            teamId: request.TeamId,
+            key: key,
+            template: request.Template,
+            leadUserId: leadUserId
         );
 
         await projectRepository.AddAsync(
@@ -230,7 +252,9 @@ public sealed class ProjectService(
             project.TeamId,
             cancellationToken);
 
-        await projectRepository.DeleteAsync(
+        project.MarkDeleted();
+
+        await projectRepository.UpdateAsync(
             project,
             cancellationToken
         );
@@ -250,6 +274,103 @@ public sealed class ProjectService(
         return project ?? throw new KeyNotFoundException(
             "El proyecto no existe."
         );
+    }
+
+    private async Task<ProjectKey> ResolveKeyAsync(
+        string? requestedKey,
+        string projectName,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(requestedKey))
+        {
+            var key = ProjectKey.Create(requestedKey);
+
+            if (await projectRepository.KeyExistsAsync(
+                key.Value,
+                cancellationToken))
+            {
+                throw new ValidationException(
+                    $"La clave '{key.Value}' ya está en uso.");
+            }
+
+            return key;
+        }
+
+        var baseKey = ProjectKey.FromName(projectName).Value;
+        var candidate = baseKey;
+        var suffix = 1;
+
+        while (await projectRepository.KeyExistsAsync(
+            candidate,
+            cancellationToken))
+        {
+            suffix++;
+
+            if (suffix > 9999)
+            {
+                throw new ValidationException(
+                    "No se pudo generar una clave única para el proyecto.");
+            }
+
+            var suffixValue = suffix.ToString();
+            var baseLength = ProjectKey.MaxLength - suffixValue.Length;
+            var prefix = baseKey[..Math.Min(baseKey.Length, baseLength)];
+            candidate = $"{prefix}{suffixValue}";
+        }
+
+        return ProjectKey.Create(candidate);
+    }
+
+    private async Task EnsureLeadIsAllowedAsync(
+        Guid? teamId,
+        Guid leadUserId,
+        Guid projectOwnerId,
+        CancellationToken cancellationToken)
+    {
+        if (leadUserId == Guid.Empty)
+        {
+            throw new ValidationException(
+                "El identificador del responsable no es válido.");
+        }
+
+        if (!teamId.HasValue)
+        {
+            if (leadUserId != projectOwnerId)
+            {
+                throw new ForbiddenException(
+                    "El responsable de un proyecto personal debe ser su propietario.");
+            }
+
+            return;
+        }
+
+        if (teamRepository is null)
+        {
+            return;
+        }
+
+        var membership = await teamRepository.GetMembershipAsync(
+            teamId.Value,
+            leadUserId,
+            cancellationToken);
+
+        if (membership is null)
+        {
+            throw new ValidationException(
+                "El responsable debe pertenecer al equipo del proyecto.");
+        }
+    }
+
+    private static string GetStatusLabel(ProjectStatus status)
+    {
+        return status switch
+        {
+            ProjectStatus.Active => "Activo",
+            ProjectStatus.Archived => "Archivado",
+            ProjectStatus.Closed => "Cerrado",
+            ProjectStatus.Deleted => "Eliminado",
+            _ => status.ToString()
+        };
     }
 
     private async Task EnsureCanUseTeamAsync(
@@ -403,6 +524,9 @@ public sealed class ProjectService(
 
     private static ProjectResponse MapToResponse(Project project)
     {
+        var settings = project.Settings
+            ?? ProjectSettings.CreateForTemplate(project.Id, project.Template);
+
         return new ProjectResponse(
             Id: project.Id,
             Name: project.Name.Value,
@@ -410,9 +534,199 @@ public sealed class ProjectService(
             Color: project.Color,
             TeamId: project.TeamId,
             TeamName: project.Team?.Name.Value,
+            Key: project.Key.Value,
+            Status: project.Status,
+            Template: project.Template,
+            LeadUserId: project.LeadUserId,
+            LeadName: project.LeadUser?.FullName?.FullName
+                ?? project.LeadUser?.Email.Value,
+            Settings: MapSettings(settings),
             CreatedAt: project.CreatedAt,
             UpdatedAt: project.UpdatedAt
         );
+    }
+
+    private static ProjectSettingsResponse MapSettings(
+        ProjectSettings settings)
+    {
+        return new ProjectSettingsResponse(
+            EnableBoard: settings.EnableBoard,
+            EnableSprints: settings.EnableSprints,
+            EnableComponents: settings.EnableComponents,
+            EnableVersions: settings.EnableVersions);
+    }
+
+    public async Task<ProjectResponse> ChangeStatusAsync(
+        Guid userId,
+        Guid projectId,
+        ProjectStatus status,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateIdentifiers(userId, projectId);
+
+        if (!Enum.IsDefined(status) || status == ProjectStatus.Deleted)
+        {
+            throw new ValidationException(
+                "El estado del proyecto no es válido.");
+        }
+
+        var project = await GetOwnedProjectAsync(
+            userId,
+            projectId,
+            cancellationToken);
+
+        await EnsureCanManageProjectAsync(
+            project,
+            userId,
+            cancellationToken);
+
+        project.ChangeStatus(status);
+
+        await projectRepository.UpdateAsync(
+            project,
+            cancellationToken);
+
+        var statusLabel = GetStatusLabel(status);
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.ProjectUpdated,
+            $"Cambió el estado del proyecto '{project.Name.Value}' a {statusLabel}.",
+            project.TeamId,
+            project.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.ProjectStatusChanged,
+            "Project",
+            $"Cambió el estado del proyecto '{project.Name.Value}' a {statusLabel}.",
+            project.Id,
+            project.TeamId,
+            cancellationToken);
+
+        return MapToResponse(project);
+    }
+
+    public async Task<ProjectResponse> AssignLeadAsync(
+        Guid userId,
+        Guid projectId,
+        Guid leadUserId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateIdentifiers(userId, projectId);
+
+        if (leadUserId == Guid.Empty)
+        {
+            throw new ValidationException(
+                "El identificador del responsable no es válido.");
+        }
+
+        var project = await GetOwnedProjectAsync(
+            userId,
+            projectId,
+            cancellationToken);
+
+        await EnsureCanManageProjectAsync(
+            project,
+            userId,
+            cancellationToken);
+
+        await EnsureLeadIsAllowedAsync(
+            project.TeamId,
+            leadUserId,
+            project.UserId,
+            cancellationToken);
+
+        project.AssignLead(leadUserId);
+
+        await projectRepository.UpdateAsync(
+            project,
+            cancellationToken);
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.ProjectUpdated,
+            $"Asignó un nuevo responsable al proyecto '{project.Name.Value}'.",
+            project.TeamId,
+            project.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.ProjectLeadAssigned,
+            "Project",
+            $"Asignó un nuevo responsable al proyecto '{project.Name.Value}'.",
+            project.Id,
+            project.TeamId,
+            cancellationToken);
+
+        var updatedProject = await GetOwnedProjectAsync(
+            userId,
+            projectId,
+            cancellationToken);
+
+        return MapToResponse(updatedProject);
+    }
+
+    public async Task<ProjectSettingsResponse> GetSettingsAsync(
+        Guid userId,
+        Guid projectId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateIdentifiers(userId, projectId);
+
+        var project = await GetOwnedProjectAsync(
+            userId,
+            projectId,
+            cancellationToken);
+
+        var settings = project.GetOrCreateSettings();
+
+        return MapSettings(settings);
+    }
+
+    public async Task<ProjectSettingsResponse> UpdateSettingsAsync(
+        Guid userId,
+        Guid projectId,
+        UpdateProjectSettingsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ValidateIdentifiers(userId, projectId);
+
+        var project = await GetOwnedProjectAsync(
+            userId,
+            projectId,
+            cancellationToken);
+
+        await EnsureCanManageProjectAsync(
+            project,
+            userId,
+            cancellationToken);
+
+        var settings = project.GetOrCreateSettings();
+
+        settings.Update(
+            request.EnableBoard,
+            request.EnableSprints,
+            request.EnableComponents,
+            request.EnableVersions);
+
+        await projectRepository.UpdateAsync(
+            project,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.ProjectSettingsUpdated,
+            "Project",
+            $"Actualizó la configuración del proyecto '{project.Name.Value}'.",
+            project.Id,
+            project.TeamId,
+            cancellationToken);
+
+        return MapSettings(settings);
     }
 
     public async Task<ProjectSummaryResponse> GetSummaryAsync(

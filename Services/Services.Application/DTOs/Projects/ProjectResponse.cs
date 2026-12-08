@@ -1,4 +1,6 @@
-﻿namespace Services.Application.DTOs.Projects;
+﻿using Services.Domain.Enums;
+
+namespace Services.Application.DTOs.Projects;
 
 public sealed record ProjectResponse(
     Guid Id,
@@ -7,6 +9,12 @@ public sealed record ProjectResponse(
     string Color,
     Guid? TeamId,
     string? TeamName,
+    string Key,
+    ProjectStatus Status,
+    ProjectTemplate Template,
+    Guid? LeadUserId,
+    string? LeadName,
+    ProjectSettingsResponse Settings,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt
 );

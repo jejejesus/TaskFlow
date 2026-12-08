@@ -17,6 +17,10 @@ public interface IProjectRepository
         Guid teamId,
         CancellationToken cancellationToken = default);
 
+    Task<bool> KeyExistsAsync(
+        string key,
+        CancellationToken cancellationToken = default);
+
     Task<Project?> GetByIdAsync(
         Guid projectId,
         Guid userId,

@@ -50,6 +50,8 @@ public sealed class TaskItemConfiguration
 
         builder.Property(task => task.ProjectId);
 
+        builder.Property(task => task.IssueNumber);
+
         builder.Property(task => task.CreatedAt)
             .IsRequired();
 
@@ -62,6 +64,13 @@ public sealed class TaskItemConfiguration
             task.UserId,
             task.Status
         });
+        builder.HasIndex(task => new
+        {
+            task.ProjectId,
+            task.IssueNumber
+        })
+            .IsUnique()
+            .HasFilter("\"IssueNumber\" IS NOT NULL");
 
         builder.HasOne(task => task.Project)
             .WithMany(project => project.Tasks)

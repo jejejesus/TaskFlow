@@ -45,6 +45,10 @@ public sealed class ProjectsController(
         {
             return BadRequest(new { error = ex.Message });
         }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     [HttpGet]
@@ -195,6 +199,120 @@ public sealed class ProjectsController(
         catch (InvalidOperationException ex)
         {
             return Conflict(new { error = ex.Message });
+        }
+    }
+
+    [HttpPatch("{id:guid}/status")]
+    public async Task<ActionResult<ProjectResponse>> ChangeStatus(
+        Guid id,
+        UpdateProjectStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await projectService.ChangeStatusAsync(
+                GetCurrentUserId(),
+                id,
+                request.Status,
+                cancellationToken
+            ));
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = "El proyecto no existe." });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { error = ex.Message });
+        }
+    }
+
+    [HttpPut("{id:guid}/lead")]
+    public async Task<ActionResult<ProjectResponse>> AssignLead(
+        Guid id,
+        AssignProjectLeadRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await projectService.AssignLeadAsync(
+                GetCurrentUserId(),
+                id,
+                request.LeadUserId,
+                cancellationToken
+            ));
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = "El proyecto no existe." });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpGet("{id:guid}/settings")]
+    public async Task<ActionResult<ProjectSettingsResponse>> GetSettings(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await projectService.GetSettingsAsync(
+                GetCurrentUserId(),
+                id,
+                cancellationToken
+            ));
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = "El proyecto no existe." });
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpPut("{id:guid}/settings")]
+    public async Task<ActionResult<ProjectSettingsResponse>> UpdateSettings(
+        Guid id,
+        UpdateProjectSettingsRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await projectService.UpdateSettingsAsync(
+                GetCurrentUserId(),
+                id,
+                request,
+                cancellationToken
+            ));
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = "El proyecto no existe." });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
         }
     }
 

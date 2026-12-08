@@ -31,10 +31,30 @@ public sealed class ProjectConfiguration
             .HasMaxLength(7)
             .IsRequired();
 
+        builder.Property(project => project.Key)
+            .HasConversion(
+                key => key.Value,
+                value => ProjectKey.Create(value))
+            .HasMaxLength(ProjectKey.MaxLength)
+            .IsRequired();
+
+        builder.Property(project => project.Status)
+            .HasConversion<int>()
+            .IsRequired();
+
+        builder.Property(project => project.Template)
+            .HasConversion<int>()
+            .IsRequired();
+
         builder.Property(project => project.UserId)
             .IsRequired();
 
         builder.Property(project => project.TeamId);
+
+        builder.Property(project => project.LeadUserId);
+
+        builder.Property(project => project.NextIssueNumber)
+            .IsRequired();
 
         builder.Property(project => project.CreatedAt)
             .IsRequired();
@@ -44,10 +64,32 @@ public sealed class ProjectConfiguration
 
         builder.HasIndex(project => project.UserId);
         builder.HasIndex(project => project.TeamId);
+        builder.HasIndex(project => project.Key)
+            .IsUnique();
 
         builder.HasOne(project => project.Team)
             .WithMany(team => team.Projects)
             .HasForeignKey(project => project.TeamId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(project => project.LeadUser)
+            .WithMany()
+            .HasForeignKey(project => project.LeadUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(project => project.Settings)
+            .WithOne(settings => settings.Project)
+            .HasForeignKey<ProjectSettings>(settings => settings.ProjectId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(project => project.Components)
+            .WithOne(component => component.Project)
+            .HasForeignKey(component => component.ProjectId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(project => project.Versions)
+            .WithOne(version => version.Project)
+            .HasForeignKey(version => version.ProjectId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

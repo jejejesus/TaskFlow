@@ -105,23 +105,23 @@ Convertir los proyectos actuales en espacios de trabajo configurables, similares
 
 ### Backend - Services
 
-- [ ] Implementar clave única de proyecto (Project Key).
-- [ ] Implementar identificadores secuenciales para Issues.
-- [ ] Generar claves de Issue automáticamente (ej. `TASK-123`).
-- [ ] Implementar ciclo de vida de proyectos:
-  - [ ] Active
-  - [ ] Archived
-  - [ ] Closed
-  - [ ] Deleted
-- [ ] Implementar asignación de Project Lead.
-- [ ] Agregar metadatos de proyecto.
-- [ ] Implementar plantillas de proyectos:
-  - [ ] Kanban
-  - [ ] Scrum
-  - [ ] Simple Task Management
-- [ ] Implementar configuración de proyectos.
-- [ ] Implementar componentes de proyecto.
-- [ ] Implementar versiones y releases.
+- [x] Implementar clave única de proyecto (Project Key).
+- [x] Implementar identificadores secuenciales para Issues.
+- [x] Generar claves de Issue automáticamente (ej. `TASK-123`).
+- [x] Implementar ciclo de vida de proyectos:
+  - [x] Active
+  - [x] Archived
+  - [x] Closed
+  - [x] Deleted
+- [x] Implementar asignación de Project Lead.
+- [x] Agregar metadatos de proyecto.
+- [x] Implementar plantillas de proyectos:
+  - [x] Kanban
+  - [x] Scrum
+  - [x] Simple Task Management
+- [x] Implementar configuración de proyectos.
+- [x] Implementar componentes de proyecto.
+- [x] Implementar versiones y releases.
 
 ### Frontend - Web
 

@@ -13,6 +13,7 @@ public sealed class TaskItem
     public DateTimeOffset? DueDate { get; private set; }
     public Guid UserId { get; private set; }
     public Guid? ProjectId { get; private set; }
+    public int? IssueNumber { get; private set; }
 
     public Project? Project { get; private set; }
 
@@ -30,13 +31,21 @@ public sealed class TaskItem
         TaskDescription? description,
         TaskPriority priority,
         DateTimeOffset? dueDate,
-        Guid? projectId)
+        Guid? projectId,
+        int? issueNumber)
     {
         if (userId == Guid.Empty)
         {
             throw new ArgumentException(
                 "El identificador del usuario es obligatorio.",
                 nameof(userId));
+        }
+
+        if (issueNumber.HasValue && issueNumber.Value <= 0)
+        {
+            throw new ArgumentException(
+                "El número de issue debe ser mayor que cero.",
+                nameof(issueNumber));
         }
 
         Id = Guid.NewGuid();
@@ -47,6 +56,7 @@ public sealed class TaskItem
         Priority = priority;
         DueDate = dueDate;
         ProjectId = projectId;
+        IssueNumber = issueNumber;
         CreatedAt = DateTimeOffset.UtcNow;
         UpdatedAt = CreatedAt;
     }
@@ -57,7 +67,8 @@ public sealed class TaskItem
         TaskDescription? description = null,
         TaskPriority priority = TaskPriority.Medium,
         DateTimeOffset? dueDate = null,
-        Guid? projectId = null)
+        Guid? projectId = null,
+        int? issueNumber = null)
     {
         ArgumentNullException.ThrowIfNull(title);
 
@@ -74,7 +85,8 @@ public sealed class TaskItem
             description,
             priority,
             dueDate,
-            projectId);
+            projectId,
+            issueNumber);
     }
 
     public void UpdateDetails(
@@ -117,6 +129,20 @@ public sealed class TaskItem
     public void AssignToProject(Guid? projectId)
     {
         ProjectId = projectId;
+
+        Touch();
+    }
+
+    public void AssignIssueNumber(int? issueNumber)
+    {
+        if (issueNumber.HasValue && issueNumber.Value <= 0)
+        {
+            throw new ArgumentException(
+                "El número de issue debe ser mayor que cero.",
+                nameof(issueNumber));
+        }
+
+        IssueNumber = issueNumber;
 
         Touch();
     }

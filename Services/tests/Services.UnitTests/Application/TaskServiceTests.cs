@@ -51,6 +51,23 @@ public class TaskServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_assigns_sequential_issue_numbers()
+    {
+        var projectId = Guid.NewGuid();
+
+        var first = await _sut.CreateAsync(
+            _userId,
+            new CreateTaskRequest("A", null, TaskPriority.Medium, null, projectId));
+        var second = await _sut.CreateAsync(
+            _userId,
+            new CreateTaskRequest("B", null, TaskPriority.Medium, null, projectId));
+
+        Assert.Equal(1, first.IssueNumber);
+        Assert.Equal(2, second.IssueNumber);
+        Assert.Equal(3, _repository.NextIssueNumbers[projectId]);
+    }
+
+    [Fact]
     public async Task ChangeStatusAsync_changes_status()
     {
         var task = TaskItem.Create(_userId, Services.Domain.ValueObjects.TaskTitle.Create("T"));

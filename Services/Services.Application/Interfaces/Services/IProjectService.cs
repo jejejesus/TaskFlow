@@ -1,4 +1,5 @@
 ﻿using Services.Application.DTOs.Projects;
+using Services.Domain.Enums;
 
 namespace Services.Application.Interfaces.Services;
 
@@ -38,4 +39,27 @@ public interface IProjectService
     Guid userId,
     Guid projectId,
     CancellationToken cancellationToken = default);
+
+    Task<ProjectResponse> ChangeStatusAsync(
+        Guid userId,
+        Guid projectId,
+        ProjectStatus status,
+        CancellationToken cancellationToken = default);
+
+    Task<ProjectResponse> AssignLeadAsync(
+        Guid userId,
+        Guid projectId,
+        Guid leadUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<ProjectSettingsResponse> GetSettingsAsync(
+        Guid userId,
+        Guid projectId,
+        CancellationToken cancellationToken = default);
+
+    Task<ProjectSettingsResponse> UpdateSettingsAsync(
+        Guid userId,
+        Guid projectId,
+        UpdateProjectSettingsRequest request,
+        CancellationToken cancellationToken = default);
 }

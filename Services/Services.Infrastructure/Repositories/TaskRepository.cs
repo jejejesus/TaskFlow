@@ -1,8 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Services.Application.DTOs.Tasks;
 using Services.Application.Interfaces.Repositories;
 using Services.Domain.Entities;
+using Services.Domain.Enums;
 using Services.Infrastructure.Persistence;
+using System.Data;
 
 namespace Services.Infrastructure.Repositories;
 
@@ -32,10 +35,12 @@ public sealed class TaskRepository(
             .Where(task => (task.ProjectId == null
                     && task.UserId == userId)
                 || (task.ProjectId != null
-                    && task.Project!.TeamId == null
+                    && task.Project!.Status != ProjectStatus.Deleted
+                    && task.Project.TeamId == null
                     && task.Project.UserId == userId)
                 || (task.ProjectId != null
-                    && task.Project!.TeamId != null
+                    && task.Project!.Status != ProjectStatus.Deleted
+                    && task.Project.TeamId != null
                     && dbContext.TeamMemberships.Any(
                         membership => membership.TeamId == task.Project!.TeamId
                             && membership.UserId == userId)))
@@ -57,10 +62,12 @@ public sealed class TaskRepository(
                     && ((task.ProjectId == null
                             && task.UserId == userId)
                         || (task.ProjectId != null
-                            && task.Project!.TeamId == null
+                            && task.Project!.Status != ProjectStatus.Deleted
+                            && task.Project.TeamId == null
                             && task.Project.UserId == userId)
                         || (task.ProjectId != null
-                            && task.Project!.TeamId != null
+                            && task.Project!.Status != ProjectStatus.Deleted
+                            && task.Project.TeamId != null
                             && dbContext.TeamMemberships.Any(
                                 membership => membership.TeamId == task.Project!.TeamId
                                     && membership.UserId == userId))),
@@ -102,6 +109,7 @@ public sealed class TaskRepository(
         return await dbContext.Projects
             .AnyAsync(
                 project => project.Id == projectId
+                    && project.Status != ProjectStatus.Deleted
                     && ((project.TeamId == null
                             && project.UserId == userId)
                         || (project.TeamId != null
@@ -117,9 +125,57 @@ public sealed class TaskRepository(
         CancellationToken cancellationToken = default)
     {
         return await dbContext.Projects
-            .Where(project => project.Id == projectId)
+            .Where(project => project.Id == projectId
+                && project.Status != ProjectStatus.Deleted)
             .Select(project => project.TeamId)
             .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<int> ReserveIssueNumberAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default)
+    {
+        var connection = dbContext.Database.GetDbConnection();
+        var shouldClose = connection.State != ConnectionState.Open;
+
+        if (shouldClose)
+        {
+            await connection.OpenAsync(cancellationToken);
+        }
+
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.Transaction = dbContext.Database.CurrentTransaction?
+                .GetDbTransaction();
+            command.CommandText =
+                "UPDATE \"Projects\" " +
+                "SET \"NextIssueNumber\" = \"NextIssueNumber\" + 1 " +
+                "WHERE \"Id\" = @projectId " +
+                "RETURNING \"NextIssueNumber\" - 1";
+
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "projectId";
+            parameter.Value = projectId;
+            command.Parameters.Add(parameter);
+
+            var result = await command.ExecuteScalarAsync(cancellationToken);
+
+            if (result is null || result is DBNull)
+            {
+                throw new KeyNotFoundException(
+                    "El proyecto no existe.");
+            }
+
+            return Convert.ToInt32(result);
+        }
+        finally
+        {
+            if (shouldClose)
+            {
+                await connection.CloseAsync();
+            }
+        }
     }
 
     public async Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(
@@ -133,10 +189,12 @@ public sealed class TaskRepository(
             .Where(task => (task.ProjectId == null
                     && task.UserId == userId)
                 || (task.ProjectId != null
-                    && task.Project!.TeamId == null
+                    && task.Project!.Status != ProjectStatus.Deleted
+                    && task.Project.TeamId == null
                     && task.Project.UserId == userId)
                 || (task.ProjectId != null
-                    && task.Project!.TeamId != null
+                    && task.Project!.Status != ProjectStatus.Deleted
+                    && task.Project.TeamId != null
                     && dbContext.TeamMemberships.Any(
                         membership => membership.TeamId == task.Project!.TeamId
                             && membership.UserId == userId)));
@@ -217,7 +275,8 @@ public sealed class TaskRepository(
         IQueryable<TaskItem> tasks = dbContext.Tasks
             .AsNoTracking()
             .Include(task => task.Project)
-            .Where(task => task.ProjectId == projectId);
+            .Where(task => task.ProjectId == projectId
+                && task.Project!.Status != ProjectStatus.Deleted);
 
         // Filtro por estado.
         if (query.Status.HasValue)

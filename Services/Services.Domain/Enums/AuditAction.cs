@@ -17,5 +17,16 @@ public enum AuditAction
     TaskCreated = 13,
     TaskUpdated = 14,
     TaskDeleted = 15,
-    NotificationPreferencesUpdated = 16
+    NotificationPreferencesUpdated = 16,
+    ProjectStatusChanged = 17,
+    ProjectLeadAssigned = 18,
+    ProjectSettingsUpdated = 19,
+    ProjectComponentCreated = 20,
+    ProjectComponentUpdated = 21,
+    ProjectComponentDeleted = 22,
+    ProjectVersionCreated = 23,
+    ProjectVersionUpdated = 24,
+    ProjectVersionReleased = 25,
+    ProjectVersionArchived = 26,
+    ProjectVersionDeleted = 27
 }
