@@ -1,53 +1,62 @@
-import { Suspense } from "react";
-import { serverProjects, serverTasks } from "@/lib/api/server";
-import { TaskCurrentStatus } from "@/lib/api/tasks";
-import { Summary } from "@/components/main-page/summary-section";
-import TaskProjects from "@/components/main-page/tasks-projects-section";
-import { DataError } from "@/components/data-error";
+import Projects from "@/components/main-page/section-projects";
+import { Summary } from "@/components/main-page/section-summary";
+import Tasks from "@/components/main-page/section-tasks";
+import { Separator } from "@/components/ui/separator";
+import { TaskCurrentStatus, TaskPriority } from "@/lib/api/tasks";
 
-async function DashboardData() {
-  try {
-    const [recent, completed, pending, projects] = await Promise.all([
-      serverTasks.list({ Page: 1, PageSize: 6 }),
-      serverTasks.list({ Page: 1, PageSize: 1, Status: TaskCurrentStatus.Done }),
-      serverTasks.list({ Page: 1, PageSize: 1, Status: TaskCurrentStatus.Todo }),
-      serverProjects.list(),
-    ]);
-    return (
-      <>
-        <Summary
-          counts={{
-            total: recent.totalCount,
-            completed: completed.totalCount,
-            pending: pending.totalCount,
-          }}
-          projectCount={projects.length}
-        />
-        <TaskProjects tasks={recent.items} projects={projects} />
-      </>
-    );
-  } catch (error) {
-    return <DataError error={error} title="Error al cargar datos" />;
-  }
-}
+export default function MainPage() {
+  const data = {
+    summary: { total: 0, completed: 0, pending: 0 },
+    tasks: [
+      {
+        id: "1",
+        title: "Tarea de prueba 1",
+        description: null,
+        status: TaskCurrentStatus.Todo,
+        priority: TaskPriority.Medium,
+        dueDate: "2026-12-25T22:56:19.321Z",
+        projectId: null,
+        projectName: null,
+        projectColor: null,
+        createdAt: "2026-12-15T22:56:19.321Z",
+        updatedAt: "2026-12-15T22:56:19.321Z",
+      },
+      {
+        id: "2",
+        title: "Tarea de prueba 2",
+        description: null,
+        status: TaskCurrentStatus.Done,
+        priority: TaskPriority.High,
+        dueDate: null,
+        projectId: "15",
+        projectName: "Proyecto UwU",
+        projectColor: "#F54927",
+        createdAt: "2026-12-15T22:56:19.321Z",
+        updatedAt: "2026-12-15T22:56:19.321Z",
+      },
+    ],
+    projects: [
+      {
+        id: "15",
+        name: "Proyecto UwU",
+        description: null,
+        color: "#F54927",
+        teamId: null,
+        teamName: null,
+        createdAt: "2026-12-15T22:56:19.321Z",
+        updatedAt: "2026-12-15T22:56:19.321Z",
+      },
+    ],
+  };
 
-export default function Page() {
   return (
-    <main className="@container/main flex flex-1 flex-col gap-6 px-4 py-6 lg:px-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">Resumen de tus tareas y proyectos.</p>
-      </header>
-      <Suspense
-        fallback={
-          <>
-            <Summary counts={{ total: 0, completed: 0, pending: 0 }} projectCount={0} loading />
-            <TaskProjects tasks={[]} projects={[]} loading />
-          </>
-        }
-      >
-        <DashboardData />
-      </Suspense>
+    <main className="p-2">
+      <Summary counts={data.summary} projectCount={0} />
+
+      <div className="grid gap-4 mt-4 xl:grid-cols-3">
+        <Tasks tasks={data.tasks} />
+        <Projects projects={data.projects} />
+      </div>
     </main>
   );
 }

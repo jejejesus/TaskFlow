@@ -35,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       )}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col dark">
+      <body className="min-h-full flex flex-col">
         {children}
         <Toaster />
       </body>

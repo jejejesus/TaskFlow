@@ -1,5 +1,3 @@
-import { apiFetch, PagedResponse } from "./helper";
-
 export type { PagedResponse } from "./helper";
 export { ApiError } from "./helper";
 
@@ -16,6 +14,7 @@ export enum TaskCurrentStatus {
   Todo = 1,
   InProgress = 2,
   Done = 3,
+  Validated = 4,
 }
 
 /**
@@ -93,44 +92,3 @@ export function buildTaskQuery(query: GetTasksQuery = {}): string {
   const value = params.toString();
   return value ? `?${value}` : "";
 }
-
-// ============================================
-// Servicio de Tasks
-// ============================================
-
-export const tasksApi = {
-  /** POST /api/tasks */
-  create(body: CreateTaskRequest): Promise<TaskResponse> {
-    return apiFetch<TaskResponse>("/tasks", { method: "POST", body: JSON.stringify(body) });
-  },
-
-  /** GET /api/tasks */
-  list(query: GetTasksQuery = {}): Promise<PagedResponse<TaskResponse>> {
-    return apiFetch<PagedResponse<TaskResponse>>(`/tasks${buildTaskQuery(query)}`, {
-      method: "GET",
-    });
-  },
-
-  /** GET /api/tasks/{id} */
-  getById(id: string): Promise<TaskResponse> {
-    return apiFetch<TaskResponse>(`/tasks/${id}`, { method: "GET" });
-  },
-
-  /** PUT /api/tasks/{id} */
-  update(id: string, body: UpdateTaskRequest): Promise<TaskResponse> {
-    return apiFetch<TaskResponse>(`/tasks/${id}`, { method: "PUT", body: JSON.stringify(body) });
-  },
-
-  /** DELETE /api/tasks/{id} */
-  remove(id: string): Promise<void> {
-    return apiFetch<void>(`/tasks/${id}`, { method: "DELETE" });
-  },
-
-  /** PATCH /api/tasks/{id}/status */
-  changeStatus(id: string, body: ChangeTaskStatusRequest): Promise<TaskResponse> {
-    return apiFetch<TaskResponse>(`/tasks/${id}/status`, {
-      method: "PATCH",
-      body: JSON.stringify(body),
-    });
-  },
-};
