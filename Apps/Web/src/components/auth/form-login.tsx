@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 
 export default function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, null);
@@ -20,12 +23,10 @@ export default function LoginForm() {
     <form action={action} onSubmit={handleSubmit}>
       <FieldGroup>
         {(clientError || state?.error) && (
-          <div
-            role="alert"
-            className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-center text-sm font-medium text-destructive"
-          >
-            {clientError || state?.error}
-          </div>
+          <Alert variant="destructive" className="max-w-md">
+            <HugeiconsIcon icon={AlertCircleIcon} strokeWidth={2} />
+            <AlertTitle>{clientError || state?.error}</AlertTitle>
+          </Alert>
         )}
 
         <Field>

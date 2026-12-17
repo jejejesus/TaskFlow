@@ -25,3 +25,27 @@ export interface ProblemDetails {
   detail?: string | null;
   instance?: string | null;
 }
+
+export async function parseApiResponse<T>(res: Response): Promise<T> {
+  const contentType = res.headers.get("content-type") ?? "";
+  const isJson = contentType.includes("application/json") || contentType.includes("+json");
+
+  if (!res.ok) {
+    let details: ProblemDetails | undefined;
+    if (isJson) {
+      try {
+        details = (await res.json()) as ProblemDetails;
+      } catch {
+        // The API may return an empty or malformed error response.
+      }
+    }
+    throw new ApiError(
+      res.status,
+      details?.error ?? details?.detail ?? details?.title ?? `Error de servidor (${res.status}).`,
+      details,
+    );
+  }
+
+  if (res.status === 204 || res.headers.get("content-length") === "0") return undefined as T;
+  return (isJson ? await res.json() : undefined) as T;
+}

@@ -5,11 +5,6 @@ export { ApiError } from "./helper";
 // Tipos / DTOs
 // ============================================
 
-/**
- * Enum en C#: probablemente 0,1,2... Ajusta los valores
- * según los defina tu backend. Ejemplo típico:
- *   Pending = 0, InProgress = 1, Completed = 2, Cancelled = 3
- */
 export enum TaskCurrentStatus {
   Todo = 1,
   InProgress = 2,
@@ -17,10 +12,6 @@ export enum TaskCurrentStatus {
   Validated = 4,
 }
 
-/**
- * Enum en C#: probablemente 0,1,2...
- *   Low = 0, Medium = 1, High = 2, Urgent = 3
- */
 export enum TaskPriority {
   Low = 1,
   Medium = 2,

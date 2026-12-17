@@ -1,62 +1,65 @@
 import Projects from "@/components/main-page/section-projects";
 import { Summary } from "@/components/main-page/section-summary";
 import Tasks from "@/components/main-page/section-tasks";
-import { Separator } from "@/components/ui/separator";
-import { TaskCurrentStatus, TaskPriority } from "@/lib/api/tasks";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { serverProjects, serverTasks } from "@/lib/api/server";
+import { ApiError, TaskCurrentStatus, TaskPriority } from "@/lib/api/tasks";
+import { Suspense } from "react";
+
+async function DashboardData() {
+  try {
+    const [recent, completed, pending, projects] = await Promise.all([
+      serverTasks.list({ Page: 1, PageSize: 6 }),
+      serverTasks.list({ Page: 1, PageSize: 1, Status: TaskCurrentStatus.Done }),
+      serverTasks.list({ Page: 1, PageSize: 1, Status: TaskCurrentStatus.Todo }),
+      serverProjects.list(),
+    ]);
+    return (
+      <>
+        <Summary
+          counts={{
+            total: recent.totalCount,
+            completed: completed.totalCount,
+            pending: pending.totalCount,
+          }}
+          projectCount={projects.length}
+        />
+
+        <div className="flex-1 gap-4 mt-4 grid xl:grid-cols-3">
+          <Tasks tasks={recent.items} />
+          <Projects projects={projects} />
+        </div>
+      </>
+    );
+  } catch (error) {
+    return (
+      <Alert variant="destructive" className="max-w-md" role="alert">
+        <AlertTitle>"Error al cargar datos"</AlertTitle>
+        <AlertDescription>
+          {error instanceof ApiError ? error.message : "No se pudo conectar con el servidor."}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+}
 
 export default function MainPage() {
-  const data = {
-    summary: { total: 0, completed: 0, pending: 0 },
-    tasks: [
-      {
-        id: "1",
-        title: "Tarea de prueba 1",
-        description: null,
-        status: TaskCurrentStatus.Todo,
-        priority: TaskPriority.Medium,
-        dueDate: "2026-12-25T22:56:19.321Z",
-        projectId: null,
-        projectName: null,
-        projectColor: null,
-        createdAt: "2026-12-15T22:56:19.321Z",
-        updatedAt: "2026-12-15T22:56:19.321Z",
-      },
-      {
-        id: "2",
-        title: "Tarea de prueba 2",
-        description: null,
-        status: TaskCurrentStatus.Done,
-        priority: TaskPriority.High,
-        dueDate: null,
-        projectId: "15",
-        projectName: "Proyecto UwU",
-        projectColor: "#F54927",
-        createdAt: "2026-12-15T22:56:19.321Z",
-        updatedAt: "2026-12-15T22:56:19.321Z",
-      },
-    ],
-    projects: [
-      {
-        id: "15",
-        name: "Proyecto UwU",
-        description: null,
-        color: "#F54927",
-        teamId: null,
-        teamName: null,
-        createdAt: "2026-12-15T22:56:19.321Z",
-        updatedAt: "2026-12-15T22:56:19.321Z",
-      },
-    ],
-  };
-
   return (
-    <main className="p-2">
-      <Summary counts={data.summary} projectCount={0} />
+    <main className="flex flex-1 flex-col p-2 min-h-0">
+      <Suspense
+        fallback={
+          <>
+            <Summary counts={{ total: 0, completed: 0, pending: 0 }} projectCount={0} loading />
 
-      <div className="grid gap-4 mt-4 xl:grid-cols-3">
-        <Tasks tasks={data.tasks} />
-        <Projects projects={data.projects} />
-      </div>
+            <div className="flex-1 gap-4 mt-4 grid xl:grid-cols-3">
+              <Tasks tasks={[]} loading />
+              <Projects projects={[]} loading />
+            </div>
+          </>
+        }
+      >
+        <DashboardData />
+      </Suspense>
     </main>
   );
 }

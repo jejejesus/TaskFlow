@@ -52,28 +52,23 @@ public sealed class AuthService(
         // Nombre completo opcional (name + firstSurname; secondSurname opcional).
         UserFullName? fullName = null;
 
-        if (!string.IsNullOrWhiteSpace(request.Name)
-            || !string.IsNullOrWhiteSpace(request.FirstSurname)
-            || !string.IsNullOrWhiteSpace(request.SecondSurname))
+        if (string.IsNullOrWhiteSpace(request.Name)
+            || string.IsNullOrWhiteSpace(request.FirstSurname))
         {
-            if (string.IsNullOrWhiteSpace(request.Name)
-                || string.IsNullOrWhiteSpace(request.FirstSurname))
-            {
-                throw new ValidationException(
-                    "Para registrar un nombre debes enviar name y firstSurname.");
-            }
+            throw new ValidationException(
+                "Para registrar un nombre debes enviar name y firstSurname.");
+        }
 
-            try
-            {
-                fullName = UserFullName.Create(
-                    request.Name,
-                    request.FirstSurname,
-                    request.SecondSurname);
-            }
-            catch (ArgumentException exception)
-            {
-                throw new ValidationException(exception.Message);
-            }
+        try
+        {
+            fullName = UserFullName.Create(
+                request.Name,
+                request.FirstSurname,
+                request.SecondSurname);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new ValidationException(exception.Message);
         }
 
         PhoneNumber? phoneNumber = null;

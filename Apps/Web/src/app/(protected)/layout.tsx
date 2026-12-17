@@ -1,23 +1,44 @@
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { getUser, UserResponse } from "@/lib/api/users";
 import { Notification01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Suspense } from "react";
+
+async function AuthenticatedSidebar() {
+  let email = "";
+  let name = "";
+  let profilePhotoUrl: string | null = null;
+
+  try {
+    const me: UserResponse = await getUser.me();
+    if (me.email) email = me.email.trim();
+    if (me.fullName?.trim()) name = me.fullName.trim();
+    else if (me.name?.trim())
+      name = [me.name, me.firstSurname, me.secondSurname].filter(Boolean).join(" ").trim();
+    profilePhotoUrl = me.profilePhotoUrl ?? null;
+  } catch {
+    // sin backend o sin token: usamos lo del JWT
+  }
+
+  const user = {
+    name: name || email.split("@")[0] || "Usuario",
+    email,
+    profilePhotoUrl,
+  };
+
+  return <AppSidebar user={user} />;
+}
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <SidebarProvider>
-      <AppSidebar />
+      <Suspense fallback={<AppSidebar user={undefined} />}>
+        <AuthenticatedSidebar />
+      </Suspense>
       <SidebarInset>
         <header className="flex h-16 shrink-0 items-center justify-between gap-2">
           <div className="flex items-center gap-2 px-4">

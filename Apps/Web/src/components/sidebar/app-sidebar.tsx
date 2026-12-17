@@ -28,13 +28,9 @@ import {
   DashboardSpeed01Icon,
   KanbanIcon,
 } from "@hugeicons/core-free-icons";
+import { ComponentProps } from "react";
 
 const data = {
-  user: {
-    name: "Jesús Bañuelos",
-    email: "jesus.banuelos@gmail.com",
-    avatar: "https://api.dicebear.com/11.x/dylan/svg?seed=Jes%C3%BAs",
-  },
   navMain: [
     {
       title: "Inicio",
@@ -93,7 +89,12 @@ const data = {
     },
   ],
 };
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({
+  user,
+  ...props
+}: ComponentProps<typeof Sidebar> & {
+  user: { name: string; email: string; profilePhotoUrl?: string | null } | undefined;
+}) {
   return (
     <Sidebar variant="inset" collapsible="icon" {...props}>
       <SidebarHeader>
@@ -116,7 +117,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser user={user} />
       </SidebarFooter>
     </Sidebar>
   );

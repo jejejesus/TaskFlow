@@ -125,7 +125,7 @@ export async function registerAction(
   const password = formData.get("password") as string;
   const confirmPassword = formData.get("confirmPassword") as string;
 
-  if (!name || !firstSurname || !secondSurname || !email || !password) {
+  if (!name || !firstSurname || !email || !password || !confirmPassword) {
     return {
       success: false,
       error: "Por favor, completa todos los campos requeridos.",
