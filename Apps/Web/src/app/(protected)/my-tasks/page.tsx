@@ -1,9 +1,15 @@
 import { Suspense } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CheckListIcon } from "@hugeicons/core-free-icons";
+import TasksList from "@/components/my-tasks-page/section-tasks-list";
 import ViewTasks from "@/components/my-tasks-page/tasks-view";
+import type { TaskSearchParams } from "@/lib/api/tasks";
 
-export default function MyTasksPage() {
+export default function MyTasksPage({
+  searchParams,
+}: {
+  searchParams: Promise<TaskSearchParams>;
+}) {
   return (
     <main className="flex flex-1 flex-col p-2 min-h-0">
       <header>
@@ -13,7 +19,7 @@ export default function MyTasksPage() {
         </h1>
       </header>
       <Suspense>
-        <ViewTasks />
+        <ViewTasks list={<TasksList searchParams={searchParams} />} />
       </Suspense>
     </main>
   );

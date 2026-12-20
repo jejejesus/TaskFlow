@@ -83,3 +83,26 @@ export function buildTaskQuery(query: GetTasksQuery = {}): string {
   const value = params.toString();
   return value ? `?${value}` : "";
 }
+
+export type TaskSearchParams = Record<string, string | string[] | undefined>;
+
+/** Convierte los parámetros de la URL en una consulta válida, ignorando valores desconocidos. */
+export function parseTaskQuery(params: TaskSearchParams): GetTasksQuery {
+  const text = (key: string) => {
+    const value = params[key];
+    return typeof value === "string" ? value : undefined;
+  };
+  const oneOf = <T,>(values: T[], value: unknown) => values.find((item) => item === value);
+
+  const page = Number(text("Page"));
+
+  return {
+    Page: Number.isInteger(page) && page > 0 ? page : 1,
+    PageSize: 10,
+    Status: oneOf(Object.values(TaskCurrentStatus) as TaskCurrentStatus[], Number(text("Status"))),
+    Priority: oneOf(Object.values(TaskPriority) as TaskPriority[], Number(text("Priority"))),
+    Search: text("Search"),
+    SortBy: oneOf(Object.values(TaskAllowedSortFields), text("SortBy")),
+    SortDirection: text("SortDirection") === "desc" ? "desc" : "asc",
+  };
+}
