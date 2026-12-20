@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { LocalDate } from "@/components/local-date";
+import LocalDateTime from "@/components/local-datetime";
 import { TaskResponse } from "@/lib/api/tasks";
 import { statusLabels, statusStyles } from "@/lib/util/constants";
 import {
@@ -10,11 +10,11 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "../ui/empty";
-import { Button } from "../ui/button";
+} from "@/components/ui/empty";
+import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { TaskRemove02Icon } from "@hugeicons/core-free-icons";
-import { Spinner } from "../ui/spinner";
+import { TaskRemove02Icon, Calendar05Icon } from "@hugeicons/core-free-icons";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function Tasks({
   tasks,
@@ -66,9 +66,10 @@ export default function Tasks({
               className="flex flex-wrap items-center justify-between gap-3 py-1 first:pt-0 last:pb-0"
             >
               <div className="min-w-0">
-                <p className="truncate">{task.title}</p>
-                <p className="text-sm text-muted-foreground">
-                  Vencimiento: <LocalDate value={task.dueDate} />
+                <p className="truncate py-1">{task.title}</p>
+                <p className="flex gap-1 text-sm text-muted-foreground">
+                  <HugeiconsIcon icon={Calendar05Icon} size={19} />
+                  <LocalDateTime value={task.dueDate} />
                 </p>
               </div>
               <Badge className={statusStyles[task.status] ?? "bg-muted text-muted-foreground"}>

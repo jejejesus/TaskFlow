@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export function LocalDate({ value }: { value: string | null }) {
+export default function LocalDateTime({ value }: { value: string | null }) {
   const [display, setDisplay] = useState<{ value: string; label: string } | null>(null);
   useEffect(() => {
     if (!value) return;

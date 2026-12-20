@@ -4,6 +4,7 @@ export const statusLabels: Record<number, string> = {
   [TaskCurrentStatus.Todo]: "Pendiente",
   [TaskCurrentStatus.InProgress]: "En progreso",
   [TaskCurrentStatus.Done]: "Completada",
+  [TaskCurrentStatus.Validated]: "Validada",
 };
 
 export const statusStyles: Record<number, string> = {

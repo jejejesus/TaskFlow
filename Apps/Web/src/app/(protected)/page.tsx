@@ -3,7 +3,7 @@ import { Summary } from "@/components/main-page/section-summary";
 import Tasks from "@/components/main-page/section-tasks";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { serverProjects, serverTasks } from "@/lib/api/server";
-import { ApiError, TaskCurrentStatus, TaskPriority } from "@/lib/api/tasks";
+import { ApiError, TaskCurrentStatus } from "@/lib/api/tasks";
 import { Suspense } from "react";
 
 async function DashboardData() {
@@ -34,7 +34,7 @@ async function DashboardData() {
   } catch (error) {
     return (
       <Alert variant="destructive" className="max-w-md" role="alert">
-        <AlertTitle>"Error al cargar datos"</AlertTitle>
+        <AlertTitle>Error al cargar datos</AlertTitle>
         <AlertDescription>
           {error instanceof ApiError ? error.message : "No se pudo conectar con el servidor."}
         </AlertDescription>

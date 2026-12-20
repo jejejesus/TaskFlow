@@ -7,11 +7,11 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "../ui/empty";
-import { Button } from "../ui/button";
+} from "@/components/ui/empty";
+import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { FolderRemoveIcon } from "@hugeicons/core-free-icons";
-import { Spinner } from "../ui/spinner";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function Projects({
   projects,

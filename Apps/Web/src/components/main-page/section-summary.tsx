@@ -15,7 +15,7 @@ import {
   Clock01Icon,
   FolderKanbanIcon,
 } from "@hugeicons/core-free-icons";
-import { Spinner } from "../ui/spinner";
+import { Spinner } from "@/components/ui/spinner";
 
 export function Summary({
   counts,
