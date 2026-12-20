@@ -1,13 +1,8 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Suspense } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TaskRemove02Icon } from "@hugeicons/core-free-icons";
-import {
-  GetTasksQuery,
-  TaskAllowedSortFields,
-  TaskCurrentStatus,
-  TaskPriority,
-} from "@/lib/api/tasks";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -15,20 +10,20 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "../ui/empty";
+} from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { ApiError } from "@/lib/api/tasks";
-import { Suspense } from "react";
-import TableTasks from "./tasks-table";
-import { QueryTasks } from "./tasks-query";
 import { serverTasks } from "@/lib/api/server";
+import { ApiError, parseTaskQuery, type TaskSearchParams } from "@/lib/api/tasks";
+import TasksFilters from "./tasks-filters";
+import TableTasks from "./tasks-table";
 
-function ListData() {
+async function ListData({ searchParams }: { searchParams: Promise<TaskSearchParams> }) {
+  const query = parseTaskQuery(await searchParams);
+
   try {
-    const tasks = serverTasks.list(query);
+    const tasks = await serverTasks.list(query);
 
-    return tasks?.items.length === 0 ? (
+    return tasks.items.length === 0 ? (
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
@@ -59,24 +54,11 @@ function ListData() {
   }
 }
 
-export default function TasksList() {
-  const [filterReset, setFilterReset] = useState(0);
-  const [queryParams, setQueryParams] = useState<GetTasksQuery>({
-    Page: 1,
-    PageSize: 10,
-    Status: TaskCurrentStatus.Done,
-    Priority: TaskPriority.Low,
-    Search: "",
-    SortBy: TaskAllowedSortFields.CreatedAt,
-    SortDirection: "asc",
-  });
-
-  function updateQuery() {}
-
+export default function TasksList({ searchParams }: { searchParams: Promise<TaskSearchParams> }) {
   return (
     <section className="flex h-full min-h-0 flex-col">
       <div className="shrink-0">
-        <QueryTasks key={filterReset} queryParams={queryParams} onQueryChange={updateQuery} />
+        <TasksFilters />
       </div>
 
       <Suspense
@@ -91,7 +73,7 @@ export default function TasksList() {
           </Empty>
         }
       >
-        <ListData />
+        <ListData searchParams={searchParams} />
       </Suspense>
     </section>
   );

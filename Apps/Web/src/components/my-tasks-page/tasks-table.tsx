@@ -1,3 +1,5 @@
+"use client";
+
 import { HugeiconsIcon } from "@hugeicons/react";
 import { MoreVerticalIcon, Delete02Icon, Copy02Icon, Edit03Icon } from "@hugeicons/core-free-icons";
 import { statusLabels, priorityLabels, statusStyles, priorityStyles } from "@/lib/util/constants";
