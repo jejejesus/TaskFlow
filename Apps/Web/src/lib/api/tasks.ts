@@ -102,7 +102,9 @@ export function parseTaskQuery(params: TaskSearchParams): GetTasksQuery {
     Status: oneOf(Object.values(TaskCurrentStatus) as TaskCurrentStatus[], Number(text("Status"))),
     Priority: oneOf(Object.values(TaskPriority) as TaskPriority[], Number(text("Priority"))),
     Search: text("Search"),
-    SortBy: oneOf(Object.values(TaskAllowedSortFields), text("SortBy")),
+    SortBy:
+      oneOf(Object.values(TaskAllowedSortFields), text("SortBy")) ??
+      TaskAllowedSortFields.CreatedAt,
     SortDirection: text("SortDirection") === "desc" ? "desc" : "asc",
   };
 }

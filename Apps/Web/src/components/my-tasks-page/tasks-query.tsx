@@ -64,7 +64,7 @@ export function QueryTasks({
   const statusValue = queryParams.Status !== undefined ? String(queryParams.Status) : ALL_VALUE;
   const priorityValue =
     queryParams.Priority !== undefined ? String(queryParams.Priority) : ALL_VALUE;
-  const sortByValue = queryParams.SortBy ?? undefined;
+  const sortByValue = queryParams.SortBy ?? TaskAllowedSortFields.CreatedAt;
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -162,7 +162,7 @@ export function QueryTasks({
             }}
           >
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="Fecha de creación">
+              <SelectValue placeholder="Fecha de creación" className="text-black">
                 {(value: string) => taskSortFieldLabels[value]}
               </SelectValue>
             </SelectTrigger>
