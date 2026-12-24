@@ -12,6 +12,16 @@ export enum TaskCurrentStatus {
   Validated = 4,
 }
 
+/** Estatus que acepta la API hoy; `Validated` todavía no existe en Services. */
+export const taskBoardStatuses: TaskCurrentStatus[] = [
+  TaskCurrentStatus.Todo,
+  TaskCurrentStatus.InProgress,
+  TaskCurrentStatus.Done,
+];
+
+export const TASK_TITLE_MAX_LENGTH = 200;
+export const TASK_DESCRIPTION_MAX_LENGTH = 2000;
+
 export enum TaskPriority {
   Low = 1,
   Medium = 2,
@@ -92,7 +102,7 @@ export function parseTaskQuery(params: TaskSearchParams): GetTasksQuery {
     const value = params[key];
     return typeof value === "string" ? value : undefined;
   };
-  const oneOf = <T,>(values: T[], value: unknown) => values.find((item) => item === value);
+  const oneOf = <T>(values: T[], value: unknown) => values.find((item) => item === value);
 
   const page = Number(text("Page"));
 

@@ -1,0 +1,81 @@
+import { HugeiconsIcon } from "@hugeicons/react";
+import { TaskRemove02Icon } from "@hugeicons/core-free-icons";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Spinner } from "@/components/ui/spinner";
+
+export function TasksLoading() {
+  return (
+    <Empty className="flex-1 min-h-0">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Spinner />
+        </EmptyMedia>
+        <EmptyTitle>Cargando tareas...</EmptyTitle>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
+export function TasksError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-2 pt-2">
+      <Alert variant="destructive" className="max-w-md" role="alert">
+        <AlertTitle>Error al cargar datos</AlertTitle>
+        <AlertDescription>{message}</AlertDescription>
+      </Alert>
+      <Button variant="outline" onClick={onRetry}>
+        Reintentar
+      </Button>
+    </div>
+  );
+}
+
+export function TasksEmpty({ onCreate, onReload }: { onCreate: () => void; onReload: () => void }) {
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <HugeiconsIcon icon={TaskRemove02Icon} />
+        </EmptyMedia>
+        <EmptyTitle>Sin tareas</EmptyTitle>
+        <EmptyDescription>
+          Todavía no tienes ninguna tarea, inicia creando una nueva.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent className="flex-row justify-center gap-2">
+        <Button onClick={onCreate}>Crear tarea</Button>
+        <Button variant="ghost" onClick={onReload}>
+          Recargar
+        </Button>
+      </EmptyContent>
+    </Empty>
+  );
+}
+
+export function TasksNoResults({ onClear }: { onClear: () => void }) {
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <HugeiconsIcon icon={TaskRemove02Icon} />
+        </EmptyMedia>
+        <EmptyTitle>Sin resultados</EmptyTitle>
+        <EmptyDescription>Ninguna tarea coincide con la búsqueda o los filtros.</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button variant="outline" onClick={onClear}>
+          Limpiar filtros
+        </Button>
+      </EmptyContent>
+    </Empty>
+  );
+}
