@@ -353,14 +353,6 @@ function CardBody({
         {handle}
         <h3 className="min-w-0 flex-1 pt-0.5 text-sm font-medium wrap-anywhere">{task.title}</h3>
         {actions}
-      </div>
-      {task.description && (
-        <p className="line-clamp-3 wrap-anywhere text-muted-foreground">{task.description}</p>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge className={priorityStyles[task.priority] ?? "bg-muted text-muted-foreground"}>
-          {priorityLabels[task.priority] ?? "Desconocido"}
-        </Badge>
         {task.projectName && (
           <Badge variant="outline" className="max-w-full">
             <span
@@ -371,12 +363,20 @@ function CardBody({
           </Badge>
         )}
       </div>
-      {task.dueDate && (
-        <p className="flex items-center gap-1 text-muted-foreground">
-          <HugeiconsIcon icon={Calendar05Icon} size={14} />
-          <LocalDateTime value={task.dueDate} />
-        </p>
+      {task.description && (
+        <p className="line-clamp-3 wrap-anywhere text-muted-foreground">{task.description}</p>
       )}
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge className={priorityStyles[task.priority] ?? "bg-muted text-muted-foreground"}>
+          {priorityLabels[task.priority] ?? "Desconocido"}
+        </Badge>
+        {task.dueDate && (
+          <p className="flex items-center gap-1 text-muted-foreground">
+            <HugeiconsIcon icon={Calendar05Icon} size={14} />
+            <LocalDateTime value={task.dueDate} />
+          </p>
+        )}
+      </div>
     </>
   );
 }
