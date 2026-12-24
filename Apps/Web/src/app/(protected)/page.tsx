@@ -1,9 +1,10 @@
-import { Suspense } from "react";
+import Projects from "@/components/main-page/section-projects";
+import { Summary } from "@/components/main-page/section-summary";
+import Tasks from "@/components/main-page/section-tasks";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { serverProjects, serverTasks } from "@/lib/api/server";
-import { TaskCurrentStatus } from "@/lib/api/tasks";
-import { Summary } from "@/components/main-page/summary-section";
-import TaskProjects from "@/components/main-page/tasks-projects-section";
-import { DataError } from "@/components/data-error";
+import { ApiError, TaskCurrentStatus } from "@/lib/api/tasks";
+import { Suspense } from "react";
 
 async function DashboardData() {
   try {
@@ -23,26 +24,37 @@ async function DashboardData() {
           }}
           projectCount={projects.length}
         />
-        <TaskProjects tasks={recent.items} projects={projects} />
+
+        <div className="flex-1 gap-4 mt-4 grid xl:grid-cols-3">
+          <Tasks tasks={recent.items} />
+          <Projects projects={projects} />
+        </div>
       </>
     );
   } catch (error) {
-    return <DataError error={error} title="Error al cargar datos" />;
+    return (
+      <Alert variant="destructive" className="max-w-md" role="alert">
+        <AlertTitle>Error al cargar datos</AlertTitle>
+        <AlertDescription>
+          {error instanceof ApiError ? error.message : "No se pudo conectar con el servidor."}
+        </AlertDescription>
+      </Alert>
+    );
   }
 }
 
-export default function Page() {
+export default function MainPage() {
   return (
-    <main className="@container/main flex flex-1 flex-col gap-6 px-4 py-6 lg:px-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">Resumen de tus tareas y proyectos.</p>
-      </header>
+    <main className="flex flex-1 flex-col p-2 min-h-0">
       <Suspense
         fallback={
           <>
             <Summary counts={{ total: 0, completed: 0, pending: 0 }} projectCount={0} loading />
-            <TaskProjects tasks={[]} projects={[]} loading />
+
+            <div className="flex-1 gap-4 mt-4 grid xl:grid-cols-3">
+              <Tasks tasks={[]} loading />
+              <Projects projects={[]} loading />
+            </div>
           </>
         }
       >

@@ -1,5 +1,3 @@
-import { apiFetch, PagedResponse } from "./helper";
-
 export type { PagedResponse } from "./helper";
 export { ApiError } from "./helper";
 
@@ -7,21 +5,13 @@ export { ApiError } from "./helper";
 // Tipos / DTOs
 // ============================================
 
-/**
- * Enum en C#: probablemente 0,1,2... Ajusta los valores
- * según los defina tu backend. Ejemplo típico:
- *   Pending = 0, InProgress = 1, Completed = 2, Cancelled = 3
- */
 export enum TaskCurrentStatus {
   Todo = 1,
   InProgress = 2,
   Done = 3,
+  Validated = 4,
 }
 
-/**
- * Enum en C#: probablemente 0,1,2...
- *   Low = 0, Medium = 1, High = 2, Urgent = 3
- */
 export enum TaskPriority {
   Low = 1,
   Medium = 2,
@@ -94,43 +84,27 @@ export function buildTaskQuery(query: GetTasksQuery = {}): string {
   return value ? `?${value}` : "";
 }
 
-// ============================================
-// Servicio de Tasks
-// ============================================
+export type TaskSearchParams = Record<string, string | string[] | undefined>;
 
-export const tasksApi = {
-  /** POST /api/tasks */
-  create(body: CreateTaskRequest): Promise<TaskResponse> {
-    return apiFetch<TaskResponse>("/tasks", { method: "POST", body: JSON.stringify(body) });
-  },
+/** Convierte los parámetros de la URL en una consulta válida, ignorando valores desconocidos. */
+export function parseTaskQuery(params: TaskSearchParams): GetTasksQuery {
+  const text = (key: string) => {
+    const value = params[key];
+    return typeof value === "string" ? value : undefined;
+  };
+  const oneOf = <T,>(values: T[], value: unknown) => values.find((item) => item === value);
 
-  /** GET /api/tasks */
-  list(query: GetTasksQuery = {}): Promise<PagedResponse<TaskResponse>> {
-    return apiFetch<PagedResponse<TaskResponse>>(`/tasks${buildTaskQuery(query)}`, {
-      method: "GET",
-    });
-  },
+  const page = Number(text("Page"));
 
-  /** GET /api/tasks/{id} */
-  getById(id: string): Promise<TaskResponse> {
-    return apiFetch<TaskResponse>(`/tasks/${id}`, { method: "GET" });
-  },
-
-  /** PUT /api/tasks/{id} */
-  update(id: string, body: UpdateTaskRequest): Promise<TaskResponse> {
-    return apiFetch<TaskResponse>(`/tasks/${id}`, { method: "PUT", body: JSON.stringify(body) });
-  },
-
-  /** DELETE /api/tasks/{id} */
-  remove(id: string): Promise<void> {
-    return apiFetch<void>(`/tasks/${id}`, { method: "DELETE" });
-  },
-
-  /** PATCH /api/tasks/{id}/status */
-  changeStatus(id: string, body: ChangeTaskStatusRequest): Promise<TaskResponse> {
-    return apiFetch<TaskResponse>(`/tasks/${id}/status`, {
-      method: "PATCH",
-      body: JSON.stringify(body),
-    });
-  },
-};
+  return {
+    Page: Number.isInteger(page) && page > 0 ? page : 1,
+    PageSize: 10,
+    Status: oneOf(Object.values(TaskCurrentStatus) as TaskCurrentStatus[], Number(text("Status"))),
+    Priority: oneOf(Object.values(TaskPriority) as TaskPriority[], Number(text("Priority"))),
+    Search: text("Search"),
+    SortBy:
+      oneOf(Object.values(TaskAllowedSortFields), text("SortBy")) ??
+      TaskAllowedSortFields.CreatedAt,
+    SortDirection: text("SortDirection") === "desc" ? "desc" : "asc",
+  };
+}

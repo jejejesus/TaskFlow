@@ -26,22 +26,6 @@ export interface ProblemDetails {
   instance?: string | null;
 }
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set("Accept", "application/json");
-  if (init.body && !headers.has("Content-Type")) {
-    headers.set("Content-Type", "application/json");
-  }
-
-  let res: Response;
-  try {
-    res = await fetch(`/api${path}`, { ...init, headers, cache: "no-store" });
-  } catch {
-    throw new ApiError(0, "No se pudo conectar con el servidor.");
-  }
-  return parseApiResponse<T>(res);
-}
-
 export async function parseApiResponse<T>(res: Response): Promise<T> {
   const contentType = res.headers.get("content-type") ?? "";
   const isJson = contentType.includes("application/json") || contentType.includes("+json");

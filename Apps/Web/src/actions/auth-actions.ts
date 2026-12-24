@@ -108,7 +108,7 @@ export async function loginAction(
   return { success: true };
 }
 
-export async function signupAction(
+export async function registerAction(
   prevStateOrFormData: AuthActionState | FormData | null,
   formDataMaybe?: FormData,
 ): Promise<AuthActionState> {
@@ -118,11 +118,14 @@ export async function signupAction(
     return { success: false, error: "Datos del formulario no válidos." };
   }
 
+  const name = (formData.get("name") as string)?.trim();
+  const firstSurname = (formData.get("firstSurname") as string)?.trim();
+  const secondSurname = (formData.get("secondSurname") as string)?.trim();
   const email = (formData.get("email") as string)?.trim();
   const password = formData.get("password") as string;
   const confirmPassword = formData.get("confirmPassword") as string;
 
-  if (!email || !password) {
+  if (!name || !firstSurname || !email || !password || !confirmPassword) {
     return {
       success: false,
       error: "Por favor, completa todos los campos requeridos.",
@@ -146,7 +149,7 @@ export async function signupAction(
         Accept: "application/json",
       },
       // Solo se envía email y password
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ name, firstSurname, secondSurname, email, password }),
     });
 
     const data = await response.json().catch(() => null);

@@ -4,19 +4,6 @@ import { cookies } from "next/headers";
 import { ApiError, parseApiResponse, type PagedResponse } from "./helper";
 import { buildTaskQuery, type GetTasksQuery, type TaskResponse } from "./tasks";
 import type { ProjectResponse } from "./projects";
-import type { TeamInvitationResponse, TeamMemberResponse, TeamResponse } from "./teams";
-import {
-  buildActivityQuery,
-  type ActivityEventResponse,
-  type GetActivityQuery,
-} from "./activity";
-import {
-  buildNotificationQuery,
-  type GetNotificationsQuery,
-  type NotificationPreferenceResponse,
-  type NotificationResponse,
-  type NotificationUnreadCountResponse,
-} from "./notifications";
 import { fetchServerApi } from "./fetch-server";
 
 function apiBaseUrl(): string {
@@ -87,45 +74,5 @@ export const serverProjects = {
   },
   get(id: string) {
     return serverApiFetch<ProjectResponse>(`/projects/${encodeURIComponent(id)}`);
-  },
-};
-
-export const serverTeams = {
-  list() {
-    return serverApiFetch<TeamResponse[]>("/teams");
-  },
-  get(id: string) {
-    return serverApiFetch<TeamResponse>(`/teams/${encodeURIComponent(id)}`);
-  },
-  members(id: string) {
-    return serverApiFetch<TeamMemberResponse[]>(`/teams/${encodeURIComponent(id)}/members`);
-  },
-  invitations(id: string) {
-    return serverApiFetch<TeamInvitationResponse[]>(`/teams/${encodeURIComponent(id)}/invitations`);
-  },
-  myInvitations() {
-    return serverApiFetch<TeamInvitationResponse[]>("/teams/invitations/mine");
-  },
-};
-
-export const serverActivity = {
-  list(query: GetActivityQuery = {}) {
-    return serverApiFetch<PagedResponse<ActivityEventResponse>>(
-      `/activity${buildActivityQuery(query)}`,
-    );
-  },
-};
-
-export const serverNotifications = {
-  list(query: GetNotificationsQuery = {}) {
-    return serverApiFetch<PagedResponse<NotificationResponse>>(
-      `/notifications${buildNotificationQuery(query)}`,
-    );
-  },
-  unreadCount() {
-    return serverApiFetch<NotificationUnreadCountResponse>("/notifications/unread-count");
-  },
-  preferences() {
-    return serverApiFetch<NotificationPreferenceResponse>("/notifications/preferences");
   },
 };

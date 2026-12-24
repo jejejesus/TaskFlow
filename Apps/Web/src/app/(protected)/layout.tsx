@@ -1,36 +1,24 @@
-import { AppSidebar } from "@/components/app-sidebar";
-import { NotificationMenu } from "@/components/notifications/notification-menu";
+import { AppSidebar } from "@/components/sidebar/app-sidebar";
+import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { serverUsers, type UserResponse } from "@/lib/api/users";
-import { cookies } from "next/headers";
+import { getUser, UserResponse } from "@/lib/api/users";
+import { Notification01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Suspense } from "react";
 
 async function AuthenticatedSidebar() {
-  const token = (await cookies()).get("auth_token")?.value;
   let email = "";
   let name = "";
-
-  // Valores por defecto desde el JWT (sin verificar firma; solo para UI).
-  try {
-    const payload = token?.split(".")[1];
-    if (payload) {
-      const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
-        email?: unknown;
-        name?: unknown;
-      } | null;
-      if (typeof claims?.email === "string") email = claims.email.trim();
-      if (typeof claims?.name === "string") name = claims.name.trim();
-    }
-  } catch {}
-
-  // Perfil real desde el backend (nombre, correo, foto de perfil).
   let profilePhotoUrl: string | null = null;
+
   try {
-    const me: UserResponse = await serverUsers.me();
+    const me: UserResponse = await getUser.me();
     if (me.email) email = me.email.trim();
     if (me.fullName?.trim()) name = me.fullName.trim();
-    else if (me.name?.trim()) name = [me.name, me.firstSurname, me.secondSurname].filter(Boolean).join(" ").trim();
+    else if (me.name?.trim())
+      name = [me.name, me.firstSurname, me.secondSurname].filter(Boolean).join(" ").trim();
     profilePhotoUrl = me.profilePhotoUrl ?? null;
   } catch {
     // sin backend o sin token: usamos lo del JWT
@@ -41,26 +29,38 @@ async function AuthenticatedSidebar() {
     email,
     profilePhotoUrl,
   };
+
   return <AppSidebar user={user} />;
 }
 
-export default function SidebarLayout({ children }: { children: React.ReactNode }) {
+export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <SidebarProvider>
-      <Suspense fallback={<AppSidebar user={{ name: "Usuario", email: "" }} />}>
+      <Suspense fallback={<AppSidebar user={undefined} />}>
         <AuthenticatedSidebar />
       </Suspense>
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator
-            orientation="vertical"
-            className="mr-2 data-vertical:h-4 data-vertical:self-auto"
-          />
-          <div className="ml-auto flex items-center gap-1">
-            <NotificationMenu />
+        <header className="flex h-16 shrink-0 items-center justify-between gap-2">
+          <div className="flex items-center gap-2 px-4">
+            <SidebarTrigger className="-ml-1" />
+            <Separator
+              orientation="vertical"
+              className="mr-2 data-vertical:h-4 data-vertical:self-auto"
+            />
+            <InputGroup className="w-sm">
+              <InputGroupInput placeholder="Buscar..." />
+              <InputGroupAddon>
+                <HugeiconsIcon icon={Search01Icon} />
+              </InputGroupAddon>
+              {/*<InputGroupAddon align="inline-end">12 results</InputGroupAddon>*/}
+            </InputGroup>
           </div>
+
+          <Button variant="outline" size="icon" className="mx-4">
+            <HugeiconsIcon icon={Notification01Icon} strokeWidth={2} className="size-4" />
+          </Button>
         </header>
+
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">{children}</div>
       </SidebarInset>
     </SidebarProvider>
