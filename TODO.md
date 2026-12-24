@@ -1,516 +1,342 @@
-# TaskFlow - Roadmap & TODO
+# TaskFlow: hoja de ruta
 
-## 🎯 Objetivo del proyecto
+## Objetivo
 
-Evolucionar TaskFlow de una aplicación de gestión de tareas personales (_My Tasks_) a una plataforma colaborativa de gestión de proyectos inspirada en herramientas como Jira.
+Convertir TaskFlow en un rival de la suite **Projects de ClickUp**: un solo lugar donde una persona o un equipo pueda planear, ejecutar y medir su trabajo.
 
-El objetivo es ofrecer funcionalidades para trabajar individualmente o en equipo, administrar proyectos compartidos, organizar tareas mediante tableros Kanban y Scrum, y facilitar la colaboración entre sus integrantes.
+La suite tiene siete módulos. Así está TaskFlow frente a cada uno:
 
----
+| Módulo de ClickUp | Qué debe resolver en TaskFlow                                                 | Hoy                               | Fase |
+| ----------------- | ----------------------------------------------------------------------------- | --------------------------------- | ---- |
+| Tasks             | Tareas completas: responsables, subtareas, campos, dependencias y comentarios | Básico                            | 2    |
+| Board             | Tablero configurable por proyecto                                             | Básico: tres columnas fijas       | 3    |
+| Views             | Varias formas de ver las mismas tareas, guardadas y compartidas               | Básico: lista y kanban personales | 3    |
+| Sprints           | Planear iteraciones y medir la velocidad                                      | No existe                         | 4    |
+| Gantt             | Cronograma con dependencias y ruta crítica                                    | No existe                         | 5    |
+| Dashboards        | Paneles configurables con métricas                                            | Básico: resumen fijo en el inicio | 6    |
+| Goals             | Metas medibles conectadas con el trabajo                                      | No existe                         | 7    |
 
-## 📌 Estado general
+### En qué queremos ser mejores
 
-| Fase | Descripción                       | Prioridad | Estado      |
-| ---- | --------------------------------- | --------- | ----------- |
-| 1    | Fundamentos de equipos y permisos | Crítica   | Completada  |
-| 2    | Colaboración y comunicación       | Alta      | Pendiente   |
-| 3    | Gestión de proyectos              | Alta      | Pendiente   |
-| 4    | Modelo de Issues y workflows      | Alta      | Pendiente   |
-| 5    | Colaboración en Issues            | Media     | Pendiente   |
-| 6    | Kanban avanzado                   | Alta      | Pendiente   |
-| 7    | Scrum                             | Media     | Pendiente   |
-| 8    | Búsqueda y organización           | Media     | Pendiente   |
-| 9    | Reportes y dashboards             | Media     | Pendiente   |
-| 10   | Mejoras generales de UX           | Media     | En progreso |
-| 11   | Funcionalidades futuras           | Baja      | Planeado    |
+- **Sencillez:** crear un proyecto y su primera tarea en menos de un minuto, sin configurar nada.
+- **Rapidez:** las acciones comunes se reflejan al instante y se pueden hacer con el teclado.
+- **Español primero:** interfaz, mensajes y documentación en español desde el origen.
+- **Control de los datos:** cada persona puede ejecutar TaskFlow en su propio equipo.
 
----
+## Orden de trabajo
 
-# 🚀 Roadmap
+| Fase             | Resultado                                             | Prioridad | Depende de                   |
+| ---------------- | ----------------------------------------------------- | --------- | ---------------------------- |
+| 1. Base web      | Todo lo que ya hace la API se puede usar desde la web | Crítica   | Nada                         |
+| 2. Tasks         | Un equipo puede repartir y seguir trabajo real        | Crítica   | 1                            |
+| 3. Board y Views | Cada proyecto se ve y se organiza a su manera         | Alta      | 2                            |
+| 4. Sprints       | Un equipo ágil puede planear y cerrar iteraciones     | Alta      | 2 y 3                        |
+| 5. Gantt         | Un proyecto con fechas se planea visualmente          | Alta      | 2 y 3                        |
+| 6. Dashboards    | El avance se entiende sin abrir cada tarea            | Media     | 2; las tarjetas de sprint, 4 |
+| 7. Goals         | Las metas avanzan solas con el trabajo terminado      | Media     | 2                            |
+| 8. Plataforma    | Automatizaciones, integraciones y administración      | Baja      | 2 a 7                        |
 
-## Fase 1. Fundamentos: Teams, Memberships y permisos
+La fase [Calidad](#calidad-continua) avanza en paralelo con todas.
 
-**Prioridad:** Crítica
-
-Establecer la arquitectura necesaria para soportar equipos, proyectos compartidos y autorización.
-
-### Backend - Services
-
-- [x] Diseñar el modelo de dominio para Teams.
-- [x] Implementar entidad `Team`.
-- [x] Implementar entidad `TeamMembership`.
-- [x] Implementar sistema de invitaciones a equipos.
-- [x] Implementar estados de invitación: Pending, Accepted, Rejected y Expired.
-- [x] Implementar membresías y administración de integrantes.
-- [x] Implementar roles por equipo:
-  - [x] Admin
-  - [x] Member
-  - [x] Viewer
-- [x] Implementar autorización basada en membresías y permisos.
-- [x] Implementar asignación de usuarios a equipos.
-- [x] Implementar asignación de usuarios a proyectos.
-- [x] Permitir que un proyecto pueda estar asociado a un equipo.
-- [x] Mantener compatibilidad con proyectos personales.
-- [x] Implementar aislamiento de datos entre equipos.
-- [x] Crear pruebas unitarias para permisos y membresías.
-
-### Frontend - Web
-
-- [x] Crear sección de equipos.
-- [x] Crear formulario para crear equipos.
-- [x] Implementar selector de equipo/workspace.
-- [x] Crear página de configuración del equipo.
-- [x] Crear vista de integrantes.
-- [x] Implementar invitaciones.
-- [x] Mostrar roles y permisos de integrantes.
-- [x] Implementar administración de miembros.
-- [x] Integrar equipos con el selector de proyectos.
+**Primer lanzamiento (MVP):** fases 1, 2 y 3. Con ellas, un equipo puede gestionar un proyecto compartido de principio a fin.
 
 ---
 
-## Fase 2. Colaboración y comunicación
+## Fase 1. Base web
 
-**Prioridad:** Alta
+La web se reescribió y todavía no cubre lo que la API ya ofrece. Esta fase cierra esa brecha antes de agregar módulos.
 
-Agregar funcionalidades que permitan la colaboración entre integrantes de un equipo.
+### Proyectos
 
-### Backend - Services
+- [ ] Página `/projects` con lista, búsqueda y estado vacío.
+- [ ] Crear, editar y eliminar proyectos, con nombre, descripción, color y equipo.
+- [ ] Página `/projects/[id]` con resumen, lista y kanban. El inicio ya enlaza aquí y hoy da error 404.
+- [ ] Mostrar los proyectos reales en la barra lateral, en lugar de los de ejemplo.
 
-- [x] Implementar directorio de usuarios.
-- [x] Implementar búsqueda de usuarios.
-- [x] Implementar sistema de menciones (@usuario).
-- [x] Implementar feed de actividad.
-- [x] Implementar registro de eventos de actividad.
-- [x] Implementar sistema de notificaciones.
-- [x] Implementar preferencias de notificaciones.
-- [x] Implementar notificaciones por correo electrónico.
-- [x] Implementar registro de auditoría (Audit Log).
+### Equipos
 
-### Frontend - Web
+- [ ] Páginas de equipos: crear, editar, eliminar y ver integrantes.
+- [ ] Invitar por correo, revocar, aceptar y rechazar invitaciones.
+- [ ] Cambiar roles y quitar integrantes.
+- [ ] Selector de equipo o espacio personal en la barra lateral.
+- [ ] Ocultar o deshabilitar las acciones que el rol no permite.
+- [ ] Vista de auditoría para administradores.
 
-- [x] Crear vista de actividad reciente.
-- [x] Implementar notificaciones dentro de la aplicación.
-- [x] Crear centro de notificaciones.
-- [x] Implementar indicador de notificaciones pendientes.
-- [x] Implementar menciones de usuarios.
-- [x] Crear configuración de preferencias de notificaciones.
+### Cuenta, actividad y notificaciones
 
----
+- [ ] Página de perfil y cambio de contraseña.
+- [ ] Preferencias de notificaciones por correo.
+- [ ] Página `/activity` con filtros por equipo, proyecto y tipo.
+- [ ] Página `/notifications` para leer, marcar y eliminar.
+- [ ] Contador de no leídas en la campana del encabezado.
+- [ ] Autocompletar menciones con `@` en el formulario de tareas.
 
-## Fase 3. Gestión de proyectos
+### Correcciones pendientes
 
-**Prioridad:** Alta
+- [ ] Activar los botones de crear tarea, crear proyecto y recargar del inicio.
+- [ ] Quitar el estatus "Validada" del filtro, o agregarlo a la API, que hoy lo rechaza.
+- [ ] Mostrar y filtrar por proyecto en la lista de tareas.
+- [ ] Destacar las tareas vencidas y las próximas a vencer.
+- [ ] Traducir el menú de proyectos de la barra lateral, que está en inglés.
+- [ ] Dar función a Soporte y Feedback, o retirarlos.
+- [ ] Llamar a `/api/auth/logout` al cerrar sesión.
+- [ ] Corregir el alias `utils` de `components.json`, que apunta a una ruta inexistente.
 
-Convertir los proyectos actuales en espacios de trabajo configurables, similares a los proyectos de Jira.
-
-### Backend - Services
-
-- [ ] Implementar clave única de proyecto (Project Key).
-- [ ] Implementar identificadores secuenciales para Issues.
-- [ ] Generar claves de Issue automáticamente (ej. `TASK-123`).
-- [ ] Implementar ciclo de vida de proyectos:
-  - [ ] Active
-  - [ ] Archived
-  - [ ] Closed
-  - [ ] Deleted
-- [ ] Implementar asignación de Project Lead.
-- [ ] Agregar metadatos de proyecto.
-- [ ] Implementar plantillas de proyectos:
-  - [ ] Kanban
-  - [ ] Scrum
-  - [ ] Simple Task Management
-- [ ] Implementar configuración de proyectos.
-- [ ] Implementar componentes de proyecto.
-- [ ] Implementar versiones y releases.
-
-### Frontend - Web
-
-- [ ] Crear formulario de creación de proyectos.
-- [ ] Permitir seleccionar una plantilla.
-- [ ] Mostrar Project Key.
-- [ ] Crear página de configuración del proyecto.
-- [ ] Implementar administración de componentes.
-- [ ] Implementar administración de versiones y releases.
-- [ ] Implementar opciones para archivar y cerrar proyectos.
+**Terminada cuando:** dos personas pueden formar un equipo, compartir un proyecto y trabajar en sus tareas usando solo la web.
 
 ---
 
-## Fase 4. Modelo de Issues y workflows
+## Fase 2. Tasks
 
-**Prioridad:** Alta
+Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y metas leen los datos que se definan aquí.
 
-Evolucionar el modelo actual de tareas hacia un sistema flexible de Issues.
+### Organización
 
-### Backend - Services
+- [ ] Decidir la jerarquía. Propuesta: Equipo, Proyecto, Lista, Tarea, Subtarea.
+- [ ] Clave única por proyecto e identificador legible por tarea, por ejemplo `WEB-42`.
+- [ ] Ciclo de vida del proyecto: activo, archivado y cerrado.
+- [ ] Responsable del proyecto.
 
-- [ ] Definir tipos de Issues:
-  - [ ] Task
-  - [ ] Bug
-  - [ ] Story
-  - [ ] Epic
-  - [ ] Subtask
-- [ ] Implementar estados configurables.
-- [ ] Implementar transiciones entre estados.
-- [ ] Implementar workflows configurables.
-- [ ] Implementar campos adicionales:
-  - [ ] Assignee
-  - [ ] Reporter
-  - [ ] Priority
-  - [ ] Labels
-  - [ ] Components
-  - [ ] Due Date
-  - [ ] Story Points
-  - [ ] Original Estimate
-  - [ ] Remaining Estimate
-  - [ ] Sprint
-  - [ ] Epic
-  - [ ] Acceptance Criteria
-  - [ ] Environment
-  - [ ] Fix Version
-  - [ ] Severity
-  - [ ] Resolution
-- [ ] Implementar relación entre Issues y Epics.
-- [ ] Implementar subtareas.
-- [ ] Implementar relaciones entre Issues.
-- [ ] Implementar checklists.
-- [ ] Implementar seguimiento del progreso de subtareas.
+### Datos de la tarea
 
-### Frontend - Web
+- [ ] Uno o varios responsables. Hoy solo se guarda quién creó la tarea.
+- [ ] Fecha de inicio, además de la fecha límite.
+- [ ] Estatus configurables por proyecto, agrupados en pendiente, activo y terminado.
+- [ ] Fecha real de inicio y de término, para calcular métricas.
+- [ ] Etiquetas.
+- [ ] Tipos de tarea: tarea, error, historia, épica e hito.
+- [ ] Estimación de tiempo y puntos.
+- [ ] Campos personalizados: texto, número, fecha, lista, casilla, persona y enlace.
 
-- [ ] Rediseñar formulario de creación de tareas como Issue.
-- [ ] Implementar selector de tipo de Issue.
-- [ ] Implementar selector de prioridad.
-- [ ] Implementar asignación de usuarios.
-- [ ] Implementar selector de etiquetas.
-- [ ] Implementar campos adicionales según tipo de Issue.
-- [ ] Crear vista detallada de Issue.
-- [ ] Mostrar relaciones entre Issues.
-- [ ] Mostrar progreso de subtareas.
+### Relaciones
 
----
+- [ ] Subtareas con avance calculado.
+- [ ] Listas de verificación.
+- [ ] Dependencias "bloquea a" y "espera a", sin permitir ciclos.
+- [ ] Tareas relacionadas y duplicadas.
 
-## Fase 5. Colaboración en Issues
+### Colaboración
 
-**Prioridad:** Media
+- [ ] Comentarios con Markdown, menciones, edición y reacciones.
+- [ ] Archivos adjuntos.
+- [ ] Seguidores de una tarea.
+- [ ] Historial de cambios por campo.
+- [ ] Notificar asignaciones, comentarios y fechas próximas.
+- [ ] Actualizaciones en tiempo real entre integrantes.
 
-Facilitar la comunicación y el seguimiento de trabajo dentro de cada Issue.
+### Productividad
 
-### Backend - Services
+- [ ] Vista detallada de tarea con su propia dirección para compartir.
+- [ ] Sección "Asignadas a mí".
+- [ ] Creación rápida desde cualquier página.
+- [ ] Edición en línea y acciones masivas.
+- [ ] Tareas recurrentes.
+- [ ] Plantillas de tareas y proyectos.
+- [ ] Registro de tiempo.
+- [ ] Papelera con restauración.
 
-- [ ] Implementar comentarios en Issues.
-- [ ] Implementar edición y eliminación de comentarios.
-- [ ] Soportar Markdown en comentarios.
-- [ ] Implementar menciones en comentarios.
-- [ ] Implementar reacciones a comentarios.
-- [ ] Implementar watchers (usuarios que siguen un Issue).
-- [ ] Implementar adjuntos.
-- [ ] Implementar historial de cambios.
-- [ ] Implementar clonación de Issues.
-- [ ] Implementar movimiento de Issues entre proyectos.
-- [ ] Implementar enlaces entre Issues.
-
-### Frontend - Web
-
-- [ ] Crear sección de comentarios.
-- [ ] Implementar editor Markdown.
-- [ ] Implementar menciones en comentarios.
-- [ ] Mostrar historial de cambios.
-- [ ] Implementar sistema de reacciones.
-- [ ] Implementar seguimiento de Issues.
-- [ ] Implementar carga y visualización de adjuntos.
-- [ ] Implementar opciones para clonar y mover Issues.
+**Terminada cuando:** una tarea puede tener responsables, fechas, subtareas, dependencias y comentarios, y sus integrantes se enteran de los cambios.
 
 ---
 
-## Fase 6. Kanban avanzado
+## Fase 3. Board y Views
 
-**Prioridad:** Alta
+### Motor de vistas
 
-Mejorar el tablero Kanban para permitir una administración flexible del flujo de trabajo.
+- [ ] Modelo de vista guardada: tipo, filtros, orden, agrupación y campos visibles.
+- [ ] Filtros combinables con "y" y "o" por cualquier campo.
+- [ ] Agrupar por estatus, responsable, prioridad, etiqueta o fecha.
+- [ ] Vistas privadas, compartidas y protegidas.
+- [ ] Vista predeterminada y vistas fijadas por proyecto.
+- [ ] Vistas que reúnan tareas de varios proyectos.
 
-### Backend - Services
+### Board
 
-- [ ] Implementar columnas configurables.
-- [ ] Implementar relación entre columnas y estados.
-- [ ] Implementar límites WIP (Work In Progress).
-- [ ] Implementar políticas de transición.
-- [ ] Implementar configuración de swimlanes.
+- [ ] Columnas configurables: crear, renombrar, reordenar, dar color y eliminar.
+- [ ] Orden manual de las tarjetas dentro de cada columna.
+- [ ] Límites de trabajo en curso, con aviso al superarlos.
+- [ ] Carriles por responsable, prioridad o épica.
+- [ ] Elegir qué campos muestra cada tarjeta.
+- [ ] Crear tareas directamente en una columna.
+- [ ] Carga gradual para tableros grandes. Hoy se descargan todas las tareas.
 
-### Frontend - Web
+### Otros tipos de vista
 
-- [ ] Permitir crear columnas.
-- [ ] Permitir editar y eliminar columnas.
-- [ ] Permitir reordenar columnas.
-- [ ] Implementar swimlanes.
-- [ ] Mostrar límites WIP.
-- [ ] Implementar indicadores de límites excedidos.
-- [ ] Permitir duplicar tarjetas.
-- [ ] Permitir eliminar tarjetas con confirmación.
-- [ ] Mejorar rendimiento con grandes colecciones de tarjetas.
-- [ ] Mejorar navegación mediante teclado.
-- [ ] Mejorar accesibilidad para lectores de pantalla.
-- [ ] Mejorar experiencia responsive.
+- [ ] Lista agrupada y con columnas configurables.
+- [ ] Calendario con arrastre para cambiar fechas.
+- [ ] Tabla con edición tipo hoja de cálculo.
+- [ ] Carga de trabajo por integrante.
 
----
+### Búsqueda
 
-## Fase 7. Scrum
+- [ ] Buscador global de tareas, proyectos y personas. El campo del encabezado aún no funciona.
+- [ ] Paleta de comandos con `Ctrl + K`.
+- [ ] Buscar también en descripciones y comentarios.
 
-**Prioridad:** Media
-
-Agregar herramientas para gestionar proyectos mediante metodología Scrum.
-
-### Backend - Services
-
-- [ ] Implementar entidad Sprint.
-- [ ] Implementar creación de Sprints.
-- [ ] Implementar inicio y cierre de Sprints.
-- [ ] Implementar Sprint Goal.
-- [ ] Implementar capacidad del Sprint.
-- [ ] Implementar asignación de Issues a Sprints.
-- [ ] Implementar transferencia de Issues pendientes (Carry Over).
-- [ ] Implementar métricas de Sprint.
-- [ ] Implementar cálculo de velocidad del equipo.
-- [ ] Implementar datos para Burndown y Burnup.
-
-### Frontend - Web
-
-- [ ] Crear vista de Backlog.
-- [ ] Implementar planificación de Sprints.
-- [ ] Implementar administración de Sprints.
-- [ ] Mostrar Sprint Goal.
-- [ ] Mostrar capacidad del equipo.
-- [ ] Implementar Sprint Board.
-- [ ] Crear gráfica Burndown.
-- [ ] Crear gráfica Burnup.
-- [ ] Crear reporte de velocidad.
-- [ ] Implementar vistas para Sprint Planning.
-- [ ] Implementar retrospectivas.
+**Terminada cuando:** un equipo puede guardar varias vistas de un mismo proyecto y todas muestran los mismos datos.
 
 ---
 
-## Fase 8. Búsqueda y organización
+## Fase 4. Sprints
 
-**Prioridad:** Media
+- [ ] Entidad Sprint con nombre, objetivo, fechas y estado.
+- [ ] Backlog ordenado por prioridad.
+- [ ] Planeación: arrastrar tareas del backlog al sprint.
+- [ ] Puntos por tarea y capacidad por integrante.
+- [ ] Iniciar y cerrar sprints.
+- [ ] Al cerrar, mover lo pendiente al siguiente sprint o al backlog.
+- [ ] Tablero del sprint activo.
+- [ ] Gráficas burndown y burnup.
+- [ ] Velocidad de los últimos sprints.
+- [ ] Registro de cambios de alcance durante el sprint.
+- [ ] Notas de retrospectiva.
+- [ ] Creación automática del siguiente sprint.
 
-Facilitar la búsqueda y organización de proyectos e Issues.
-
-### Backend - Services
-
-- [ ] Implementar búsqueda avanzada de Issues.
-- [ ] Diseñar lenguaje de consultas tipo JQL.
-- [ ] Implementar filtros personalizados.
-- [ ] Implementar vistas guardadas.
-- [ ] Implementar filtros compartidos.
-- [ ] Implementar backlog independiente del tablero activo.
-- [ ] Implementar priorización de backlog.
-- [ ] Implementar grooming.
-- [ ] Implementar Roadmap.
-- [ ] Implementar Epics.
-- [ ] Implementar Custom Fields.
-- [ ] Implementar plantillas de Issues.
-
-### Frontend - Web
-
-- [ ] Crear buscador global.
-- [ ] Implementar filtros avanzados.
-- [ ] Crear constructor visual de filtros.
-- [ ] Implementar vistas guardadas.
-- [ ] Implementar vistas compartidas.
-- [ ] Crear vista de Roadmap.
-- [ ] Crear administración de Epics.
-- [ ] Crear administración de Custom Fields.
-- [ ] Implementar plantillas de Issues.
+**Terminada cuando:** un equipo completa dos sprints seguidos y puede comparar lo comprometido con lo terminado.
 
 ---
 
-## Fase 9. Reportes y dashboards
+## Fase 5. Gantt
 
-**Prioridad:** Media
+Requiere fechas de inicio, dependencias e hitos de la fase 2.
 
-Proporcionar información sobre el progreso y rendimiento de los proyectos y equipos.
+- [ ] Cronograma con escala por día, semana, mes y trimestre.
+- [ ] Mover y alargar barras para cambiar fechas.
+- [ ] Crear dependencias arrastrando entre barras.
+- [ ] Reprogramar las tareas dependientes al mover una, con opción de deshacer.
+- [ ] Hitos.
+- [ ] Ruta crítica y holgura.
+- [ ] Avance por tarea y por grupo de subtareas.
+- [ ] Línea base para comparar el plan original con el real.
+- [ ] Vista de varios proyectos.
+- [ ] Exportar a PDF e imagen.
 
-### Backend - Services
-
-- [ ] Implementar endpoints para métricas de proyectos.
-- [ ] Implementar métricas de productividad.
-- [ ] Implementar métricas de Sprints.
-- [ ] Implementar Cycle Time.
-- [ ] Implementar Lead Time.
-- [ ] Implementar datos para Cumulative Flow Diagram.
-- [ ] Implementar datos para Control Chart.
-- [ ] Implementar exportación de reportes.
-
-### Frontend - Web
-
-- [ ] Crear dashboard personal.
-- [ ] Crear dashboard de equipo.
-- [ ] Implementar widgets configurables.
-- [ ] Implementar gráfica de Issues por estado.
-- [ ] Implementar gráfica de Issues por prioridad.
-- [ ] Implementar gráfica de Issues por integrante.
-- [ ] Implementar Cumulative Flow Diagram.
-- [ ] Implementar Control Chart.
-- [ ] Implementar reportes de Cycle Time y Lead Time.
-- [ ] Implementar exportación de reportes.
-- [ ] Crear sección "My Issues".
-- [ ] Crear sección "Assigned to Me".
-- [ ] Crear sección "Watched Issues".
+**Terminada cuando:** al mover una tarea se ajustan sus dependientes y se ve de inmediato si cambia la fecha final del proyecto.
 
 ---
 
-## Fase 10. Mejoras generales de UX y calidad
+## Fase 6. Dashboards
 
-**Prioridad:** Media
+- [ ] Endpoints de métricas calculadas en el servidor, con los mismos permisos que las tareas.
+- [ ] Paneles personales, de proyecto y de equipo.
+- [ ] Tarjetas que se agregan, mueven y redimensionan.
+- [ ] Filtros globales por fecha, proyecto y persona.
+- [ ] Tarjetas básicas: conteos, tareas vencidas y distribución por estatus, prioridad y responsable.
+- [ ] Tarjetas de flujo: tiempo de ciclo, tiempo de entrega y flujo acumulado.
+- [ ] Tarjetas de sprint: burndown, burnup y velocidad.
+- [ ] Tarjetas de metas y de tiempo registrado.
+- [ ] Abrir la lista de tareas detrás de cada dato.
+- [ ] Compartir paneles y exportar a CSV y PDF.
 
-Mejorar funcionalidades existentes, experiencia de usuario, accesibilidad y estabilidad.
-
-### Frontend - Web
-
-- [ ] Mostrar el proyecto asociado en la lista de tareas.
-- [ ] Implementar filtro por proyecto.
-- [ ] Permitir filtrar tareas mediante parámetros de la API.
-- [ ] Mejorar visualización de fechas vencidas.
-- [ ] Mejorar visualización de fechas próximas a vencer.
-- [ ] Manejar correctamente zonas horarias locales.
-- [ ] Permitir limpiar la fecha de vencimiento.
-- [ ] Mejorar navegación mediante teclado.
-- [ ] Mejorar accesibilidad para lectores de pantalla.
-- [ ] Mejorar diseño responsive.
-- [ ] Revisar estados de carga y errores.
-- [ ] Estandarizar mensajes de error.
-- [ ] Mejorar feedback visual de las acciones del usuario.
-
-### Backend - Services
-
-- [ ] Revisar validaciones de entrada.
-- [ ] Revisar manejo global de excepciones.
-- [ ] Mejorar consistencia de respuestas HTTP.
-- [ ] Revisar paginación y rendimiento de consultas.
-- [ ] Revisar índices de base de datos.
-- [ ] Ampliar cobertura de pruebas unitarias.
-- [ ] Agregar pruebas de integración.
-- [ ] Agregar pruebas de autorización.
-- [ ] Documentar endpoints mediante OpenAPI.
-
-### Calidad y mantenimiento
-
-- [ ] Configurar pipeline CI/CD.
-- [ ] Implementar análisis estático de código.
-- [ ] Revisar dependencias y vulnerabilidades.
-- [ ] Configurar logging estructurado.
-- [ ] Implementar monitoreo y observabilidad.
+**Terminada cuando:** una persona arma un panel útil en pocos minutos y cada cifra se puede rastrear hasta sus tareas.
 
 ---
 
-# 💡 Funcionalidades futuras
+## Fase 7. Goals
 
-Estas funcionalidades no forman parte del alcance inicial de la plataforma colaborativa. Se considerarán después de completar las fases principales.
+- [ ] Metas con responsable, periodo, descripción y equipo.
+- [ ] Resultados medibles de tipo numérico, monetario, sí o no, y tareas completadas.
+- [ ] Avance automático a partir de tareas, proyectos o sprints vinculados.
+- [ ] Avance general de la meta con pesos por resultado.
+- [ ] Carpetas por periodo o área.
+- [ ] Estado de salud: en curso, en riesgo o atrasada.
+- [ ] Historial de avances con comentarios.
+- [ ] Metas alineadas entre equipo y persona (OKR).
+- [ ] Permisos para ver y editar.
 
-## Automatizaciones
-
-- [ ] Implementar motor de automatizaciones.
-- [ ] Permitir crear reglas basadas en eventos.
-- [ ] Implementar acciones automáticas.
-- [ ] Permitir automatizaciones por proyecto.
-- [ ] Permitir automatizaciones por equipo.
-
-## Integraciones
-
-- [ ] Integración con GitHub.
-- [ ] Integración con GitLab.
-- [ ] Integración con Slack.
-- [ ] Integración con Microsoft Teams.
-- [ ] Integración con calendarios externos.
-- [ ] Implementar importación y exportación de proyectos.
-- [ ] Implementar API pública.
-- [ ] Implementar Webhooks.
-- [ ] Diseñar sistema de plugins.
-
-## Gestión avanzada
-
-- [ ] Implementar Time Tracking.
-- [ ] Implementar registro de horas por Issue.
-- [ ] Implementar Roadmap ejecutivo.
-- [ ] Implementar gestión de OKRs.
-- [ ] Implementar gestión de portafolios de proyectos.
-
-## Seguridad y administración
-
-- [ ] Implementar roles globales.
-- [ ] Implementar administración de plataforma (Site Admin).
-- [ ] Implementar Single Sign-On (SSO).
-- [ ] Implementar SCIM.
-- [ ] Implementar autenticación de dos factores (2FA).
-- [ ] Ampliar auditoría de seguridad.
-- [ ] Evaluar arquitectura multi-tenant.
+**Terminada cuando:** al completar tareas vinculadas, la meta avanza sin actualizarla a mano.
 
 ---
 
-# ✅ Completado
+## Fase 8. Plataforma
 
-## Backend - Services
+### Automatizaciones e integraciones
 
-- [x] Eliminar ASP.NET Identity.
-- [x] Eliminar tablas y dependencias `AspNet*`.
-- [x] Implementar entidad propia de Users.
-- [x] Implementar Value Objects.
-- [x] Implementar almacenamiento seguro de contraseñas mediante PBKDF2-SHA256.
-- [x] Implementar autenticación mediante JWT.
-- [x] Implementar endpoint PUT/PATCH para actualizar el perfil.
-- [x] Configurar proyecto de pruebas unitarias `tests/Services.UnitTests`.
-- [x] Implementar pruebas unitarias para los componentes existentes.
+- [ ] Reglas con disparador, condición y acción.
+- [ ] Importar desde ClickUp, Jira, Trello y CSV.
+- [ ] Exportar proyectos completos.
+- [ ] Integración con GitHub y GitLab: ramas, commits y pull requests.
+- [ ] Integración con Slack, Microsoft Teams y calendarios.
+- [ ] API pública con tokens personales y webhooks.
+- [ ] Formularios que crean tareas.
 
-## Frontend - Web
+### Seguridad y administración
 
-- [x] Implementar selector de proyecto en formulario de tareas.
-- [x] Diferenciar estados vacíos de estados sin resultados.
-- [x] Implementar retry en operaciones compatibles.
-- [x] Implementar tooltip para opciones de ordenamiento.
-- [x] Implementar pruebas E2E para filtros.
-- [x] Implementar pruebas E2E para paginación.
-- [x] Implementar pruebas E2E para drag and drop de Kanban.
-- [x] Implementar pruebas E2E para navegación por teclado.
-- [x] Implementar pruebas E2E para manejo de errores.
-- [x] Implementar pruebas E2E para sesión expirada.
-- [x] Crear sección `/profile`.
-- [x] Implementar tabs en perfil de usuario.
+- [ ] Verificar el correo y recuperar la contraseña.
+- [ ] Revocar sesiones al cerrar sesión o cambiar la contraseña.
+- [ ] Autenticación de dos factores.
+- [ ] Inicio de sesión con Google y otros proveedores.
+- [ ] Permisos por proyecto e invitados externos.
+- [ ] Administración de la plataforma.
 
-## Testing
+### Más adelante
 
-- [x] Configurar xUnit.
-- [x] Crear suite de pruebas unitarias para Services.
-- [x] Alcanzar 141 pruebas unitarias implementadas.
+- [ ] Documentos y pizarras vinculados a tareas.
+- [ ] Asistente con IA para resumir, desglosar y buscar trabajo.
+- [ ] Aplicación móvil y modo sin conexión.
+- [ ] Portafolios de proyectos.
 
 ---
 
-# 🧭 Criterios de desarrollo
+## Calidad continua
 
-Para mantener una arquitectura consistente durante la evolución de TaskFlow:
-
-1. Mantener separación de responsabilidades entre capas.
-2. Mantener la lógica de negocio dentro del dominio y la aplicación, evitando trasladarla a los controladores.
-3. Mantener autorización y validación en el backend; el frontend no debe ser responsable de garantizar permisos.
-4. Diseñar las funcionalidades para soportar tanto proyectos personales como colaborativos.
-5. Priorizar pruebas unitarias y de integración para funcionalidades críticas.
-6. Evitar dependencias innecesarias entre módulos.
-7. Mantener consistencia en contratos y respuestas de la API.
-8. Considerar accesibilidad y responsive desde el diseño de cada funcionalidad.
-9. Documentar decisiones arquitectónicas importantes.
-10. Actualizar este documento conforme se completen o redefinan funcionalidades.
+- [ ] Agregar `tests/Services.UnitTests` a `Services.slnx`; hoy `dotnet test Services.slnx` no ejecuta las pruebas.
+- [ ] Pruebas de integración de la API con PostgreSQL.
+- [ ] Pruebas de permisos por cada rol y endpoint.
+- [ ] Pruebas unitarias y de extremo a extremo para la web.
+- [ ] Integración continua: compilar, probar, revisar reglas y formato.
+- [ ] Scripts `lint` y `fmt` en `package.json`.
+- [ ] Manejo global de errores con respuestas uniformes en la API.
+- [ ] Control de ediciones simultáneas para no sobrescribir cambios ajenos.
+- [ ] Límite de peticiones, sobre todo en acceso y registro.
+- [ ] Registro estructurado y métricas de rendimiento.
+- [ ] Docker Compose para levantar base de datos, API y web.
+- [ ] Accesibilidad con teclado y lector de pantalla en cada módulo.
+- [ ] Diseño adaptable a teléfono y tableta.
+- [ ] Revisar índices y consultas con volúmenes grandes de tareas.
+- [ ] Respetar la zona horaria de cada persona.
 
 ---
 
-# 🏁 Primer objetivo: MVP colaborativo
+## Completado
 
-Antes de implementar todas las funcionalidades de Jira, el primer objetivo funcional debe ser completar este flujo:
+### API
 
-1. Un usuario crea un equipo.
-2. El administrador invita a otros usuarios.
-3. Los usuarios aceptan la invitación.
-4. El administrador asigna roles.
-5. El equipo crea un proyecto compartido.
-6. Los integrantes crean y asignan tareas.
-7. Los integrantes pueden consultar la actividad del proyecto.
-8. El sistema valida los permisos de cada integrante.
+- [x] Cuentas propias con JWT, contraseñas PBKDF2-SHA256 y bloqueo por intentos fallidos.
+- [x] Perfil: consulta, actualización completa y parcial.
+- [x] Tareas: CRUD, estatus, prioridad, fecha límite, búsqueda, filtros, orden y paginación.
+- [x] Proyectos personales y de equipo, con resumen de avance.
+- [x] Equipos con roles Admin, Member y Viewer.
+- [x] Invitaciones por correo con vencimiento.
+- [x] Directorio de usuarios y menciones en tareas.
+- [x] Actividad, notificaciones y preferencias de correo.
+- [x] Auditoría por equipo.
+- [x] Pruebas unitarias de dominio, aplicación y autenticación.
 
-**Criterio de finalización:** un equipo debe poder gestionar un proyecto compartido de principio a fin, con control de acceso y sin afectar los proyectos personales existentes.
+### Web
+
+- [x] Registro, inicio y cierre de sesión con rutas protegidas.
+- [x] Inicio con resumen, tareas recientes y proyectos.
+- [x] `/my-tasks` en lista, con búsqueda, filtros, orden y paginación.
+- [x] `/my-tasks` en kanban, con arrastre mediante puntero o teclado.
+- [x] Crear, editar, duplicar y eliminar tareas, y cambiar su estatus.
+
+---
+
+## Criterios de desarrollo
+
+1. Una función está terminada cuando funciona en la API y en la web, tiene pruebas y respeta los permisos.
+2. Los permisos y las validaciones se garantizan en la API. La web solo los refleja.
+3. Las reglas de negocio viven en dominio y aplicación, no en los controladores.
+4. Todo debe servir para proyectos personales y de equipo.
+5. Todas las vistas leen el mismo modelo de tarea. Ningún módulo guarda su propia copia.
+6. Cada módulo se publica primero en su versión más simple y útil.
+7. TaskFlow se inspira en las capacidades de ClickUp, no copia su marca, textos ni diseño.
+8. Este documento se actualiza al completar o cambiar una función.
+
+## Referencias
+
+- [Funciones principales de ClickUp](https://help.clickup.com/hc/en-us/articles/6311563319063-Core-ClickUp-features)
+- [Vistas de ClickUp](https://help.clickup.com/hc/en-us/articles/6329880717719-Intro-to-views)
+- [Gantt en ClickUp](https://help.clickup.com/hc/en-us/articles/40982447293207-How-to-use-Gantt-charts-for-project-planning)
+- [Sprints en ClickUp](https://help.clickup.com/hc/en-us/articles/40976121279639-How-to-set-up-Sprint-planning-for-Agile-teams)

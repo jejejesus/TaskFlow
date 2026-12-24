@@ -1,56 +1,81 @@
 # TaskFlow
 
-TaskFlow es una aplicación en desarrollo para organizar tareas y proyectos. El repositorio incluye una API REST en ASP.NET Core y una aplicación web en Next.js; los datos se almacenan en PostgreSQL y el acceso a la API se autentica con JWT.
+TaskFlow es una plataforma en desarrollo para gestionar tareas y proyectos, de forma individual o en equipo. Su meta es ofrecer una alternativa a la suite Projects de ClickUp: tareas, dashboards, tablero, Gantt, vistas, metas y sprints en un solo lugar.
+
+El repositorio contiene una API REST en ASP.NET Core con PostgreSQL y una aplicación web en Next.js.
 
 ## Estado actual
 
-- Registro e inicio de sesión con correo y contraseña.
-- Creación, consulta, edición y eliminación de tareas y proyectos, y duplicación de tareas en la web. La API admite cambiar el estado y la asignación a un proyecto.
-- Búsqueda, filtros, ordenamiento y paginación de tareas; consulta de tareas y resumen por proyecto.
-- Dashboard y páginas de tareas, proyectos y detalle de proyecto.
-- Vista Kanban con todas las tareas agrupadas por estatus y cambio de estatus mediante arrastre o selector.
-- Los botones de Google y Apple no implementan autenticación.
+La API va por delante de la web. Esta tabla resume qué se puede usar hoy:
+
+| Funcionalidad | API | Web |
+| --- | --- | --- |
+| Registro, inicio y cierre de sesión | Disponible | Disponible |
+| Tareas: crear, editar, eliminar, cambiar estatus | Disponible | Disponible, con lista, kanban y duplicado |
+| Búsqueda, filtros, orden y paginación de tareas | Disponible | Disponible en la vista de lista |
+| Resumen de inicio | Se arma con las consultas existentes | Disponible |
+| Proyectos | Disponible | Solo se listan en el inicio y se eligen al crear una tarea |
+| Perfil de usuario | Disponible | Solo se muestra en la barra lateral |
+| Equipos, roles e invitaciones | Disponible | Pendiente |
+| Actividad y notificaciones | Disponible | Páginas creadas, sin contenido |
+| Menciones y auditoría | Disponible | Pendiente |
+| Gantt, metas, sprints y dashboards configurables | Pendiente | Pendiente |
+
+El plan completo está en [TODO.md](TODO.md).
 
 ## Estructura
 
 ```text
 TaskFlow/
-├── Services/                     # API y lógica de negocio (.NET)
-│   ├── Services.Api/
-│   ├── Services.Application/
-│   ├── Services.Domain/
-│   ├── Services.Infrastructure/
-│   └── Services.slnx
 ├── Apps/
-│   └── Web/                      # Aplicación web (Next.js)
-└── README.md
+│   └── Web/                       # Aplicación web (Next.js)
+├── Services/
+│   ├── Services.Api/              # Controladores y configuración HTTP
+│   ├── Services.Application/      # Casos de uso, DTOs e interfaces
+│   ├── Services.Domain/           # Entidades y reglas de negocio
+│   ├── Services.Infrastructure/   # PostgreSQL, JWT, correo y migraciones
+│   ├── tests/Services.UnitTests/  # Pruebas unitarias (xUnit)
+│   └── Services.slnx
+├── LICENSE.md
+├── README.md
+└── TODO.md
 ```
 
-Consulta las instrucciones y detalles de cada parte en [Services](Services/README.md) y [Apps/Web](Apps/Web/README.md).
+Cada parte tiene su propia guía: [API](Services/README.md) y [aplicación web](Apps/Web/README.md).
 
 ## Requisitos
 
-- SDK de .NET 10 y herramienta `dotnet-ef` 10.x.
-- Una instancia de PostgreSQL accesible y un usuario con permisos para la base de datos y las migraciones.
-- Node.js compatible con Next.js 16 (mínimo 20.9.0) y pnpm; la web declara `pnpm@12.21.0` en `package.json`.
+- SDK de .NET 10 y la herramienta `dotnet-ef` 10.x.
+- PostgreSQL, con un usuario que pueda crear y modificar la base de datos.
+- Node.js 20.9 o posterior.
+- pnpm; la versión del proyecto está fijada en `Apps/Web/package.json`.
 
-## Inicio local
+## Inicio rápido
 
-### 1. Configurar la API
+### 1. Configura la API
 
-Desde `Services/Services.Api`, configura User Secrets para desarrollo. Sustituye los marcadores por tus valores: la clave JWT debe ser una cadena Base64 que represente al menos 32 bytes aleatorios.
+Genera una clave para firmar los JWT. Debe tener al menos 32 bytes en Base64:
+
+```bash
+# Linux, macOS o Git Bash
+openssl rand -base64 32
+```
+
+```powershell
+# PowerShell 7
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
+
+Desde `Services/Services.Api/`, guarda la configuración en User Secrets:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=TaskFlow;Username=postgres;Password=TU_PASSWORD"
 dotnet user-secrets set "Jwt:Issuer" "TaskFlow.Api"
 dotnet user-secrets set "Jwt:Audience" "TaskFlow.Client"
-dotnet user-secrets set "Jwt:SecretKey" "<CLAVE_BASE64_DE_AL_MENOS_32_BYTES>"
-dotnet user-secrets set "Jwt:ExpirationMinutes" "10080"
+dotnet user-secrets set "Jwt:SecretKey" "TU_CLAVE_BASE64"
 ```
 
-No guardes credenciales reales en archivos versionados. `Services/Services.Api/appsettings.Example.json` muestra la estructura de configuración, pero no se carga automáticamente. Consulta [Services](Services/README.md) para instalar `dotnet-ef` y conocer otras opciones de configuración.
-
-### 2. Aplicar migraciones y ejecutar la API
+### 2. Crea la base de datos y ejecuta la API
 
 Desde `Services/`:
 
@@ -60,25 +85,36 @@ dotnet ef database update --project Services.Infrastructure --startup-project Se
 dotnet run --project Services.Api --launch-profile https
 ```
 
-El perfil HTTPS configura `https://localhost:7120` y `http://localhost:5020`. La documentación interactiva Scalar está disponible en `/scalar/v1` y OpenAPI en `/openapi/v1.json` cuando se ejecuta en Development.
+La API queda en `https://localhost:7120` y su documentación interactiva en `https://localhost:7120/scalar/v1`.
 
-### 3. Ejecutar la web
+### 3. Ejecuta la web
 
-Desde `Apps/Web/`:
+Desde `Apps/Web/`, en otra terminal:
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-La aplicación suele estar disponible en `http://localhost:3000`. Por defecto se conecta a `https://localhost:7120/api`; si la API usa otra dirección, configura `API_BASE_URL` en `Apps/Web/.env.local`, incluyendo `/api`.
-
-En desarrollo, el proceso Node deshabilita la validación TLS para aceptar certificados locales. No uses este comportamiento en producción; configura certificados confiables para la comunicación con la API.
+Abre `http://localhost:3000` y crea una cuenta. Si la API usa otra dirección, define `API_BASE_URL` como se explica en la [guía de la web](Apps/Web/README.md#configuración).
 
 ## Comprobaciones
 
-Desde `Services/`, ejecuta `dotnet build Services.slnx`. Desde `Apps/Web/`, están disponibles `pnpm lint`, `pnpm fmt:check` y `pnpm build`. Actualmente no hay proyectos de pruebas en la solución ni un script de pruebas configurado para la web.
+| Carpeta | Comando | Qué revisa |
+| --- | --- | --- |
+| `Services/` | `dotnet build Services.slnx` | Compilación de la API |
+| `Services/` | `dotnet test tests/Services.UnitTests` | Pruebas unitarias |
+| `Apps/Web/` | `pnpm build` | Compilación y tipos de la web |
+| `Apps/Web/` | `pnpm exec oxlint` | Reglas de código |
 
-## Licencia y autoría
+La web todavía no tiene pruebas automatizadas.
 
-Desarrollado por Ing. Jesús Manuel Bañuelos Ibarra. No se especifica una licencia de distribución en este repositorio.
+## Licencia
+
+TaskFlow se puede usar **solo con fines personales y no comerciales**. No se permite usarlo en empresas u organizaciones, venderlo, ofrecerlo como servicio ni redistribuirlo sin autorización escrita. Consulta los términos completos en [LICENSE.md](LICENSE.md).
+
+Como restringe el uso, no es una licencia de código abierto.
+
+## Autoría
+
+Desarrollado por el Ing. Jesús Manuel Bañuelos Ibarra ([@jejejesus](https://github.com/jejejesus)).

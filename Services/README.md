@@ -1,43 +1,57 @@
-# Services
+# TaskFlow Services
 
-API REST de TaskFlow en ASP.NET Core 10. Gestiona la autenticación, las tareas y los proyectos; utiliza una entidad `Users` propia (sin ASP.NET Core Identity ni tablas de roles/claims), JWT, Entity Framework Core y PostgreSQL.
+API REST de TaskFlow, hecha con ASP.NET Core 10, Entity Framework Core y PostgreSQL. Gestiona cuentas, tareas, proyectos, equipos, menciones, notificaciones, actividad y auditoría.
 
 ## Estructura
 
-- `Services.Api/`: controladores, configuración HTTP, autenticación y documentación OpenAPI/Scalar.
-- `Services.Application/`: servicios de aplicación, DTOs e interfaces de repositorios.
-- `Services.Domain/`: entidades, enumeraciones y reglas del dominio.
-- `Services.Infrastructure/`: JWT, hashing PBKDF2-SHA256 de contraseñas, acceso a PostgreSQL, repositorios y migraciones de EF Core.
-- `Services.slnx`: solución que agrupa los cuatro proyectos y la carpeta `tests`.
-- `tests/Services.UnitTests/`: proyecto de pruebas unitarias (xUnit), carpeta de solución `tests`.
+| Proyecto | Responsabilidad |
+| --- | --- |
+| `Services.Api` | Controladores, configuración HTTP y documentación OpenAPI |
+| `Services.Application` | Casos de uso, permisos, DTOs e interfaces |
+| `Services.Domain` | Entidades, enumeraciones y objetos de valor |
+| `Services.Infrastructure` | PostgreSQL, migraciones, JWT, contraseñas y correo SMTP |
+| `tests/Services.UnitTests` | Pruebas unitarias con xUnit |
 
-## Requisitos y configuración
+Las reglas de negocio y los permisos viven en `Domain` y `Application`. Los controladores solo traducen entre HTTP y los servicios.
 
-Se necesitan el SDK de .NET 10, PostgreSQL y la herramienta `dotnet-ef` 10.x. Si no está instalada, se puede instalar una versión compatible con los paquetes actuales:
+## Requisitos
+
+- SDK de .NET 10.
+- PostgreSQL, con un usuario que pueda crear y modificar la base de datos.
+- `dotnet-ef` 10.x:
 
 ```bash
-dotnet tool install --global dotnet-ef --version 10.0.12
+dotnet tool install --global dotnet-ef --version 10.0.16
 ```
 
-Asegúrate de que la herramienta global esté disponible en `PATH` y de que el usuario de PostgreSQL tenga permisos para crear o actualizar la base de datos.
+## Configuración
 
-Desde `Services.Api/`, configura User Secrets para desarrollo:
+Para desarrollo, usa User Secrets desde `Services.Api/`:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=TaskFlow;Username=postgres;Password=TU_PASSWORD"
 dotnet user-secrets set "Jwt:Issuer" "TaskFlow.Api"
 dotnet user-secrets set "Jwt:Audience" "TaskFlow.Client"
-dotnet user-secrets set "Jwt:SecretKey" "<CLAVE_BASE64_DE_AL_MENOS_32_BYTES>"
-dotnet user-secrets set "Jwt:ExpirationMinutes" "10080"
+dotnet user-secrets set "Jwt:SecretKey" "TU_CLAVE_BASE64"
 ```
 
-`Jwt:SecretKey` debe contener al menos 32 bytes aleatorios codificados en Base64. `Jwt:ExpirationMinutes` debe ser positivo; si no se configura, su valor predeterminado es 10080 minutos. La API valida emisor, audiencia, firma y expiración del token.
+| Clave | Obligatoria | Descripción |
+| --- | --- | --- |
+| `ConnectionStrings:DefaultConnection` | Sí | Cadena de conexión de PostgreSQL |
+| `Jwt:Issuer` | Sí | Emisor del token |
+| `Jwt:Audience` | Sí | Audiencia del token |
+| `Jwt:SecretKey` | Sí | Al menos 32 bytes aleatorios en Base64 |
+| `Jwt:ExpirationMinutes` | No | Vigencia del token; 10080 minutos (7 días) si no se indica |
+| `Email:Enabled` | No | Activa el envío de correos; desactivado de forma predeterminada |
+| `Email:Host`, `Email:Port`, `Email:UseSsl` | Con correo activo | Servidor SMTP; puerto 587 con SSL de forma predeterminada |
+| `Email:UserName`, `Email:Password` | Según el servidor | Credenciales SMTP |
+| `Email:FromAddress`, `Email:FromName` | No | Remitente de los correos |
 
-También pueden utilizarse variables de entorno como `ConnectionStrings__DefaultConnection`, `Jwt__Issuer`, `Jwt__Audience`, `Jwt__SecretKey` y `Jwt__ExpirationMinutes`. User Secrets se carga en Development; para otros entornos proporciona la configuración de manera segura. `Services.Api/appsettings.Example.json` es solo una plantilla y no se carga automáticamente. No versiones claves ni contraseñas reales.
+Fuera de Development, usa variables de entorno con doble guion bajo, por ejemplo `Jwt__SecretKey`. `appsettings.Example.json` es solo una plantilla y no se carga. No guardes credenciales reales en Git.
 
-## Ejecutar y compilar
+## Ejecutar
 
-Desde `Services/`, restaura dependencias, aplica las migraciones existentes y ejecuta la API:
+Desde `Services/`:
 
 ```bash
 dotnet restore Services.slnx
@@ -45,65 +59,159 @@ dotnet ef database update --project Services.Infrastructure --startup-project Se
 dotnet run --project Services.Api --launch-profile https
 ```
 
-El perfil `https` usa `https://localhost:7120` y `http://localhost:5020`; el perfil `http` usa solo el segundo puerto. En Development están disponibles `/scalar/v1` y `/openapi/v1.json`. Si es necesario, configura el certificado de desarrollo de .NET en tu equipo.
+| Perfil | Direcciones |
+| --- | --- |
+| `https` | `https://localhost:7120` y `http://localhost:5020` |
+| `http` | `http://localhost:5020` |
 
-Para compilar la solución:
+En Development también están disponibles la documentación interactiva en `/scalar/v1` y el documento OpenAPI en `/openapi/v1.json`. Si el navegador rechaza el certificado local, ejecuta `dotnet dev-certs https --trust`.
+
+## Compilar y probar
 
 ```bash
 dotnet build Services.slnx
+dotnet test tests/Services.UnitTests
 ```
 
-Para ejecutar las pruebas unitarias:
+El proyecto de pruebas aún no está incluido en `Services.slnx`, así que `dotnet test Services.slnx` no lo ejecuta.
+
+## Migraciones
+
+Para agregar una migración después de cambiar el modelo:
 
 ```bash
-dotnet test Services.slnx
+dotnet ef migrations add NombreDeLaMigracion --project Services.Infrastructure --startup-project Services.Api --output-dir Persistence/Migrations -- --environment Development
 ```
 
 ## Autenticación
 
-`POST /api/auth/register` y `POST /api/auth/login` reciben `email` y `password` y devuelven `accessToken` y `expiresAt`. El registro acepta además campos opcionales `name`, `firstSurname`, `secondSurname`, `phoneNumber` y `profilePhotoUrl`. Las contraseñas deben tener al menos ocho caracteres, con mayúscula, minúscula, número y carácter no alfanumérico. La contraseña se guarda como hash PBKDF2-SHA256 con salt. La cuenta se bloquea durante 15 minutos tras cinco intentos fallidos.
+`POST /api/auth/register` y `POST /api/auth/login` devuelven `accessToken` y `expiresAt`. Las demás rutas requieren el encabezado `Authorization: Bearer <token>`.
 
-Las rutas de tareas y proyectos, así como `POST /api/auth/logout`, requieren `Authorization: Bearer <token>`. Las consultas y modificaciones de tareas y proyectos se limitan al usuario autenticado. El cierre de sesión no revoca los JWT emitidos: siguen siendo válidos hasta su expiración.
-
-Ejemplo de inicio de sesión con el perfil HTTP:
+- El registro exige `email`, `password`, `name` y `firstSurname`. Son opcionales `secondSurname`, `phoneNumber` y `profilePhotoUrl`.
+- La contraseña necesita al menos ocho caracteres, con mayúscula, minúscula, número y símbolo. Se guarda como hash PBKDF2-SHA256 con sal.
+- La cuenta se bloquea 15 minutos después de cinco intentos fallidos.
+- Cerrar sesión o cambiar la contraseña no invalida los tokens ya emitidos; siguen activos hasta que expiran.
 
 ```bash
-curl -X POST http://localhost:5020/api/auth/login \
+curl -X POST https://localhost:7120/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"usuario@ejemplo.com","password":"Password123!"}'
 ```
 
+## Permisos
+
+Las tareas y los proyectos personales solo los ve su dueño. Cuando un proyecto pertenece a un equipo, el acceso depende del rol:
+
+| Acción | Admin | Member | Viewer |
+| --- | --- | --- | --- |
+| Ver proyectos y tareas del equipo | Sí | Sí | Sí |
+| Crear, editar y eliminar proyectos y tareas | Sí | Sí | No |
+| Administrar el equipo, integrantes e invitaciones | Sí | No | No |
+| Consultar la auditoría | Sí | No | No |
+
+Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos un administrador.
+
 ## Endpoints
+
+### Cuentas y usuarios
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| `POST` | `/api/auth/register` | Registrar usuario |
+| `POST` | `/api/auth/register` | Crear una cuenta |
 | `POST` | `/api/auth/login` | Iniciar sesión |
 | `POST` | `/api/auth/logout` | Cerrar sesión |
-| `GET` | `/api/users/me` | Obtener el perfil del usuario autenticado |
-| `GET` | `/api/users/{id}` | Obtener el perfil propio por id |
-| `PUT` | `/api/users/me`, `/api/users/{id}` | Actualizar el usuario (foto de perfil, correo, número, contraseña, nombre...) |
-| `PATCH` | `/api/users/me`, `/api/users/{id}` | Actualización parcial del usuario; solo los campos enviados cambian |
-| `POST` | `/api/tasks` | Crear tarea |
-| `GET` | `/api/tasks` | Listar tareas |
-| `GET` | `/api/tasks/{id}` | Obtener tarea |
-| `PUT` | `/api/tasks/{id}` | Actualizar tarea, incluida su asignación a un proyecto |
-| `PATCH` | `/api/tasks/{id}/status` | Cambiar estado |
-| `DELETE` | `/api/tasks/{id}` | Eliminar tarea |
-| `POST` | `/api/projects` | Crear proyecto |
-| `GET` | `/api/projects` | Listar proyectos |
-| `GET` | `/api/projects/{id}` | Obtener proyecto |
-| `PUT` | `/api/projects/{id}` | Actualizar proyecto |
-| `DELETE` | `/api/projects/{id}` | Eliminar proyecto sin tareas asociadas |
-| `GET` | `/api/projects/{id}/tasks` | Listar tareas de un proyecto |
-| `GET` | `/api/projects/{id}/summary` | Consultar conteos y progreso del proyecto |
+| `GET` | `/api/users/me`, `/api/users/{id}` | Consultar el perfil propio |
+| `PUT` | `/api/users/me`, `/api/users/{id}` | Actualizar el perfil propio |
+| `PATCH` | `/api/users/me`, `/api/users/{id}` | Actualizar solo los campos enviados |
+| `GET` | `/api/users/directory` | Buscar en el directorio de usuarios |
+| `GET` | `/api/users/directory/{id}` | Consultar un usuario del directorio |
 
-## Usuarios
+### Tareas
 
-`PUT` y `PATCH` en `/api/users/me` (o `/api/users/{id}`) requieren `Authorization: Bearer <token>` y solo permiten modificar el propio usuario. Campos soportados: `name`, `firstSurname`, `secondSurname`, `email`, `phoneNumber`, `profilePhotoUrl` (foto de perfil), `newPassword`/`password` y `currentPassword` (se verifica `currentPassword` cuando se envía). En `PATCH`, los campos ausentes no se modifican; `phoneNumber`, `profilePhotoUrl` y `secondSurname` se borran enviándolos como `null`. En `PUT`, `phoneNumber` y `profilePhotoUrl` se conservan si no se envían y se borran si se envían como `null`; los campos de nombre, si se envían, reconstruyen el nombre completo. Cambiar la contraseña no revoca los JWT ya emitidos.
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/tasks` | Crear una tarea |
+| `GET` | `/api/tasks` | Listar las tareas accesibles |
+| `GET` | `/api/tasks/{id}` | Consultar una tarea |
+| `PUT` | `/api/tasks/{id}` | Actualizar una tarea o moverla de proyecto |
+| `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus |
+| `DELETE` | `/api/tasks/{id}` | Eliminar una tarea |
+| `GET` | `/api/tasks/{taskId}/mentions` | Listar las menciones de una tarea |
 
-Las listas de tareas aceptan `Page` (predeterminado: 1), `PageSize` (predeterminado: 10, máximo: 100), `Status`, `Priority`, `Search`, `SortBy` y `SortDirection`. La búsqueda se aplica al título. Los campos de orden admitidos son `createdAt`, `title`, `dueDate`, `priority` y `status`; la dirección es `asc` o `desc`. Por defecto se ordena por `createdAt` descendente.
+### Proyectos
 
-Los valores numéricos de estado son `1` (Todo), `2` (InProgress) y `3` (Done); los de prioridad son `1` (Low), `2` (Medium), `3` (High) y `4` (Urgent). Consulta los DTOs y Scalar para los contratos completos.
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/projects` | Crear un proyecto personal o de equipo |
+| `GET` | `/api/projects` | Listar proyectos; acepta `teamId` |
+| `GET` | `/api/projects/{id}` | Consultar un proyecto |
+| `PUT` | `/api/projects/{id}` | Actualizar un proyecto |
+| `DELETE` | `/api/projects/{id}` | Eliminar un proyecto sin tareas |
+| `GET` | `/api/projects/{id}/tasks` | Listar las tareas del proyecto |
+| `GET` | `/api/projects/{id}/summary` | Consultar totales y avance |
+
+### Equipos
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/teams` | Crear un equipo |
+| `GET` | `/api/teams` | Listar los equipos propios |
+| `GET` | `/api/teams/{id}` | Consultar un equipo |
+| `PUT` | `/api/teams/{id}` | Actualizar un equipo |
+| `DELETE` | `/api/teams/{id}` | Eliminar un equipo sin proyectos |
+| `GET` | `/api/teams/{id}/members` | Listar integrantes |
+| `PUT` | `/api/teams/{id}/members/{memberUserId}/role` | Cambiar el rol de un integrante |
+| `DELETE` | `/api/teams/{id}/members/{memberUserId}` | Quitar a un integrante |
+| `GET` | `/api/teams/{id}/invitations` | Listar las invitaciones del equipo |
+| `POST` | `/api/teams/{id}/invitations` | Invitar por correo electrónico |
+| `DELETE` | `/api/teams/{id}/invitations/{invitationId}` | Revocar una invitación |
+| `GET` | `/api/teams/invitations/mine` | Listar mis invitaciones pendientes |
+| `POST` | `/api/teams/invitations/{invitationId}/accept` | Aceptar una invitación |
+| `POST` | `/api/teams/invitations/{invitationId}/reject` | Rechazar una invitación |
+| `GET` | `/api/teams/{teamId}/mentions/search` | Buscar integrantes para mencionar |
+| `GET` | `/api/teams/{teamId}/audit-logs` | Consultar la auditoría |
+
+### Actividad y notificaciones
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/api/activity` | Consultar la actividad; filtra por equipo, proyecto o tipo |
+| `GET` | `/api/notifications` | Listar notificaciones |
+| `GET` | `/api/notifications/unread-count` | Contar las no leídas |
+| `POST` | `/api/notifications/{id}/read` | Marcar una como leída |
+| `POST` | `/api/notifications/read-all` | Marcar todas como leídas |
+| `DELETE` | `/api/notifications/{id}` | Eliminar una notificación |
+| `GET` | `/api/notifications/preferences` | Consultar las preferencias de correo |
+| `PUT` | `/api/notifications/preferences` | Actualizar las preferencias de correo |
+
+Los contratos completos de cada petición y respuesta están en Scalar.
+
+## Detalles de uso
+
+### Listas de tareas
+
+| Parámetro | Valores | Predeterminado |
+| --- | --- | --- |
+| `Page` | Desde 1 | 1 |
+| `PageSize` | De 1 a 100 | 10 |
+| `Status` | `1` Todo, `2` InProgress, `3` Done | Todos |
+| `Priority` | `1` Low, `2` Medium, `3` High, `4` Urgent | Todas |
+| `Search` | Texto del título, hasta 200 caracteres | Ninguno |
+| `SortBy` | `createdAt`, `title`, `dueDate`, `priority`, `status` | `createdAt` |
+| `SortDirection` | `asc`, `desc` | `desc` |
+
+### Actualización del perfil
+
+- Con `PATCH`, los campos ausentes no cambian. `phoneNumber`, `profilePhotoUrl` y `secondSurname` se borran al enviarlos como `null`.
+- Con `PUT`, `phoneNumber` y `profilePhotoUrl` se conservan si no se envían y se borran con `null`. Si se envía algún campo del nombre, se reconstruye el nombre completo.
+- La contraseña se cambia con `newPassword` o `password`. Si se envía `currentPassword`, también se verifica.
+
+### Menciones
+
+Al crear o editar una tarea de un proyecto de equipo, `@usuario` en el título o la descripción notifica al integrante. El identificador es la parte del correo anterior a la arroba.
+
+## Licencia
+
+Solo uso personal y no comercial. Consulta [LICENSE.md](../LICENSE.md).
 
 [Volver al README principal](../README.md)

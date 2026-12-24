@@ -1,36 +1,100 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TaskFlow Web
 
-## Getting Started
+Aplicación web de TaskFlow. Está hecha con Next.js 16 (App Router), React 19 y Tailwind CSS 4, y obtiene todos sus datos de la [API de TaskFlow](../../Services/README.md).
 
-First, run the development server:
+## Requisitos
+
+- Node.js 20.9 o posterior.
+- pnpm; la versión está fijada en `packageManager`, dentro de `package.json`.
+- La API de TaskFlow en ejecución.
+
+## Ejecutar en desarrollo
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+La aplicación abre en `http://localhost:3000`. Si no hay sesión, redirige a `/login`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configuración
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Valor predeterminado | Uso |
+| --- | --- | --- |
+| `API_BASE_URL` | `https://localhost:7120/api` | Dirección de la API. Si falta `/api` al final, se agrega sola. |
 
-## Learn More
+Para cambiarla, crea `Apps/Web/.env.local`, que Git ignora:
 
-To learn more about Next.js, take a look at the following resources:
+```env
+API_BASE_URL=http://localhost:5020/api
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+En desarrollo se aceptan certificados autofirmados, pero solo cuando la API está en `localhost`, `127.0.0.1` o `[::1]`. En cualquier otro caso, la API necesita un certificado válido.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Comandos
 
-## Deploy on Vercel
+| Comando | Acción |
+| --- | --- |
+| `pnpm dev` | Inicia el servidor de desarrollo |
+| `pnpm build` | Genera la versión de producción y revisa los tipos |
+| `pnpm start` | Sirve la versión generada por `pnpm build` |
+| `pnpm exec oxlint` | Revisa las reglas de código |
+| `pnpm exec oxfmt --check` | Revisa el formato |
+| `pnpm exec oxfmt` | Aplica el formato |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Todavía no hay pruebas automatizadas para la web.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Rutas
+
+| Ruta | Estado | Contenido |
+| --- | --- | --- |
+| `/login`, `/register` | Lista | Acceso y creación de cuenta |
+| `/` | Parcial | Resumen, tareas recientes y proyectos. Los botones para crear aún no funcionan |
+| `/my-tasks?view=kanban` | Lista | Tablero por estatus, con arrastre mediante puntero o teclado |
+| `/my-tasks?view=list` | Lista | Tabla con búsqueda, filtros, orden y paginación |
+| `/projects` | Vacía | Pendiente |
+| `/projects/[id]` | No existe | El inicio ya enlaza a esta ruta |
+| `/activity` | Vacía | Pendiente |
+| `/notifications` | Vacía | Pendiente |
+
+En la barra lateral, los proyectos son datos de ejemplo. El buscador y la campana del encabezado, y las opciones Cuenta, Preferencias, Soporte y Feedback, aún no tienen función.
+
+## Estructura
+
+```text
+src/
+├── actions/              # Server Actions: autenticación y tareas
+├── app/
+│   ├── (auth)/           # Acceso y registro
+│   └── (protected)/      # Páginas que requieren sesión
+├── components/
+│   ├── auth/             # Formularios de acceso y registro
+│   ├── main-page/        # Secciones del inicio
+│   ├── my-tasks-page/    # Lista, kanban y formulario de tareas
+│   ├── sidebar/          # Navegación lateral
+│   └── ui/               # Componentes base (shadcn sobre Base UI)
+├── hooks/
+├── lib/
+│   ├── api/              # Cliente de la API y tipos
+│   └── util/             # Etiquetas, estilos y utilidades
+└── proxy.ts              # Redirecciones según la sesión
+```
+
+## Cómo se comunica con la API
+
+- El navegador no llama a la API. Las páginas y las Server Actions lo hacen desde el servidor con `serverApiFetch`, en `src/lib/api/server.ts`.
+- El JWT se guarda en la cookie `auth_token`, que es `httpOnly`, por lo que el código del navegador no puede leerla.
+- `src/proxy.ts` solo comprueba que la cookie exista. La API es la que valida el token y los permisos.
+- Los errores de la API se convierten en `ApiError`, con el mensaje que recibió el servidor.
+
+## Convenciones
+
+- Lee [AGENTS.md](AGENTS.md) antes de cambiar código: esta versión de Next.js tiene diferencias importantes con las anteriores.
+- Los textos de la interfaz van en español.
+- Los estados de tarea y prioridad se definen en `src/lib/api/tasks.ts`, y sus etiquetas y colores en `src/lib/util/constants.ts`.
+
+## Licencia
+
+Solo uso personal y no comercial. Consulta [LICENSE.md](../../LICENSE.md).
+
+[Volver al README principal](../../README.md)
