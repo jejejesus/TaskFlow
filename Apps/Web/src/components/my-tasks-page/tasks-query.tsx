@@ -67,7 +67,7 @@ export function QueryTasks({
   const sortByValue = queryParams.SortBy ?? TaskAllowedSortFields.CreatedAt;
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap ml-1 gap-2">
       <Field className="w-full max-w-72">
         <FieldLabel>Buscar</FieldLabel>
         <ButtonGroup>

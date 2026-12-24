@@ -150,7 +150,7 @@ function TaskForm({
     projectOptions.push({ value: task.projectId, label: task.projectName ?? "Proyecto actual" });
   }
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     if (saving) return;
 
