@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { es } from "react-day-picker/locale";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar03Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -125,7 +125,7 @@ function TaskForm({
   useEffect(() => {
     let ignore = false;
 
-    listMyProjects()
+    void listMyProjects()
       .catch(() => ({ ok: false as const, error: "No se pudo conectar con el servidor." }))
       .then((result) => {
         if (ignore) return;
@@ -150,7 +150,7 @@ function TaskForm({
     projectOptions.push({ value: task.projectId, label: task.projectName ?? "Proyecto actual" });
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
 
@@ -188,7 +188,11 @@ function TaskForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
+    <form
+      onSubmit={(event) => void handleSubmit(event)}
+      noValidate
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-1">
         <FieldGroup>
           {error && (

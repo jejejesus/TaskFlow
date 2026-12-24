@@ -180,7 +180,7 @@ export default function TaskActions({
             <Button
               variant={isDelete ? "destructive" : "default"}
               disabled={pending}
-              onClick={handleConfirm}
+              onClick={() => void handleConfirm()}
             >
               {pending && <Spinner />}
               {isDelete ? "Eliminar" : "Duplicar"}

@@ -131,7 +131,7 @@ export default function TasksList({
           <TableTasks
             tasks={result.items}
             onEdit={onEdit}
-            onStatusChange={handleStatusChange}
+            onStatusChange={(task, status) => void handleStatusChange(task, status)}
             onChanged={onChanged}
           />
           <TasksPagination
