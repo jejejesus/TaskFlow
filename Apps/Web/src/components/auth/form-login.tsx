@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, SubmitEvent } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { loginAction } from "@/actions/auth-actions";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ export default function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, null);
   const [clientError, setClientError] = useState<string | null>(null);
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  function handleSubmit() {
     setClientError(null);
   }
 

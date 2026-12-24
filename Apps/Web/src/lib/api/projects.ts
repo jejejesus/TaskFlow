@@ -40,8 +40,7 @@ export interface ProjectSummaryResponse {
 }
 
 // ===== Tipos compartidos con tasks (se importan desde ./tasks) =====
-import { buildTaskQuery } from "./tasks";
-import type { PagedResponse, TaskResponse, GetTasksQuery } from "./tasks";
+import type { GetTasksQuery } from "./tasks";
 
 // Query params para /api/projects/{id}/tasks
 export type GetProjectTasksQuery = GetTasksQuery;

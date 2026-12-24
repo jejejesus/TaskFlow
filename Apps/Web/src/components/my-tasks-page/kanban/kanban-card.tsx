@@ -1,0 +1,132 @@
+"use client";
+
+import type { SyntheticEvent } from "react";
+import { useDraggable } from "@dnd-kit/core";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Calendar05Icon, DragDropVerticalIcon } from "@hugeicons/core-free-icons";
+import LocalDateTime from "@/components/local-datetime";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type { TaskCurrentStatus, TaskResponse } from "@/lib/api/tasks";
+import { priorityLabels, priorityStyles } from "@/lib/util/constants";
+import { cn } from "@/lib/util/utils";
+import TaskActions from "../task-actions";
+
+const cardStyles =
+  "flex flex-col gap-2 rounded-lg bg-card p-3 text-xs/relaxed text-card-foreground ring-1 ring-foreground/10";
+
+export function KanbanCard({
+  task,
+  onEdit,
+  onStatusChange,
+  onChanged,
+}: {
+  task: TaskResponse;
+  onEdit: (task: TaskResponse) => void;
+  onStatusChange: (task: TaskResponse, status: TaskCurrentStatus) => void;
+  onChanged: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
+    id: task.id,
+  });
+
+  // El menú y el Popover viven en portales, pero sus eventos de React llegan hasta la tarjeta.
+  const startDrag = (name: string) => (event: SyntheticEvent<HTMLElement>) => {
+    const { target } = event;
+    if (!(target instanceof Element)) return;
+    if (!event.currentTarget.contains(target) || target.closest("[data-no-drag]")) return;
+    listeners?.[name]?.(event);
+  };
+
+  return (
+    <article
+      ref={setNodeRef}
+      aria-label={task.title}
+      onMouseDown={startDrag("onMouseDown")}
+      onTouchStart={startDrag("onTouchStart")}
+      onKeyDown={startDrag("onKeyDown")}
+      className={cn(cardStyles, "cursor-grab touch-manipulation", isDragging && "opacity-40")}
+    >
+      <CardBody
+        task={task}
+        handle={
+          <DragHandle
+            ref={setActivatorNodeRef}
+            {...attributes}
+            aria-label={`Mover ${task.title}`}
+          />
+        }
+        actions={
+          <div data-no-drag className="-my-1 -mr-1">
+            <TaskActions
+              task={task}
+              onEdit={onEdit}
+              onStatusChange={onStatusChange}
+              onChanged={onChanged}
+            />
+          </div>
+        }
+      />
+    </article>
+  );
+}
+
+/** Copia de la tarjeta que sigue al puntero mientras se arrastra. */
+export function KanbanCardOverlay({ task }: { task: TaskResponse }) {
+  return (
+    <article className={cn(cardStyles, "cursor-grabbing shadow-lg")}>
+      <CardBody task={task} handle={<DragHandle />} />
+    </article>
+  );
+}
+
+function DragHandle(props: React.ComponentProps<typeof Button>) {
+  return (
+    <Button variant="ghost" size="icon-sm" className="-ml-1 cursor-grab" {...props}>
+      <HugeiconsIcon icon={DragDropVerticalIcon} strokeWidth={2} />
+    </Button>
+  );
+}
+
+function CardBody({
+  task,
+  handle,
+  actions,
+}: {
+  task: TaskResponse;
+  handle: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <>
+      <div className="flex items-start gap-1">
+        {handle}
+        <h3 className="min-w-0 flex-1 pt-0.5 text-sm font-medium wrap-anywhere">{task.title}</h3>
+        {actions}
+        {task.projectName && (
+          <Badge variant="outline" className="max-w-full">
+            <span
+              className="size-2 shrink-0 rounded-full bg-muted-foreground"
+              style={task.projectColor ? { backgroundColor: task.projectColor } : undefined}
+            />
+            <span className="truncate">{task.projectName}</span>
+          </Badge>
+        )}
+      </div>
+      {task.description && (
+        <p className="line-clamp-3 wrap-anywhere text-muted-foreground">{task.description}</p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge className={priorityStyles[task.priority] ?? "bg-muted text-muted-foreground"}>
+          {priorityLabels[task.priority] ?? "Desconocido"}
+        </Badge>
+        {task.dueDate && (
+          <p className="flex items-center gap-1 text-muted-foreground">
+            <HugeiconsIcon icon={Calendar05Icon} size={14} />
+            <LocalDateTime value={task.dueDate} />
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
