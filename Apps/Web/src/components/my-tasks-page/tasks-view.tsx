@@ -1,17 +1,25 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { CheckListIcon, KanbanIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, CheckListIcon, KanbanIcon } from "@hugeicons/core-free-icons";
 import TasksList from "@/components/my-tasks-page/section-tasks-list";
 import TasksKanban from "@/components/my-tasks-page/section-tasks-kanban";
+import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { TaskResponse } from "@/lib/api/tasks";
 
 export default function ViewTasks() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<TaskResponse | null>(null);
+  // Al incrementarse, la vista activa vuelve a pedir sus tareas.
+  const [reloadKey, setReloadKey] = useState(0);
 
   const view = searchParams.get("view") === "list" ? "list" : "kanban";
 
@@ -19,8 +27,7 @@ export default function ViewTasks() {
     const params = new URLSearchParams(searchParams.toString());
     const isOnlyView =
       params.size === 0 ||
-      (params.size === 1 &&
-        (params.get("view") === "list" || params.get("view") === "kanban"));
+      (params.size === 1 && (params.get("view") === "list" || params.get("view") === "kanban"));
 
     if (isOnlyView) return;
 
@@ -32,28 +39,56 @@ export default function ViewTasks() {
     router.replace(`${pathname}?view=${nextView}`, { scroll: false });
   }
 
+  function openForm(task: TaskResponse | null) {
+    setEditingTask(task);
+    setFormOpen(true);
+  }
+
+  function reload() {
+    setReloadKey((current) => current + 1);
+  }
+
+  const viewProps = {
+    reloadKey,
+    onCreate: () => openForm(null),
+    onEdit: openForm,
+    onChanged: reload,
+  };
+
   return (
     <Tabs
       value={view}
       onValueChange={handleViewChange}
       className="flex flex-1 flex-col min-h-0  -mt-7.5"
     >
-      <TabsList className="ml-auto shrink-0">
-        <TabsTrigger value="kanban">
-          <HugeiconsIcon icon={KanbanIcon} />
-          Kanban
-        </TabsTrigger>
-        <TabsTrigger value="list">
-          <HugeiconsIcon icon={CheckListIcon} />
-          Lista
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="kanban" className="flex-1 min-h-0 overflow-auto">
-        <TasksKanban />
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <Button onClick={() => openForm(null)}>
+          <HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
+          <span className="max-sm:sr-only">Crear tarea</span>
+        </Button>
+        <TabsList>
+          <TabsTrigger value="kanban">
+            <HugeiconsIcon icon={KanbanIcon} />
+            Kanban
+          </TabsTrigger>
+          <TabsTrigger value="list">
+            <HugeiconsIcon icon={CheckListIcon} />
+            Lista
+          </TabsTrigger>
+        </TabsList>
+      </div>
+      <TabsContent value="kanban" keepMounted className="flex-1 min-h-0 overflow-auto">
+        <TasksKanban active={view === "kanban"} {...viewProps} />
       </TabsContent>
       <TabsContent value="list" keepMounted className="flex-1 min-h-0 overflow-auto">
-        <TasksList />
+        <TasksList active={view === "list"} {...viewProps} />
       </TabsContent>
+      <TaskFormDrawer
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        task={editingTask}
+        onSaved={reload}
+      />
     </Tabs>
   );
 }

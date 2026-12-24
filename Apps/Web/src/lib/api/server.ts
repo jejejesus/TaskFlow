@@ -2,7 +2,14 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { ApiError, parseApiResponse, type PagedResponse } from "./helper";
-import { buildTaskQuery, type GetTasksQuery, type TaskResponse } from "./tasks";
+import {
+  buildTaskQuery,
+  type ChangeTaskStatusRequest,
+  type CreateTaskRequest,
+  type GetTasksQuery,
+  type TaskResponse,
+  type UpdateTaskRequest,
+} from "./tasks";
 import type { ProjectResponse } from "./projects";
 import { fetchServerApi } from "./fetch-server";
 
@@ -62,6 +69,27 @@ export const serverTasks = {
   },
   forProjectAll(id: string): Promise<TaskResponse[]> {
     return listAllTaskPages((query) => serverTasks.forProject(id, query));
+  },
+  create(request: CreateTaskRequest) {
+    return serverApiFetch<TaskResponse>("/tasks", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  },
+  update(id: string, request: UpdateTaskRequest) {
+    return serverApiFetch<TaskResponse>(`/tasks/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(request),
+    });
+  },
+  changeStatus(id: string, request: ChangeTaskStatusRequest) {
+    return serverApiFetch<TaskResponse>(`/tasks/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify(request),
+    });
+  },
+  remove(id: string) {
+    return serverApiFetch<void>(`/tasks/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
 };
 

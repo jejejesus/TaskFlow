@@ -2,21 +2,21 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { TaskRemove02Icon } from "@hugeicons/core-free-icons";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { changeTaskStatus, listMyTasks } from "@/actions/tasks-actions";
 import { Button } from "@/components/ui/button";
+import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
+import { toast } from "@/components/ui/toast";
 import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { Spinner } from "@/components/ui/spinner";
-import { listMyTasks } from "@/actions/tasks-actions";
-import { TaskAllowedSortFields, type GetTasksQuery, type TaskResponse } from "@/lib/api/tasks";
+  TaskAllowedSortFields,
+  type GetTasksQuery,
+  type PagedResponse,
+  type TaskCurrentStatus,
+  type TaskResponse,
+} from "@/lib/api/tasks";
+import { statusLabels } from "@/lib/util/constants";
 import { QueryTasks } from "./tasks-query";
+import { TasksEmpty, TasksError, TasksLoading, TasksNoResults } from "./tasks-states";
 import TableTasks from "./tasks-table";
 
 const INITIAL_QUERY: GetTasksQuery = {
@@ -26,77 +26,168 @@ const INITIAL_QUERY: GetTasksQuery = {
   SortDirection: "asc",
 };
 
-export default function TasksList() {
+export default function TasksList({
+  active,
+  reloadKey,
+  onCreate,
+  onEdit,
+  onChanged,
+}: {
+  active: boolean;
+  reloadKey: number;
+  onCreate: () => void;
+  onEdit: (task: TaskResponse) => void;
+  onChanged: () => void;
+}) {
   const [query, setQuery] = useState<GetTasksQuery>(INITIAL_QUERY);
-  const [tasks, setTasks] = useState<TaskResponse[] | null>(null);
+  const [result, setResult] = useState<PagedResponse<TaskResponse> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const hasFilters =
+    Boolean(query.Search) || query.Status !== undefined || query.Priority !== undefined;
+
   useEffect(() => {
+    if (!active) return;
     let ignore = false;
 
     startTransition(async () => {
-      const result = await listMyTasks(query);
+      const response = await listMyTasks(query).catch(() => null);
 
       if (ignore) return;
 
-      if (result.ok) {
-        setTasks(result.data.items);
-        setError(null);
+      if (!response?.ok) {
+        setError(response?.error ?? "No se pudo conectar con el servidor.");
+        return;
+      }
+
+      setError(null);
+      const lastPage = Math.max(1, response.data.totalPages);
+      if ((query.Page ?? 1) > lastPage) {
+        // La página quedó vacía, por ejemplo al eliminar su última tarea.
+        setQuery((current) => ({ ...current, Page: lastPage }));
       } else {
-        setTasks(null);
-        setError(result.error);
+        setResult(response.data);
       }
     });
 
     return () => {
       ignore = true;
     };
-  }, [query]);
+  }, [active, query, reloadKey]);
 
   function handleQueryChange(updates: Partial<GetTasksQuery>) {
     setQuery((current) => ({ ...current, ...updates }));
   }
 
+  async function handleStatusChange(task: TaskResponse, status: TaskCurrentStatus) {
+    if (task.status === status) return;
+
+    const response = await changeTaskStatus(task.id, status).catch(() => null);
+    if (response?.ok) {
+      toast.add({
+        title: "Estatus actualizado",
+        description: `${task.title}: ${statusLabels[status]}`,
+        type: "success",
+      });
+      onChanged();
+    } else {
+      toast.add({
+        title: "No se pudo cambiar el estatus",
+        description: response?.error ?? "No se pudo conectar con el servidor.",
+        type: "error",
+        priority: "high",
+      });
+    }
+  }
+
   return (
-    <section className="flex h-full min-h-0 flex-col" aria-busy={isPending}>
+    <section className="flex h-full min-h-0 flex-col gap-2" aria-busy={isPending}>
       <div className="shrink-0">
         <QueryTasks queryParams={query} onQueryChange={handleQueryChange} />
       </div>
 
       {error ? (
-        <Alert variant="destructive" className="max-w-md" role="alert">
-          <AlertTitle>Error al cargar datos</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : tasks === null ? (
-        <Empty className="flex-1 min-h-0">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Spinner />
-            </EmptyMedia>
-            <EmptyTitle>Cargando tareas...</EmptyTitle>
-          </EmptyHeader>
-        </Empty>
-      ) : tasks.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <HugeiconsIcon icon={TaskRemove02Icon} />
-            </EmptyMedia>
-            <EmptyTitle>Sin tareas</EmptyTitle>
-            <EmptyDescription>
-              Todavía no tienes ningúna tarea, inicia creando una nueva.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent className="flex-row justify-center gap-2">
-            <Button>Crear tarea</Button>
-            <Button variant="ghost">Recargar</Button>
-          </EmptyContent>
-        </Empty>
+        <TasksError message={error} onRetry={onChanged} />
+      ) : result === null ? (
+        <TasksLoading />
+      ) : result.items.length === 0 ? (
+        hasFilters ? (
+          <TasksNoResults
+            onClear={() =>
+              handleQueryChange({
+                Search: undefined,
+                Status: undefined,
+                Priority: undefined,
+                Page: 1,
+              })
+            }
+          />
+        ) : (
+          <TasksEmpty onCreate={onCreate} onReload={onChanged} />
+        )
       ) : (
-        <TableTasks tasks={tasks} />
+        <>
+          <TableTasks
+            tasks={result.items}
+            onEdit={onEdit}
+            onStatusChange={handleStatusChange}
+            onChanged={onChanged}
+          />
+          <TasksPagination
+            result={result}
+            disabled={isPending}
+            onPageChange={(Page) => handleQueryChange({ Page })}
+          />
+        </>
       )}
     </section>
+  );
+}
+
+function TasksPagination({
+  result,
+  disabled,
+  onPageChange,
+}: {
+  result: PagedResponse<TaskResponse>;
+  disabled: boolean;
+  onPageChange: (page: number) => void;
+}) {
+  const { page, totalPages, totalCount } = result;
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-muted-foreground">
+      <p>{totalCount === 1 ? "1 tarea" : `${totalCount} tareas`}</p>
+      {totalPages > 1 && (
+        <Pagination aria-label="Paginación" className="mx-0 w-auto">
+          <PaginationContent className="gap-2">
+            <PaginationItem>
+              <Button
+                variant="outline"
+                disabled={disabled || page <= 1}
+                onClick={() => onPageChange(page - 1)}
+              >
+                <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} data-icon="inline-start" />
+                Anterior
+              </Button>
+            </PaginationItem>
+            <PaginationItem aria-live="polite">
+              Página {page} de {totalPages}
+            </PaginationItem>
+            <PaginationItem>
+              <Button
+                variant="outline"
+                disabled={disabled || page >= totalPages}
+                onClick={() => onPageChange(page + 1)}
+              >
+                Siguiente
+                <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" />
+              </Button>
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      )}
+    </div>
   );
 }
