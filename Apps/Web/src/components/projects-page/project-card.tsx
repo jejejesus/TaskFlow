@@ -1,0 +1,51 @@
+import Link from "next/link";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type { ProjectResponse } from "@/lib/api/projects";
+import ProjectActions from "./project-actions";
+import ProjectTeamBadge from "./project-team-badge";
+
+export default function ProjectCard({
+  project,
+  onEdit,
+  onDeleted,
+}: {
+  project: ProjectResponse;
+  onEdit: (project: ProjectResponse) => void;
+  onDeleted: () => void;
+}) {
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle className="flex min-w-0 items-start gap-2 pt-1">
+          <span
+            className="mt-1 size-3 shrink-0 rounded-sm"
+            style={{ backgroundColor: project.color }}
+          />
+          <h2 className="min-w-0 wrap-anywhere">
+            <Link className="hover:underline" href={`/projects/${project.id}?view=kanban`}>
+              {project.name}
+            </Link>
+          </h2>
+        </CardTitle>
+        <CardAction>
+          <ProjectActions project={project} onEdit={onEdit} onDeleted={onDeleted} />
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        <p className="line-clamp-3 wrap-anywhere text-muted-foreground">
+          {project.description || "Sin descripción"}
+        </p>
+      </CardContent>
+      <CardFooter className="mt-auto">
+        <ProjectTeamBadge project={project} />
+      </CardFooter>
+    </Card>
+  );
+}

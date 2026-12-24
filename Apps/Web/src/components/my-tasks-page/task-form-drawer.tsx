@@ -33,6 +33,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useOpenKey } from "@/hooks/use-open-key";
 import type { ProjectResponse } from "@/lib/api/projects";
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
@@ -57,14 +58,17 @@ export default function TaskFormDrawer({
   open,
   onOpenChange,
   task,
+  defaultProject,
   onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   task: TaskResponse | null;
+  defaultProject?: Pick<ProjectResponse, "id" | "name">;
   onSaved: () => void;
 }) {
   const isMobile = useIsMobile();
+  const formKey = useOpenKey(open);
   const [saving, setSaving] = useState(false);
 
   return (
@@ -85,7 +89,9 @@ export default function TaskFormDrawer({
           </DrawerDescription>
         </DrawerHeader>
         <TaskForm
+          key={formKey}
           task={task}
+          defaultProject={defaultProject}
           saving={saving}
           onSavingChange={setSaving}
           onSaved={() => {
@@ -100,18 +106,25 @@ export default function TaskFormDrawer({
 
 function TaskForm({
   task,
+  defaultProject,
   saving,
   onSavingChange,
   onSaved,
 }: {
   task: TaskResponse | null;
+  defaultProject?: Pick<ProjectResponse, "id" | "name">;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
   onSaved: () => void;
 }) {
+  const initialProject = task
+    ? task.projectId
+      ? { id: task.projectId, name: task.projectName ?? "Proyecto actual" }
+      : undefined
+    : defaultProject;
   const [title, setTitle] = useState(task?.title ?? "");
   const [description, setDescription] = useState(task?.description ?? "");
-  const [projectId, setProjectId] = useState(task?.projectId ?? NO_PROJECT);
+  const [projectId, setProjectId] = useState(initialProject?.id ?? NO_PROJECT);
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? TaskPriority.Medium);
   const [dueDate, setDueDate] = useState<Date | undefined>(
     task?.dueDate ? new Date(task.dueDate) : undefined,
@@ -145,9 +158,9 @@ function TaskForm({
       label: project.teamName ? `${project.name} · ${project.teamName}` : project.name,
     })),
   ];
-  // Conserva el proyecto actual mientras carga la lista, o si no se pudo cargar.
-  if (task?.projectId && !projectOptions.some((option) => option.value === task.projectId)) {
-    projectOptions.push({ value: task.projectId, label: task.projectName ?? "Proyecto actual" });
+  // Conserva el proyecto inicial mientras carga la lista, o si no se pudo cargar.
+  if (initialProject && !projectOptions.some((option) => option.value === initialProject.id)) {
+    projectOptions.push({ value: initialProject.id, label: initialProject.name });
   }
 
   async function handleSubmit(event: SubmitEvent) {

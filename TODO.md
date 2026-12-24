@@ -48,9 +48,9 @@ La web se reescribió y todavía no cubre lo que la API ya ofrece. Esta fase cie
 
 ### Proyectos
 
-- [ ] Página `/projects` con lista, búsqueda y estado vacío.
-- [ ] Crear, editar y eliminar proyectos, con nombre, descripción, color y equipo.
-- [ ] Página `/projects/[id]` con resumen, lista y kanban. El inicio ya enlaza aquí y hoy da error 404.
+- [x] Página `/projects` con lista, búsqueda y estado vacío.
+- [x] Crear, editar y eliminar proyectos, con nombre, descripción, color y equipo.
+- [x] Página `/projects/[id]` con resumen, lista y kanban.
 - [ ] Mostrar los proyectos reales en la barra lateral, en lugar de los de ejemplo.
 
 ### Equipos

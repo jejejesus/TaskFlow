@@ -1,9 +1,9 @@
 "use server";
 
+import { isGuid, toResult, type ActionResult } from "@/lib/api/action-result";
 import { serverProjects, serverTasks } from "@/lib/api/server";
 import type { ProjectResponse } from "@/lib/api/projects";
 import {
-  ApiError,
   parseTaskQuery,
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
@@ -16,29 +16,17 @@ import {
   type TaskResponse,
 } from "@/lib/api/tasks";
 
-export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
-
 export type ListMyTasksResult = ActionResult<PagedResponse<TaskResponse>>;
 
-const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const INVALID_PROJECT = { ok: false, error: "El proyecto no es válido." } as const;
 
-function isGuid(value: unknown): value is string {
-  return typeof value === "string" && GUID_PATTERN.test(value);
-}
+/** Lista las tareas del usuario, o las de un proyecto, sin depender de los search params. */
+export async function listMyTasks(
+  input: GetTasksQuery,
+  projectId?: string,
+): Promise<ListMyTasksResult> {
+  if (projectId !== undefined && !isGuid(projectId)) return INVALID_PROJECT;
 
-async function toResult<T>(request: () => Promise<T>): Promise<ActionResult<T>> {
-  try {
-    return { ok: true, data: await request() };
-  } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof ApiError ? error.message : "No se pudo conectar con el servidor.",
-    };
-  }
-}
-
-/** Lista las tareas del usuario sin depender de los search params de la página. */
-export async function listMyTasks(input: GetTasksQuery): Promise<ListMyTasksResult> {
   const query = parseTaskQuery({
     Page: input?.Page !== undefined ? String(input.Page) : undefined,
     PageSize: input?.PageSize !== undefined ? String(input.PageSize) : undefined,
@@ -52,12 +40,16 @@ export async function listMyTasks(input: GetTasksQuery): Promise<ListMyTasksResu
         : undefined,
   });
 
-  return toResult(() => serverTasks.list(query));
+  return toResult(() =>
+    projectId ? serverTasks.forProject(projectId, query) : serverTasks.list(query),
+  );
 }
 
-/** Todas las tareas del usuario, sin paginar, para el tablero kanban. */
-export async function listAllMyTasks(): Promise<ActionResult<TaskResponse[]>> {
-  return toResult(() => serverTasks.listAll());
+/** Todas las tareas del usuario, o las de un proyecto, sin paginar, para el tablero kanban. */
+export async function listAllMyTasks(projectId?: string): Promise<ActionResult<TaskResponse[]>> {
+  if (projectId !== undefined && !isGuid(projectId)) return INVALID_PROJECT;
+
+  return toResult(() => (projectId ? serverTasks.forProjectAll(projectId) : serverTasks.listAll()));
 }
 
 export async function listMyProjects(): Promise<ActionResult<ProjectResponse[]>> {

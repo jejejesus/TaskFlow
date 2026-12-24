@@ -14,7 +14,7 @@ La API va por delante de la web. Esta tabla resume qué se puede usar hoy:
 | Tareas: crear, editar, eliminar, cambiar estatus | Disponible | Disponible, con lista, kanban y duplicado |
 | Búsqueda, filtros, orden y paginación de tareas | Disponible | Disponible en la vista de lista |
 | Resumen de inicio | Se arma con las consultas existentes | Disponible |
-| Proyectos | Disponible | Solo se listan en el inicio y se eligen al crear una tarea |
+| Proyectos | Disponible | Disponible; el equipo solo se elige al crearlos |
 | Perfil de usuario | Disponible | Solo se muestra en la barra lateral |
 | Equipos, roles e invitaciones | Disponible | Pendiente |
 | Actividad y notificaciones | Disponible | Páginas creadas, sin contenido |
