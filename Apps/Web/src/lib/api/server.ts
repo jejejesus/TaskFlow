@@ -10,7 +10,13 @@ import {
   type TaskResponse,
   type UpdateTaskRequest,
 } from "./tasks";
-import type { ProjectResponse } from "./projects";
+import type {
+  CreateProjectRequest,
+  ProjectResponse,
+  ProjectSummaryResponse,
+  UpdateProjectRequest,
+} from "./projects";
+import type { TeamResponse } from "./teams";
 import { fetchServerApi } from "./fetch-server";
 
 function apiBaseUrl(): string {
@@ -102,5 +108,29 @@ export const serverProjects = {
   },
   get(id: string) {
     return serverApiFetch<ProjectResponse>(`/projects/${encodeURIComponent(id)}`);
+  },
+  summary(id: string) {
+    return serverApiFetch<ProjectSummaryResponse>(`/projects/${encodeURIComponent(id)}/summary`);
+  },
+  create(request: CreateProjectRequest) {
+    return serverApiFetch<ProjectResponse>("/projects", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  },
+  update(id: string, request: UpdateProjectRequest) {
+    return serverApiFetch<ProjectResponse>(`/projects/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(request),
+    });
+  },
+  remove(id: string) {
+    return serverApiFetch<void>(`/projects/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+};
+
+export const serverTeams = {
+  list() {
+    return serverApiFetch<TeamResponse[]>("/teams");
   },
 };

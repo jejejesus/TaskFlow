@@ -1,4 +1,6 @@
 import Link from "next/link";
+import CreateTaskButton from "@/components/main-page/create-task-button";
+import RefreshButton from "@/components/main-page/refresh-button";
 import { Badge } from "@/components/ui/badge";
 import LocalDateTime from "@/components/local-datetime";
 import { TaskResponse } from "@/lib/api/tasks";
@@ -11,7 +13,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TaskRemove02Icon, Calendar05Icon } from "@hugeicons/core-free-icons";
 import { Spinner } from "@/components/ui/spinner";
@@ -54,8 +55,8 @@ export default function Tasks({
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent className="flex-row justify-center gap-2">
-            <Button>Crear tarea</Button>
-            <Button variant="ghost">Recargar</Button>
+            <CreateTaskButton />
+            <RefreshButton />
           </EmptyContent>
         </Empty>
       ) : (

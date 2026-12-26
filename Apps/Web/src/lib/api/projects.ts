@@ -5,6 +5,10 @@ export { ApiError } from "./helper";
 // Tipos / DTOs
 // ============================================
 
+export const PROJECT_NAME_MAX_LENGTH = 150;
+export const PROJECT_DESCRIPTION_MAX_LENGTH = 1000;
+export const PROJECT_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
+
 export interface ProjectResponse {
   id: string;
   name: string;
@@ -23,12 +27,8 @@ export interface CreateProjectRequest {
   teamId?: string | null;
 }
 
-export interface UpdateProjectRequest {
-  name: string;
-  description?: string | null;
-  color?: string;
-  teamId?: string | null;
-}
+/** La API no permite cambiar el equipo de un proyecto existente. */
+export type UpdateProjectRequest = Omit<CreateProjectRequest, "teamId">;
 
 export interface ProjectSummaryResponse {
   projectId: string;

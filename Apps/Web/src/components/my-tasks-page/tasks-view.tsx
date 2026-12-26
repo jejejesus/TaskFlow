@@ -9,9 +9,18 @@ import TasksKanban from "@/components/my-tasks-page/section-tasks-kanban";
 import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { ProjectResponse } from "@/lib/api/projects";
 import type { TaskResponse } from "@/lib/api/tasks";
+import { cn } from "@/lib/util/utils";
 
-export default function ViewTasks() {
+/** Kanban y lista de las tareas del usuario o, si se indica `project`, solo las de ese proyecto. */
+export default function ViewTasks({
+  project,
+  onTasksChanged,
+}: {
+  project?: Pick<ProjectResponse, "id" | "name">;
+  onTasksChanged?: () => void;
+}) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -46,9 +55,11 @@ export default function ViewTasks() {
 
   function reload() {
     setReloadKey((current) => current + 1);
+    onTasksChanged?.();
   }
 
   const viewProps = {
+    projectId: project?.id,
     reloadKey,
     onCreate: () => openForm(null),
     onEdit: openForm,
@@ -59,7 +70,7 @@ export default function ViewTasks() {
     <Tabs
       value={view}
       onValueChange={handleViewChange}
-      className="flex flex-1 flex-col min-h-0  -mt-7.5"
+      className={cn("flex min-h-0 flex-1 flex-col", !project && "-mt-7.5")}
     >
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <Button onClick={() => openForm(null)}>
@@ -78,7 +89,7 @@ export default function ViewTasks() {
         </TabsList>
       </div>
       <TabsContent value="kanban" keepMounted className="flex-1 min-h-0 overflow-auto">
-        <TasksKanban active={view === "kanban"} {...viewProps} />
+        <TasksKanban active={view === "kanban"} onStatusSaved={onTasksChanged} {...viewProps} />
       </TabsContent>
       <TabsContent value="list" keepMounted className="flex-1 min-h-0 overflow-auto">
         <TasksList active={view === "list"} {...viewProps} />
@@ -87,6 +98,7 @@ export default function ViewTasks() {
         open={formOpen}
         onOpenChange={setFormOpen}
         task={editingTask}
+        defaultProject={project}
         onSaved={reload}
       />
     </Tabs>

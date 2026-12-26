@@ -30,6 +30,7 @@ export default function TableTasks({
       <TableHeader>
         <TableRow>
           <TableHead>Tarea</TableHead>
+          <TableHead>Proyecto</TableHead>
           <TableHead>Estatus</TableHead>
           <TableHead>Prioridad</TableHead>
           <TableHead>Vencimiento</TableHead>
@@ -41,6 +42,17 @@ export default function TableTasks({
           <TableRow key={task.id}>
             <TableCell className="max-w-96 truncate font-medium" title={task.title}>
               {task.title}
+            </TableCell>
+            <TableCell className="max-w-96" title={task.projectName ?? ""}>
+              {task.projectName && (
+                <Badge variant="outline" className="max-w-full">
+                  <span
+                    className="size-2 shrink-0 rounded-full bg-muted-foreground"
+                    style={task.projectColor ? { backgroundColor: task.projectColor } : undefined}
+                  />
+                  <span className="truncate">{task.projectName}</span>
+                </Badge>
+              )}
             </TableCell>
             <TableCell>
               <Badge className={statusStyles[task.status] ?? "bg-muted text-muted-foreground"}>

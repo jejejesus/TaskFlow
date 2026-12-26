@@ -10,17 +10,21 @@ import { TasksEmpty, TasksError, TasksLoading } from "./tasks-states";
 type StatusChange = { id: string; status: TaskCurrentStatus };
 
 export default function TasksKanban({
+  projectId,
   active,
   reloadKey,
   onCreate,
   onEdit,
   onChanged,
+  onStatusSaved,
 }: {
+  projectId?: string;
   active: boolean;
   reloadKey: number;
   onCreate: () => void;
   onEdit: (task: TaskResponse) => void;
   onChanged: () => void;
+  onStatusSaved?: () => void;
 }) {
   const [tasks, setTasks] = useState<TaskResponse[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +39,7 @@ export default function TasksKanban({
     let ignore = false;
 
     startTransition(async () => {
-      const result = await listAllMyTasks().catch(() => null);
+      const result = await listAllMyTasks(projectId).catch(() => null);
       if (ignore) return;
 
       startTransition(() => {
@@ -51,7 +55,7 @@ export default function TasksKanban({
     return () => {
       ignore = true;
     };
-  }, [active, reloadKey]);
+  }, [active, projectId, reloadKey]);
 
   function handleStatusChange(task: TaskResponse, status: TaskCurrentStatus) {
     if (task.status === status) return;
@@ -64,6 +68,7 @@ export default function TasksKanban({
         startTransition(() => {
           setTasks((current) => current && replaceTask(current, result.data));
         });
+        onStatusSaved?.();
       } else {
         toast.add({
           title: "No se pudo cambiar el estatus",

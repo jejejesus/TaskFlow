@@ -99,10 +99,10 @@ function CardBody({
 }) {
   return (
     <>
-      <div className="flex items-start gap-1">
+      <div className="flex items-center gap-1">
         {handle}
-        <h3 className="min-w-0 flex-1 pt-0.5 text-sm font-medium wrap-anywhere">{task.title}</h3>
-        {actions}
+
+        <h3 className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{task.title}</h3>
         {task.projectName && (
           <Badge variant="outline" className="max-w-full">
             <span
@@ -112,6 +112,7 @@ function CardBody({
             <span className="truncate">{task.projectName}</span>
           </Badge>
         )}
+        {actions}
       </div>
       {task.description && (
         <p className="line-clamp-3 wrap-anywhere text-muted-foreground">{task.description}</p>

@@ -35,3 +35,6 @@ export const taskSortFieldLabels: Record<string, string> = {
   [TaskAllowedSortFields.Priority]: "Prioridad",
   [TaskAllowedSortFields.Status]: "Estatus",
 };
+
+/** Igual que el predeterminado de la API. */
+export const DEFAULT_PROJECT_COLOR = "#6366F1";

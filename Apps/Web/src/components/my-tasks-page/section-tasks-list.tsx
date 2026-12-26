@@ -27,12 +27,14 @@ const INITIAL_QUERY: GetTasksQuery = {
 };
 
 export default function TasksList({
+  projectId,
   active,
   reloadKey,
   onCreate,
   onEdit,
   onChanged,
 }: {
+  projectId?: string;
   active: boolean;
   reloadKey: number;
   onCreate: () => void;
@@ -52,7 +54,7 @@ export default function TasksList({
     let ignore = false;
 
     startTransition(async () => {
-      const response = await listMyTasks(query).catch(() => null);
+      const response = await listMyTasks(query, projectId).catch(() => null);
 
       if (ignore) return;
 
@@ -74,7 +76,7 @@ export default function TasksList({
     return () => {
       ignore = true;
     };
-  }, [active, query, reloadKey]);
+  }, [active, projectId, query, reloadKey]);
 
   function handleQueryChange(updates: Partial<GetTasksQuery>) {
     setQuery((current) => ({ ...current, ...updates }));

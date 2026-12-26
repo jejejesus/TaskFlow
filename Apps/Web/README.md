@@ -52,18 +52,18 @@ Todavía no hay pruebas automatizadas para la web.
 | `/` | Parcial | Resumen, tareas recientes y proyectos. Los botones para crear aún no funcionan |
 | `/my-tasks?view=kanban` | Lista | Tablero por estatus, con arrastre mediante puntero o teclado |
 | `/my-tasks?view=list` | Lista | Tabla con búsqueda, filtros, orden y paginación |
-| `/projects` | Vacía | Pendiente |
-| `/projects/[id]` | No existe | El inicio ya enlaza a esta ruta |
+| `/projects` | Lista | Tarjetas con búsqueda, creación, edición y eliminación |
+| `/projects/[id]?view=kanban` | Lista | Resumen del proyecto y sus tareas en kanban o lista |
 | `/activity` | Vacía | Pendiente |
 | `/notifications` | Vacía | Pendiente |
 
-En la barra lateral, los proyectos son datos de ejemplo. El buscador y la campana del encabezado, y las opciones Cuenta, Preferencias, Soporte y Feedback, aún no tienen función.
+La barra lateral muestra hasta cinco proyectos; los demás están en `/projects`. El buscador y la campana del encabezado, y las opciones Cuenta, Preferencias, Soporte y Feedback, aún no tienen función.
 
 ## Estructura
 
 ```text
 src/
-├── actions/              # Server Actions: autenticación y tareas
+├── actions/              # Server Actions: autenticación, proyectos y tareas
 ├── app/
 │   ├── (auth)/           # Acceso y registro
 │   └── (protected)/      # Páginas que requieren sesión
@@ -71,6 +71,8 @@ src/
 │   ├── auth/             # Formularios de acceso y registro
 │   ├── main-page/        # Secciones del inicio
 │   ├── my-tasks-page/    # Lista, kanban y formulario de tareas
+│   ├── project-detail-page/ # Encabezado y resumen de un proyecto
+│   ├── projects-page/    # Tarjetas y formulario de proyectos
 │   ├── sidebar/          # Navegación lateral
 │   └── ui/               # Componentes base (shadcn sobre Base UI)
 ├── hooks/
