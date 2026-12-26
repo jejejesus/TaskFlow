@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import ViewTasks from "@/components/my-tasks-page/tasks-view";
 import ProjectFormDrawer from "@/components/projects-page/project-form-drawer";
 import type { ProjectResponse, ProjectSummaryResponse } from "@/lib/api/projects";
+import ListsDrawer from "./lists/lists-drawer";
 import ProjectHeader from "./project-header";
 import StatusesDrawer from "./statuses/statuses-drawer";
 import ProjectSummary from "./project-summary";
@@ -20,11 +21,18 @@ export default function ProjectDetail({
   const [, startTransition] = useTransition();
   const [formOpen, setFormOpen] = useState(false);
   const [statusesOpen, setStatusesOpen] = useState(false);
-  const [statusesKey, setStatusesKey] = useState(0);
+  const [listsOpen, setListsOpen] = useState(false);
+  // Al incrementarse, las tareas se vuelven a pedir con los nuevos estatus o listas.
+  const [settingsKey, setSettingsKey] = useState(0);
 
   // El encabezado y el resumen vienen del servidor; las tareas se recargan en su propia vista.
   function reload() {
     startTransition(() => router.refresh());
+  }
+
+  function handleSettingsChanged() {
+    setSettingsKey((current) => current + 1);
+    reload();
   }
 
   function leave() {
@@ -40,10 +48,11 @@ export default function ProjectDetail({
         project={project}
         onEdit={() => setFormOpen(true)}
         onConfigureStatuses={() => setStatusesOpen(true)}
+        onManageLists={() => setListsOpen(true)}
         onDeleted={leave}
       />
       <ProjectSummary summary={summary} />
-      <ViewTasks project={project} refreshKey={statusesKey} onTasksChanged={reload} />
+      <ViewTasks project={project} refreshKey={settingsKey} onTasksChanged={reload} />
       <ProjectFormDrawer
         open={formOpen}
         onOpenChange={setFormOpen}
@@ -55,10 +64,15 @@ export default function ProjectDetail({
           projectId={project.id}
           open={statusesOpen}
           onOpenChange={setStatusesOpen}
-          onChanged={() => {
-            setStatusesKey((current) => current + 1);
-            reload();
-          }}
+          onChanged={handleSettingsChanged}
+        />
+      )}
+      {!project.readOnly && (
+        <ListsDrawer
+          projectId={project.id}
+          open={listsOpen}
+          onOpenChange={setListsOpen}
+          onChanged={handleSettingsChanged}
         />
       )}
     </>

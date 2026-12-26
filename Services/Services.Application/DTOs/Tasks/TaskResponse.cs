@@ -15,6 +15,8 @@ public sealed record TaskResponse(
     Guid? ProjectId,
     string? ProjectName,
     string? ProjectColor,
+    Guid? ListId,
+    string? ListName,
     Guid CreatedById,
     string? CreatedByName,
     IReadOnlyList<TaskAssigneeResponse> Assignees,

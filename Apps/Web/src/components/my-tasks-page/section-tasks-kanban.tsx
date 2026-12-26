@@ -11,6 +11,7 @@ import {
   withStatus,
   type StatusOption,
 } from "@/lib/api/statuses";
+import type { ListFilterValue } from "@/lib/api/lists";
 import type { TaskResponse } from "@/lib/api/tasks";
 import KanbanBoard from "./kanban/kanban-board";
 import { TasksEmpty, TasksError, TasksLoading } from "./tasks-states";
@@ -21,6 +22,7 @@ type StatusChange = { id: string; status: StatusOption };
 
 export default function TasksKanban({
   projectId,
+  list,
   canCreate,
   active,
   reloadKey,
@@ -30,6 +32,7 @@ export default function TasksKanban({
   onStatusSaved,
 }: {
   projectId?: string;
+  list: ListFilterValue;
   canCreate: boolean;
   active: boolean;
   reloadKey: number;
@@ -56,7 +59,7 @@ export default function TasksKanban({
 
     startTransition(async () => {
       const [result, statuses] = await Promise.all([
-        listAllMyTasks(projectId).catch(() => null),
+        listAllMyTasks(projectId, list).catch(() => null),
         projectId ? listProjectStatuses(projectId).catch(() => null) : null,
       ]);
       if (ignore) return;
@@ -77,7 +80,7 @@ export default function TasksKanban({
     return () => {
       ignore = true;
     };
-  }, [active, projectId, reloadKey]);
+  }, [active, projectId, list, reloadKey]);
 
   function handleStatusChange(task: TaskResponse, status: StatusOption) {
     if (hasStatus(task, status)) return;
@@ -109,7 +112,11 @@ export default function TasksKanban({
       ) : shownTasks === null ? (
         <TasksLoading />
       ) : shownTasks.length === 0 ? (
-        <TasksEmpty onCreate={canCreate ? onCreate : undefined} onReload={onChanged} />
+        <TasksEmpty
+          inList={list !== undefined}
+          onCreate={canCreate ? onCreate : undefined}
+          onReload={onChanged}
+        />
       ) : (
         <KanbanBoard
           tasks={shownTasks}

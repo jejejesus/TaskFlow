@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   ArrowDown01Icon,
   ArrowUp01Icon,
@@ -8,8 +7,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import { deleteProjectStatus } from "@/actions/statuses-actions";
 import ConfirmPopover from "@/components/confirm-popover";
+import IconButton from "@/components/icon-button";
 import { StatusLabel } from "@/components/status-label";
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -60,25 +59,25 @@ export default function StatusRow({
         <StatusLabel {...status} />
         <p className="pl-3.5 text-xs text-muted-foreground">{taskCount}</p>
       </div>
-      <RowButton
+      <IconButton
         icon={ArrowUp01Icon}
         label={`Subir ${status.name}`}
         disabled={disabled || isFirst}
         onClick={() => onMove(-1)}
       />
-      <RowButton
+      <IconButton
         icon={ArrowDown01Icon}
         label={`Bajar ${status.name}`}
         disabled={disabled || isLast}
         onClick={() => onMove(1)}
       />
-      <RowButton
+      <IconButton
         icon={Edit03Icon}
         label={`Editar ${status.name}`}
         disabled={disabled}
         onClick={onEdit}
       />
-      <RowButton
+      <IconButton
         ref={deleteRef}
         icon={Delete02Icon}
         label={`Eliminar ${status.name}`}
@@ -127,17 +126,5 @@ export default function StatusRow({
         )}
       </ConfirmPopover>
     </div>
-  );
-}
-
-function RowButton({
-  icon,
-  label,
-  ...props
-}: { icon: IconSvgElement; label: string } & React.ComponentProps<typeof Button>) {
-  return (
-    <Button variant="ghost" size="icon" aria-label={label} {...props}>
-      <HugeiconsIcon icon={icon} strokeWidth={2} />
-    </Button>
   );
 }

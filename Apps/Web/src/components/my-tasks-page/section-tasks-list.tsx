@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { changeTaskStatus, listMyTasks } from "@/actions/tasks-actions";
 import PageNavigation from "@/components/page-navigation";
 import { toast } from "@/components/ui/toast";
+import type { ListFilterValue } from "@/lib/api/lists";
 import { hasStatus, type StatusOption } from "@/lib/api/statuses";
 import {
   TaskAllowedSortFields,
@@ -24,6 +25,7 @@ const INITIAL_QUERY: TaskListQuery = {
 
 export default function TasksList({
   projectId,
+  list,
   showAssignee,
   canCreate,
   active,
@@ -33,6 +35,7 @@ export default function TasksList({
   onChanged,
 }: {
   projectId?: string;
+  list: ListFilterValue;
   showAssignee: boolean;
   canCreate: boolean;
   active: boolean;
@@ -42,9 +45,15 @@ export default function TasksList({
   onChanged: () => void;
 }) {
   const [query, setQuery] = useState<TaskListQuery>(INITIAL_QUERY);
+  const [shownList, setShownList] = useState(list);
   const [result, setResult] = useState<PagedResponse<TaskResponse> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  if (list !== shownList) {
+    setShownList(list);
+    setQuery((current) => ({ ...current, Page: 1 }));
+  }
 
   const hasFilters =
     Boolean(query.Search) ||
@@ -59,7 +68,10 @@ export default function TasksList({
     let ignore = false;
 
     startTransition(async () => {
-      const response = await listMyTasks(query, projectId ?? query.ProjectId).catch(() => null);
+      const response = await listMyTasks(
+        { ...query, List: list },
+        projectId ?? query.ProjectId,
+      ).catch(() => null);
 
       if (ignore) return;
 
@@ -81,7 +93,7 @@ export default function TasksList({
     return () => {
       ignore = true;
     };
-  }, [active, projectId, query, reloadKey]);
+  }, [active, projectId, list, query, reloadKey]);
 
   function handleQueryChange(updates: Partial<TaskListQuery>) {
     setQuery((current) => ({ ...current, ...updates }));
@@ -140,7 +152,11 @@ export default function TasksList({
             }
           />
         ) : (
-          <TasksEmpty onCreate={canCreate ? onCreate : undefined} onReload={onChanged} />
+          <TasksEmpty
+            inList={list !== undefined}
+            onCreate={canCreate ? onCreate : undefined}
+            onReload={onChanged}
+          />
         )
       ) : (
         <>

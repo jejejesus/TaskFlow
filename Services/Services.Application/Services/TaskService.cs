@@ -50,6 +50,10 @@ public sealed class TaskService(
             cancellationToken);
         var group = request.Status ?? TaskCurrentStatus.Todo;
         var status = ResolveStatus(statuses, request.StatusId, group);
+        var list = await ResolveListAsync(
+            request.ProjectId,
+            request.ListId,
+            cancellationToken);
 
         var task = TaskItem.Create(
             userId: userId,
@@ -61,6 +65,8 @@ public sealed class TaskService(
             projectStatus: status,
             group: group
         );
+
+        task.SetList(list);
 
         task.SetAssignees(await ResolveAssigneesAsync(
             request.AssigneeIds,
@@ -182,6 +188,11 @@ public sealed class TaskService(
             ? FindEquivalentStatus(statuses, task)
             : ResolveStatus(statuses, request.StatusId, group, task.StatusId);
 
+        var list = await ResolveListAsync(
+            request.ProjectId,
+            request.ListId,
+            cancellationToken);
+
         var previousAssignees = task.Assignees.ToList();
         // Un proyecto personal solo lo ve su dueño, así que es quien edita. Sin proyecto, la tarea
         // es de quien la creó.
@@ -205,6 +216,8 @@ public sealed class TaskService(
         task.AssignToProject(request.ProjectId, status);
 
         SetStatus(task, status, group);
+
+        task.SetList(list);
 
         task.SetAssignees(assigneeIds);
 
@@ -557,6 +570,30 @@ public sealed class TaskService(
             ?? ResolveStatus(statuses, null, TaskCurrentStatus.Todo);
     }
 
+    private async Task<ProjectList?> ResolveListAsync(
+        Guid? projectId,
+        Guid? listId,
+        CancellationToken cancellationToken)
+    {
+        if (listId is null)
+        {
+            return null;
+        }
+
+        if (projectId is null)
+        {
+            throw new ValidationException(
+                "Una tarea sin proyecto no puede tener lista.");
+        }
+
+        return await taskRepository.GetProjectListAsync(
+                projectId.Value,
+                listId.Value,
+                cancellationToken)
+            ?? throw new ValidationException(
+                "La lista no pertenece al proyecto de la tarea.");
+    }
+
     /// <summary>
     /// Una tarea personal siempre es de su dueño. En una de equipo se valida a las personas
     /// pedidas o, si no se indicaron, se conservan las que todavía se pueden asignar.
@@ -787,6 +824,12 @@ public sealed class TaskService(
                 "Filtra por responsable o por tareas sin asignar, pero no por ambos.");
         }
 
+        if (query.ListId.HasValue && query.WithoutList)
+        {
+            throw new ValidationException(
+                "Filtra por lista o por tareas sin lista, pero no por ambas.");
+        }
+
         var sortBy = query.SortBy?.Trim().ToLowerInvariant();
 
         var allowedSortFields = new[]
@@ -1014,6 +1057,8 @@ public sealed class TaskService(
             ProjectId: task.ProjectId,
             ProjectName: task.Project?.Name.Value,
             ProjectColor: task.Project?.Color,
+            ListId: task.ListId,
+            ListName: task.List?.Name,
             CreatedById: task.UserId,
             CreatedByName: task.Creator?.FullName?.FullName
                 ?? task.Creator?.Email.Value,

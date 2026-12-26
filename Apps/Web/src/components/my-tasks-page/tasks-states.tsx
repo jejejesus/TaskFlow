@@ -41,9 +41,12 @@ export function TasksError({ message, onRetry }: { message: string; onRetry: () 
 
 /** Sin `onCreate`, la persona solo puede ver las tareas. */
 export function TasksEmpty({
+  inList,
   onCreate,
   onReload,
 }: {
+  /** Se eligió una lista, así que el proyecto puede tener otras tareas. */
+  inList: boolean;
   onCreate?: () => void;
   onReload: () => void;
 }) {
@@ -55,9 +58,11 @@ export function TasksEmpty({
         </EmptyMedia>
         <EmptyTitle>Sin tareas</EmptyTitle>
         <EmptyDescription>
-          {onCreate
-            ? "Todavía no tienes ninguna tarea, inicia creando una nueva."
-            : "Este proyecto todavía no tiene tareas."}
+          {inList
+            ? "No hay tareas en la lista elegida."
+            : onCreate
+              ? "Todavía no tienes ninguna tarea, inicia creando una nueva."
+              : "Este proyecto todavía no tiene tareas."}
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent className="flex-row justify-center gap-2">

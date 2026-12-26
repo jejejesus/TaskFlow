@@ -15,6 +15,11 @@ import type {
   ProjectStatusResponse,
   UpdateProjectStatusRequest,
 } from "./statuses";
+import type {
+  CreateProjectListRequest,
+  ProjectListResponse,
+  UpdateProjectListRequest,
+} from "./lists";
 import {
   buildNotificationsQuery,
   type GetNotificationsQuery,
@@ -98,8 +103,11 @@ export const serverTasks = {
   listAll(): Promise<TaskResponse[]> {
     return listAllTaskPages((query) => serverTasks.list(query));
   },
-  forProjectAll(id: string): Promise<TaskResponse[]> {
-    return listAllTaskPages((query) => serverTasks.forProject(id, query));
+  forProjectAll(
+    id: string,
+    filters: Pick<GetTasksQuery, "ListId" | "WithoutList"> = {},
+  ): Promise<TaskResponse[]> {
+    return listAllTaskPages((query) => serverTasks.forProject(id, { ...query, ...filters }));
   },
   create(request: CreateTaskRequest) {
     return serverApiFetch<TaskResponse>("/tasks", {
@@ -180,6 +188,33 @@ export const serverStatuses = {
 
 function statusesPath(projectId: string) {
   return `/projects/${encodeURIComponent(projectId)}/statuses`;
+}
+
+export const serverLists = {
+  list(projectId: string) {
+    return serverApiFetch<ProjectListResponse[]>(listsPath(projectId));
+  },
+  create(projectId: string, request: CreateProjectListRequest) {
+    return serverApiFetch<ProjectListResponse>(listsPath(projectId), {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  },
+  update(projectId: string, id: string, request: UpdateProjectListRequest) {
+    return serverApiFetch<ProjectListResponse>(
+      `${listsPath(projectId)}/${encodeURIComponent(id)}`,
+      { method: "PUT", body: JSON.stringify(request) },
+    );
+  },
+  remove(projectId: string, id: string) {
+    return serverApiFetch<void>(`${listsPath(projectId)}/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+};
+
+function listsPath(projectId: string) {
+  return `/projects/${encodeURIComponent(projectId)}/lists`;
 }
 
 export const serverTeams = {

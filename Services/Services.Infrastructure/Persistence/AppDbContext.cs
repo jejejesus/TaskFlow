@@ -15,6 +15,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<ProjectStatus> ProjectStatuses => Set<ProjectStatus>();
 
+    public DbSet<ProjectList> ProjectLists => Set<ProjectList>();
+
     public DbSet<User> Users => Set<User>();
 
     public DbSet<Team> Teams => Set<Team>();
@@ -42,6 +44,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         modelBuilder.ApplyConfiguration(new TaskAssigneeConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectStatusConfiguration());
+        modelBuilder.ApplyConfiguration(new ProjectListConfiguration());
         modelBuilder.ApplyConfiguration(new UserConfiguration());
         modelBuilder.ApplyConfiguration(new TeamConfiguration());
         modelBuilder.ApplyConfiguration(new TeamMembershipConfiguration());

@@ -4,7 +4,11 @@ import type { SyntheticEvent } from "react";
 import Link from "next/link";
 import { useDraggable } from "@dnd-kit/core";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Calendar05Icon, DragDropVerticalIcon } from "@hugeicons/core-free-icons";
+import {
+  Calendar05Icon,
+  DragDropVerticalIcon,
+  LeftToRightListBulletIcon,
+} from "@hugeicons/core-free-icons";
 import LocalDateTime from "@/components/local-datetime";
 import ReadOnlyBadge from "@/components/read-only-badge";
 import { TaskStatusBadge } from "@/components/status-label";
@@ -163,6 +167,16 @@ function CardBody({
         <Badge className={priorityStyles[task.priority] ?? "bg-muted text-muted-foreground"}>
           {priorityLabels[task.priority] ?? "Desconocido"}
         </Badge>
+        {task.listName && (
+          <p
+            className="flex max-w-full min-w-0 items-center gap-1 text-muted-foreground"
+            title={task.listName}
+          >
+            <HugeiconsIcon icon={LeftToRightListBulletIcon} size={14} className="shrink-0" />
+            <span className="sr-only">Lista:</span>
+            <span className="truncate">{task.listName}</span>
+          </p>
+        )}
         {task.dueDate && (
           <p className="flex items-center gap-1 text-muted-foreground">
             <HugeiconsIcon icon={Calendar05Icon} size={14} />

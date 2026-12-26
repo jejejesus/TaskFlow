@@ -113,6 +113,7 @@ public static class DependencyInjection
         // Repositories
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IProjectStatusRepository, ProjectStatusRepository>();
+        services.AddScoped<IProjectListRepository, ProjectListRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ITeamRepository, TeamRepository>();

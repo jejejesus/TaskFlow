@@ -48,7 +48,10 @@ public sealed class TaskItemConfiguration
         builder.Property(task => task.UserId)
             .IsRequired();
 
-        builder.Property(task => task.ProjectId);
+        // El estatus y la lista dependen del proyecto. Si alguien lo cambia mientras otra persona
+        // guarda la tarea, ese guardado se rechaza para no mezclar datos de dos proyectos.
+        builder.Property(task => task.ProjectId)
+            .IsConcurrencyToken();
 
         builder.Property(task => task.CreatedAt)
             .IsRequired();
@@ -72,6 +75,11 @@ public sealed class TaskItemConfiguration
             .WithMany()
             .HasForeignKey(task => task.StatusId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(task => task.List)
+            .WithMany()
+            .HasForeignKey(task => task.ListId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne(task => task.Creator)
             .WithMany()

@@ -10,11 +10,13 @@ export default function ProjectHeader({
   project,
   onEdit,
   onConfigureStatuses,
+  onManageLists,
   onDeleted,
 }: {
   project: ProjectResponse;
   onEdit: () => void;
   onConfigureStatuses: () => void;
+  onManageLists: () => void;
   onDeleted: () => void;
 }) {
   return (
@@ -38,6 +40,7 @@ export default function ProjectHeader({
           project={project}
           onEdit={onEdit}
           onConfigureStatuses={project.canConfigure ? onConfigureStatuses : undefined}
+          onManageLists={onManageLists}
           onDeleted={onDeleted}
         />
       </div>

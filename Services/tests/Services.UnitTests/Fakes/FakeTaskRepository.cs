@@ -71,6 +71,11 @@ public sealed class FakeTaskRepository : ITaskRepository
         return Task.FromResult(statuses);
     }
 
+    public List<ProjectList> ProjectLists { get; } = new();
+
+    public Task<ProjectList?> GetProjectListAsync(Guid projectId, Guid listId, CancellationToken cancellationToken = default)
+        => Task.FromResult(ProjectLists.FirstOrDefault(list => list.Id == listId && list.ProjectId == projectId));
+
     public Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(Guid userId, TaskQueryRequest query, CancellationToken cancellationToken = default)
         => Task.FromResult<(IReadOnlyList<TaskItem>, int)>((Tasks.Where(t => t.UserId == userId).ToList(), Tasks.Count(t => t.UserId == userId)));
 

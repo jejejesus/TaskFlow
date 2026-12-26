@@ -34,6 +34,7 @@ import { toast } from "@/components/ui/toast";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useProjectAssignees } from "@/hooks/use-project-assignees";
 import { useOpenKey } from "@/hooks/use-open-key";
+import { useProjectLists } from "@/hooks/use-project-lists";
 import { useStatusOptions } from "@/hooks/use-status-options";
 import { findEquivalentStatus, getTaskStatus, type StatusOption } from "@/lib/api/statuses";
 import type { ProjectResponse } from "@/lib/api/projects";
@@ -50,6 +51,7 @@ import MentionInput from "./mentions/mention-input";
 import MentionTextarea from "./mentions/mention-textarea";
 
 const NO_PROJECT = "none";
+const NO_LIST = "none";
 
 const priorityOptions = Object.entries(priorityLabels).map(([value, label]) => ({ value, label }));
 
@@ -65,12 +67,15 @@ export default function TaskFormDrawer({
   onOpenChange,
   task,
   defaultProject,
+  defaultListId,
   onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   task: TaskResponse | null;
   defaultProject?: Pick<ProjectResponse, "id" | "name">;
+  /** Lista de `defaultProject` con la que empieza una tarea nueva. */
+  defaultListId?: string;
   onSaved: () => void;
 }) {
   const isMobile = useIsMobile();
@@ -98,6 +103,7 @@ export default function TaskFormDrawer({
           key={formKey}
           task={task}
           defaultProject={defaultProject}
+          defaultListId={defaultListId}
           saving={saving}
           onSavingChange={setSaving}
           onSaved={() => {
@@ -113,12 +119,15 @@ export default function TaskFormDrawer({
 function TaskForm({
   task,
   defaultProject,
+  defaultListId,
   saving,
   onSavingChange,
   onSaved,
 }: {
   task: TaskResponse | null;
   defaultProject?: Pick<ProjectResponse, "id" | "name">;
+  /** Lista de `defaultProject` con la que empieza una tarea nueva. */
+  defaultListId?: string;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
   onSaved: () => void;
@@ -131,6 +140,11 @@ function TaskForm({
   const [title, setTitle] = useState(task?.title ?? "");
   const [description, setDescription] = useState(task?.description ?? "");
   const [projectId, setProjectId] = useState(initialProject?.id ?? NO_PROJECT);
+  // La lista solo vale para el proyecto donde se eligió.
+  const [chosenList, setChosenList] = useState({
+    projectId: initialProject?.id ?? NO_PROJECT,
+    listId: (task ? task.listId : defaultListId) ?? null,
+  });
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? TaskPriority.Medium);
   // Sin una elección, se muestra el que asignará la API y no se envía ninguno.
   const [chosenStatus, setChosenStatus] = useState<StatusOption | null>(null);
@@ -176,6 +190,16 @@ function TaskForm({
   // Solo se puede mencionar en las tareas de un proyecto de equipo.
   const teamId = projects?.find((project) => project.id === projectId)?.teamId ?? null;
 
+  const { lists, error: listsError } = useProjectLists(projectId === NO_PROJECT ? null : projectId);
+  const listOptions = [
+    { value: NO_LIST, label: "Sin lista" },
+    ...(lists ?? []).map((list) => ({ value: list.id, label: list.name })),
+  ];
+  const chosenListId = chosenList.projectId === projectId ? chosenList.listId : null;
+  // Si la lista se eliminó mientras tanto, la tarea queda sin lista.
+  const listId =
+    lists === null || lists.some((list) => list.id === chosenListId) ? chosenListId : null;
+
   const { options: statusOptions, error: statusError } = useStatusOptions(
     projectId === NO_PROJECT ? null : projectId,
   );
@@ -216,6 +240,7 @@ function TaskForm({
           priority,
           dueDate: dueDate?.toISOString() ?? null,
           projectId: projectId === NO_PROJECT ? null : projectId,
+          listId,
           assigneeIds:
             chosenAssignees && shownAssignees
               ? shownAssignees.map((member) => member.userId)
@@ -314,6 +339,34 @@ function TaskForm({
               <FieldError>No se pudieron cargar los proyectos. {projectsError}</FieldError>
             )}
           </Field>
+
+          {lists !== null && lists.length > 0 && (
+            <Field>
+              <FieldLabel htmlFor="task-list">Lista</FieldLabel>
+              <Select
+                items={listOptions}
+                value={listId ?? NO_LIST}
+                onValueChange={(value) =>
+                  setChosenList({ projectId, listId: !value || value === NO_LIST ? null : value })
+                }
+                disabled={saving}
+              >
+                <SelectTrigger id="task-list" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {listOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        <span className="pr-6 wrap-anywhere whitespace-normal">{option.label}</span>
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+          {listsError && <FieldError>No se pudieron cargar las listas. {listsError}</FieldError>}
 
           {assignable?.members && shownAssignees && (
             <AssigneesField

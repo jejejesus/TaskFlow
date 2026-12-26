@@ -77,6 +77,11 @@ export default function TableTasks({
                   <span className="truncate">{task.projectName}</span>
                 </Badge>
               )}
+              {task.listName && (
+                <p className="truncate pt-0.5 text-xs text-muted-foreground" title={task.listName}>
+                  {task.listName}
+                </p>
+              )}
             </TableCell>
             <TableCell
               className={cn(

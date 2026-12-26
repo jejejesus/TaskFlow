@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/workspace";
 import type { ProjectResponse } from "@/lib/api/projects";
 import { getUser } from "@/lib/api/users";
+import { parseListFilter, toListQuery, type ListFilterValue } from "@/lib/api/lists";
 import { toStatusRequest } from "@/lib/api/statuses";
 import {
   ASSIGNED_TO_ME,
@@ -69,6 +70,7 @@ export async function listMyTasks(
             ? undefined
             : assignee,
       Unassigned: assignee === UNASSIGNED,
+      ...toListQuery(parseListFilter(input?.List)),
     };
     const [page, readOnlyProjects] = await Promise.all([
       projectId ? serverTasks.forProject(projectId, query) : serverTasks.list(query),
@@ -79,12 +81,17 @@ export async function listMyTasks(
 }
 
 /** Todas las tareas del usuario, o las de un proyecto, sin paginar, para el tablero kanban. */
-export async function listAllMyTasks(projectId?: string): Promise<ActionResult<TaskResponse[]>> {
+export async function listAllMyTasks(
+  projectId?: string,
+  list?: ListFilterValue,
+): Promise<ActionResult<TaskResponse[]>> {
   if (projectId !== undefined && !isGuid(projectId)) return INVALID_PROJECT;
 
   return toResult(async () => {
     const [tasks, readOnlyProjects] = await Promise.all([
-      projectId ? serverTasks.forProjectAll(projectId) : serverTasks.listAll(),
+      projectId
+        ? serverTasks.forProjectAll(projectId, toListQuery(parseListFilter(list)))
+        : serverTasks.listAll(),
       getReadOnlyProjectIds(),
     ]);
     return markReadOnlyTasks(tasks, readOnlyProjects);
@@ -118,6 +125,7 @@ export async function saveTask(
   const description = typeof input?.description === "string" ? input.description.trim() : "";
   const dueDate = input?.dueDate ?? null;
   const projectId = input?.projectId ?? null;
+  const listId = input?.listId ?? null;
 
   const assigneeIds = input?.assigneeIds;
 
@@ -132,6 +140,7 @@ export async function saveTask(
     !(input.priority in TaskPriority) ||
     (dueDate !== null && (typeof dueDate !== "string" || Number.isNaN(Date.parse(dueDate)))) ||
     (projectId !== null && !isGuid(projectId)) ||
+    (listId !== null && !isGuid(listId)) ||
     (assigneeIds !== undefined &&
       !(Array.isArray(assigneeIds) && assigneeIds.every((userId) => isGuid(userId)))) ||
     status === null
@@ -145,6 +154,7 @@ export async function saveTask(
     priority: input.priority,
     dueDate,
     projectId,
+    listId,
     assigneeIds,
     ...status,
   };

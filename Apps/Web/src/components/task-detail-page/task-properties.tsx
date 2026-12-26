@@ -94,6 +94,16 @@ export default function TaskProperties({
           "Sin proyecto"
         )}
       </Property>
+      {task.listId && (
+        <Property label="Lista">
+          <Link
+            href={`/projects/${task.projectId}?view=kanban&list=${task.listId}`}
+            className="min-w-0 wrap-anywhere hover:underline"
+          >
+            {task.listName}
+          </Link>
+        </Property>
+      )}
       <Property label="Creada por">
         <span className="min-w-0 wrap-anywhere">{task.createdByName ?? "Usuario"}</span>
       </Property>

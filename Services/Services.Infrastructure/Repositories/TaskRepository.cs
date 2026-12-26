@@ -37,6 +37,7 @@ public sealed class TaskRepository(
             .AsNoTracking()
             .Include(task => task.Project)
             .Include(task => task.ProjectStatus)
+            .Include(task => task.List)
             .Include(task => task.Creator)
             .Include(task => task.Assignees)
             .ThenInclude(assignee => assignee.User)
@@ -64,6 +65,7 @@ public sealed class TaskRepository(
         return await dbContext.Tasks
             .Include(task => task.Project)
             .Include(task => task.ProjectStatus)
+            .Include(task => task.List)
             .Include(task => task.Creator)
             .Include(task => task.Assignees)
             .ThenInclude(assignee => assignee.User)
@@ -95,6 +97,10 @@ public sealed class TaskRepository(
             var project = dbContext.Entry(task).Reference(item => item.Project);
             project.IsLoaded = false;
             await project.LoadAsync(cancellationToken);
+
+            // Se guarda aunque ya fuera null, por si alguien acaba de elegir una lista del
+            // proyecto anterior.
+            dbContext.Entry(task).Property(item => item.ListId).IsModified = true;
         }
 
         await SaveTaskAsync(task, cancellationToken);
@@ -107,7 +113,17 @@ public sealed class TaskRepository(
     {
         dbContext.Tasks.Remove(task);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            // Alguien más la eliminó o la movió de proyecto.
+            throw new ValidationException(
+                "La tarea cambió mientras la eliminabas. Recarga la página.",
+                exception);
+        }
     }
 
     public async Task<bool> ProjectExistsAsync(
@@ -147,6 +163,17 @@ public sealed class TaskRepository(
             .OrderBy(status => status.Group)
             .ThenBy(status => status.Position)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<ProjectList?> GetProjectListAsync(
+        Guid projectId,
+        Guid listId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.ProjectLists
+            .FirstOrDefaultAsync(
+                list => list.Id == listId && list.ProjectId == projectId,
+                cancellationToken);
     }
 
     private async Task LoadAssignedUsersAsync(
@@ -254,6 +281,18 @@ public sealed class TaskRepository(
                 "El estatus elegido ya no existe. Recarga la página.",
                 exception);
         }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.ForeignKeyViolation,
+                ConstraintName: "FK_Tasks_ProjectLists_ListId"
+            })
+        {
+            // Alguien eliminó la lista mientras se guardaba la tarea.
+            throw new ValidationException(
+                "La lista elegida ya no existe. Recarga la página.",
+                exception);
+        }
     }
 
     private static IQueryable<TaskItem> FilterByAssignee(
@@ -271,6 +310,20 @@ public sealed class TaskRepository(
             : tasks;
     }
 
+    private static IQueryable<TaskItem> FilterByList(
+        IQueryable<TaskItem> tasks,
+        TaskQueryRequest query)
+    {
+        if (query.WithoutList)
+        {
+            return tasks.Where(task => task.ListId == null);
+        }
+
+        return query.ListId is Guid listId
+            ? tasks.Where(task => task.ListId == listId)
+            : tasks;
+    }
+
     public async Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(
         Guid userId,
         TaskQueryRequest query,
@@ -280,6 +333,7 @@ public sealed class TaskRepository(
             .AsNoTracking()
             .Include(task => task.Project)
             .Include(task => task.ProjectStatus)
+            .Include(task => task.List)
             .Include(task => task.Creator)
             .Include(task => task.Assignees)
             .ThenInclude(assignee => assignee.User)
@@ -319,6 +373,7 @@ public sealed class TaskRepository(
         }
 
         tasks = FilterByAssignee(tasks, query);
+        tasks = FilterByList(tasks, query);
 
         // Búsqueda por título.
         if (!string.IsNullOrWhiteSpace(query.Search))
@@ -383,6 +438,7 @@ public sealed class TaskRepository(
             .AsNoTracking()
             .Include(task => task.Project)
             .Include(task => task.ProjectStatus)
+            .Include(task => task.List)
             .Include(task => task.Creator)
             .Include(task => task.Assignees)
             .ThenInclude(assignee => assignee.User)
@@ -413,6 +469,7 @@ public sealed class TaskRepository(
         }
 
         tasks = FilterByAssignee(tasks, query);
+        tasks = FilterByList(tasks, query);
 
         // Búsqueda por título.
         if (!string.IsNullOrWhiteSpace(query.Search))
