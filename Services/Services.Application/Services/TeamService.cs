@@ -233,16 +233,21 @@ public sealed class TeamService(
 
         membership.ChangeRole(request.Role);
 
-        await teamRepository.UpdateMembershipAsync(
+        var taskCount = await teamRepository.UpdateMembershipAsync(
             membership,
             cancellationToken);
 
         var memberName = GetUserName(membership);
 
+        // La web traduce el rol, que debe quedar al final.
+        var message = taskCount == 0
+            ? $"Cambió el rol de {memberName} a {membership.Role}."
+            : $"Quitó a {memberName} de {CountTasks(taskCount)} y cambió su rol a {membership.Role}.";
+
         await RecordActivityAsync(
             userId,
             ActivityEventType.MemberRoleChanged,
-            $"Cambió el rol de {memberName} a {membership.Role}.",
+            message,
             team.Id,
             cancellationToken);
 
@@ -250,7 +255,7 @@ public sealed class TeamService(
             userId,
             AuditAction.MemberRoleChanged,
             "TeamMembership",
-            $"Cambió el rol de {memberName} a {membership.Role}.",
+            message,
             membership.Id,
             team.Id,
             cancellationToken);
@@ -294,10 +299,18 @@ public sealed class TeamService(
 
         var removedMemberName = GetUserName(membership);
 
+        var taskCount = await teamRepository.DeleteMembershipAsync(
+            membership,
+            cancellationToken);
+
+        var message = taskCount == 0
+            ? $"Eliminó a {removedMemberName} del equipo."
+            : $"Eliminó a {removedMemberName} del equipo y de {CountTasks(taskCount)}.";
+
         await RecordActivityAsync(
             userId,
             ActivityEventType.MemberRemoved,
-            $"Eliminó a {removedMemberName} del equipo.",
+            message,
             team.Id,
             cancellationToken);
 
@@ -305,13 +318,9 @@ public sealed class TeamService(
             userId,
             AuditAction.MemberRemoved,
             "TeamMembership",
-            $"Eliminó a {removedMemberName} del equipo.",
+            message,
             membership.Id,
             team.Id,
-            cancellationToken);
-
-        await teamRepository.DeleteMembershipAsync(
-            membership,
             cancellationToken);
     }
 
@@ -796,6 +805,11 @@ public sealed class TeamService(
             entityId,
             teamId,
             cancellationToken: cancellationToken);
+    }
+
+    private static string CountTasks(int count)
+    {
+        return count == 1 ? "1 tarea" : $"{count} tareas";
     }
 
     private static string GetUserName(TeamMembership membership)

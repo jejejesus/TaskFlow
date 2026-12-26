@@ -19,6 +19,7 @@ public sealed class FakeTaskRepository : ITaskRepository
     {
         typeof(TaskItem).GetProperty(nameof(TaskItem.Creator))!
             .SetValue(task, Users.FirstOrDefault(user => user.Id == task.UserId));
+        LoadAssignedUsers(task);
         Tasks.Add(task);
         return Task.CompletedTask;
     }
@@ -30,7 +31,19 @@ public sealed class FakeTaskRepository : ITaskRepository
         => Task.FromResult(Tasks.FirstOrDefault(t => t.Id == taskId && t.UserId == userId));
 
     public Task UpdateAsync(TaskItem task, CancellationToken cancellationToken = default)
-        => Task.CompletedTask;
+    {
+        LoadAssignedUsers(task);
+        return Task.CompletedTask;
+    }
+
+    private void LoadAssignedUsers(TaskItem task)
+    {
+        foreach (var assignee in task.Assignees)
+        {
+            typeof(TaskAssignee).GetProperty(nameof(TaskAssignee.User))!
+                .SetValue(assignee, Users.FirstOrDefault(user => user.Id == assignee.UserId));
+        }
+    }
 
     public Task DeleteAsync(TaskItem task, CancellationToken cancellationToken = default)
     {

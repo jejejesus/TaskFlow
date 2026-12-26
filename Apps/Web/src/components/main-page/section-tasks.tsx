@@ -3,6 +3,7 @@ import CreateTaskButton from "@/components/main-page/create-task-button";
 import RefreshButton from "@/components/main-page/refresh-button";
 import LocalDateTime from "@/components/local-datetime";
 import { TaskStatusBadge } from "@/components/status-label";
+import TaskAssignees from "@/components/task-assignees";
 import TaskDueBadge from "@/components/task-due-badge";
 import { TaskResponse } from "@/lib/api/tasks";
 import {
@@ -80,6 +81,7 @@ export default function Tasks({
               <div className="flex flex-wrap items-center gap-2">
                 <TaskDueBadge task={task} />
                 <TaskStatusBadge task={task} />
+                <TaskAssignees assignees={task.assignees} />
               </div>
             </li>
           ))}

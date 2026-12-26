@@ -106,6 +106,7 @@ Las tareas y los proyectos personales solo los ve su dueño. Cuando un proyecto 
 | --- | --- | --- | --- |
 | Ver proyectos y tareas del equipo | Sí | Sí | Sí |
 | Crear, editar y eliminar proyectos y tareas | Sí | Sí | No |
+| Ser responsable de tareas | Sí | Sí | No |
 | Configurar los estatus de los proyectos | Sí | No | No |
 | Administrar el equipo, integrantes e invitaciones | Sí | No | No |
 | Consultar la auditoría | Sí | No | No |
@@ -131,10 +132,10 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| `POST` | `/api/tasks` | Crear una tarea |
+| `POST` | `/api/tasks` | Crear una tarea, con sus responsables |
 | `GET` | `/api/tasks` | Listar las tareas accesibles |
-| `GET` | `/api/tasks/{id}` | Consultar una tarea, con quién la creó |
-| `PUT` | `/api/tasks/{id}` | Actualizar una tarea o moverla de proyecto |
+| `GET` | `/api/tasks/{id}` | Consultar una tarea, con quién la creó y sus responsables |
+| `PUT` | `/api/tasks/{id}` | Actualizar una tarea, sus responsables o moverla de proyecto |
 | `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus, con `statusId` o con el grupo en `status` |
 | `DELETE` | `/api/tasks/{id}` | Eliminar una tarea |
 | `GET` | `/api/tasks/{taskId}/mentions` | Listar las menciones de una tarea |
@@ -202,6 +203,8 @@ Los contratos completos de cada petición y respuesta están en Scalar.
 | `Status` | Grupo del estatus: `1` pendiente, `2` activo, `3` terminado | Todos |
 | `StatusId` | Identificador de un estatus del proyecto | Todos |
 | `Priority` | `1` Low, `2` Medium, `3` High, `4` Urgent | Todas |
+| `AssigneeId` | Identificador de una persona responsable | Todas |
+| `Unassigned` | `true` para ver solo las tareas sin asignar. No se combina con `AssigneeId` | `false` |
 | `Search` | Texto del título, hasta 200 caracteres | Ninguno |
 | `SortBy` | `createdAt`, `title`, `dueDate`, `priority`, `status` | `createdAt` |
 | `SortDirection` | `asc`, `desc` | `desc` |
@@ -215,6 +218,15 @@ Cada proyecto define hasta 20 estatus y empieza con Pendiente, En progreso y Com
 - Al crear o editar una tarea, `statusId` elige un estatus y `status`, el primero de un grupo. Sin ellos, una tarea nueva empieza en el primer estatus pendiente.
 - Al mover una tarea de proyecto sin indicar su estatus, pasa al del mismo nombre dentro de su grupo, al primero del grupo o, si el grupo está vacío, al primero pendiente.
 - Las tareas sin proyecto no tienen `statusId` y usan los tres grupos.
+
+### Responsables
+
+Al crear o editar una tarea, `assigneeIds` indica quiénes son sus responsables.
+
+- En un proyecto de equipo solo se acepta a integrantes con rol Admin o Member. Una lista vacía deja la tarea sin asignar.
+- Una tarea personal siempre está asignada a su dueño, y la API rechaza cualquier otra lista.
+- Sin `assigneeIds`, una tarea nueva de equipo queda sin asignar. Al editarla o moverla de proyecto, conserva a quienes todavía se pueden asignar.
+- Quien sale del equipo, o pasa a Viewer, deja de ser responsable de todas las tareas de ese equipo.
 
 ### Actualización del perfil
 

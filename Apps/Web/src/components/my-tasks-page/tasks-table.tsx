@@ -14,6 +14,7 @@ import { cn } from "@/lib/util/utils";
 import { Badge } from "@/components/ui/badge";
 import LocalDateTime from "@/components/local-datetime";
 import { TaskStatusBadge } from "@/components/status-label";
+import TaskAssignees from "@/components/task-assignees";
 import TaskDueBadge from "@/components/task-due-badge";
 import type { StatusOption } from "@/lib/api/statuses";
 import type { TaskResponse } from "@/lib/api/tasks";
@@ -38,6 +39,7 @@ export default function TableTasks({
         <TableRow>
           <TableHead>Tarea</TableHead>
           <TableHead>Proyecto</TableHead>
+          <TableHead>Responsables</TableHead>
           <TableHead>Estatus</TableHead>
           <TableHead>Prioridad</TableHead>
           <TableHead>Vencimiento</TableHead>
@@ -74,6 +76,19 @@ export default function TableTasks({
                   />
                   <span className="truncate">{task.projectName}</span>
                 </Badge>
+              )}
+            </TableCell>
+            <TableCell
+              className={cn(
+                "text-muted-foreground",
+                stackedTable.detail,
+                task.assignees.length === 0 && "max-md:hidden",
+              )}
+            >
+              {task.assignees.length > 0 ? (
+                <TaskAssignees assignees={task.assignees} />
+              ) : (
+                "Sin asignar"
               )}
             </TableCell>
             <TableCell className={stackedTable.detail}>

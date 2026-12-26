@@ -9,4 +9,5 @@ public sealed record UpdateTaskRequest(
     DateTimeOffset? DueDate,
     Guid? ProjectId,
     TaskCurrentStatus? Status = null,
-    Guid? StatusId = null);
+    Guid? StatusId = null,
+    IReadOnlyList<Guid>? AssigneeIds = null);

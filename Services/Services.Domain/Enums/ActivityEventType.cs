@@ -19,5 +19,6 @@ public enum ActivityEventType
     TaskUpdated = 15,
     TaskStatusChanged = 16,
     TaskDeleted = 17,
-    MentionCreated = 18
+    MentionCreated = 18,
+    TaskAssigneesChanged = 19
 }

@@ -12,6 +12,9 @@ public sealed class TeamMembership
 
     public TeamRole Role { get; private set; }
 
+    /// <summary>Un Viewer no puede ser responsable de tareas porque no puede modificarlas.</summary>
+    public bool CanBeAssigned => Role != TeamRole.Viewer;
+
     public Team? Team { get; private set; }
 
     public User? User { get; private set; }

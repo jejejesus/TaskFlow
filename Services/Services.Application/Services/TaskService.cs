@@ -62,6 +62,13 @@ public sealed class TaskService(
             group: group
         );
 
+        task.SetAssignees(await ResolveAssigneesAsync(
+            request.AssigneeIds,
+            currentIds: [],
+            teamId,
+            ownerId: userId,
+            cancellationToken));
+
         await taskRepository.AddAsync(task, cancellationToken);
 
         await RecordActivityAsync(
@@ -79,6 +86,13 @@ public sealed class TaskService(
             "Task",
             $"Creó la tarea '{task.Title.Value}'.",
             task.Id,
+            teamId,
+            cancellationToken);
+
+        await RecordAssigneeChangesAsync(
+            userId,
+            task,
+            previous: [],
             teamId,
             cancellationToken);
 
@@ -168,6 +182,16 @@ public sealed class TaskService(
             ? FindEquivalentStatus(statuses, task)
             : ResolveStatus(statuses, request.StatusId, group, task.StatusId);
 
+        var previousAssignees = task.Assignees.ToList();
+        // Un proyecto personal solo lo ve su dueño, así que es quien edita. Sin proyecto, la tarea
+        // es de quien la creó.
+        var assigneeIds = await ResolveAssigneesAsync(
+            request.AssigneeIds,
+            previousAssignees.Select(assignee => assignee.UserId).ToList(),
+            teamId,
+            ownerId: request.ProjectId is null ? task.UserId : userId,
+            cancellationToken);
+
         task.UpdateDetails(
             title,
             description,
@@ -181,6 +205,8 @@ public sealed class TaskService(
         task.AssignToProject(request.ProjectId, status);
 
         SetStatus(task, status, group);
+
+        task.SetAssignees(assigneeIds);
 
         await taskRepository.UpdateAsync(task, cancellationToken);
 
@@ -215,6 +241,13 @@ public sealed class TaskService(
             "Task",
             $"Actualizó la tarea '{task.Title.Value}'.",
             task.Id,
+            teamIdAfterUpdate,
+            cancellationToken);
+
+        await RecordAssigneeChangesAsync(
+            userId,
+            task,
+            previousAssignees,
             teamIdAfterUpdate,
             cancellationToken);
 
@@ -524,6 +557,55 @@ public sealed class TaskService(
             ?? ResolveStatus(statuses, null, TaskCurrentStatus.Todo);
     }
 
+    /// <summary>
+    /// Una tarea personal siempre es de su dueño. En una de equipo se valida a las personas
+    /// pedidas o, si no se indicaron, se conservan las que todavía se pueden asignar.
+    /// </summary>
+    private async Task<IReadOnlyList<Guid>> ResolveAssigneesAsync(
+        IReadOnlyList<Guid>? requestedIds,
+        IReadOnlyList<Guid> currentIds,
+        Guid? teamId,
+        Guid ownerId,
+        CancellationToken cancellationToken)
+    {
+        var requested = requestedIds?.Distinct().ToList();
+
+        if (!teamId.HasValue)
+        {
+            if (requested is not null
+                && (requested.Count != 1 || requested[0] != ownerId))
+            {
+                throw new ValidationException(
+                    "Una tarea personal solo puede estar asignada a su dueño.");
+            }
+
+            return [ownerId];
+        }
+
+        var ids = requested ?? currentIds;
+
+        if (ids.Count == 0 || teamRepository is null)
+        {
+            return ids;
+        }
+
+        var members = await teamRepository.GetMembersAsync(
+            teamId.Value,
+            cancellationToken);
+        var assignable = members
+            .Where(member => member.CanBeAssigned)
+            .Select(member => member.UserId)
+            .ToHashSet();
+
+        if (requested is not null && !requested.All(assignable.Contains))
+        {
+            throw new ValidationException(
+                "Solo se puede asignar la tarea a administradores o miembros del equipo.");
+        }
+
+        return ids.Where(assignable.Contains).ToList();
+    }
+
     private static void SetStatus(
         TaskItem task,
         ProjectStatus? status,
@@ -699,6 +781,12 @@ public sealed class TaskService(
                 "La prioridad indicada no es válida.");
         }
 
+        if (query.AssigneeId.HasValue && query.Unassigned)
+        {
+            throw new ValidationException(
+                "Filtra por responsable o por tareas sin asignar, pero no por ambos.");
+        }
+
         var sortBy = query.SortBy?.Trim().ToLowerInvariant();
 
         var allowedSortFields = new[]
@@ -761,6 +849,105 @@ public sealed class TaskService(
                 ProjectId: projectId,
                 TaskId: taskId),
             cancellationToken);
+    }
+
+    /// <summary>En las tareas personales no se registra, porque la asignación es automática.</summary>
+    private async Task RecordAssigneeChangesAsync(
+        Guid userId,
+        TaskItem task,
+        IReadOnlyCollection<TaskAssignee> previous,
+        Guid? teamId,
+        CancellationToken cancellationToken)
+    {
+        if (!teamId.HasValue)
+        {
+            return;
+        }
+
+        var added = task.Assignees
+            .ExceptBy(previous.Select(item => item.UserId), item => item.UserId)
+            .ToList();
+        var removed = previous
+            .ExceptBy(task.Assignees.Select(item => item.UserId), item => item.UserId)
+            .ToList();
+
+        var messages = new List<string>();
+
+        if (added.Count > 0)
+        {
+            messages.Add($"Asignó a {JoinNames(added)} a la tarea '{task.Title.Value}'.");
+        }
+
+        if (removed.Count > 0)
+        {
+            messages.Add($"Quitó a {JoinNames(removed)} de la tarea '{task.Title.Value}'.");
+        }
+
+        foreach (var message in messages)
+        {
+            await RecordActivityAsync(
+                userId,
+                ActivityEventType.TaskAssigneesChanged,
+                message,
+                teamId,
+                task.ProjectId,
+                task.Id,
+                cancellationToken);
+
+            await RecordAuditAsync(
+                userId,
+                AuditAction.TaskUpdated,
+                "Task",
+                message,
+                task.Id,
+                teamId,
+                cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// "Ana, Luis y Eva". Los nombres que no caben en el límite de los registros solo se cuentan.
+    /// </summary>
+    private static string JoinNames(IReadOnlyCollection<TaskAssignee> assignees)
+    {
+        const int maxLength = 200;
+
+        var names = assignees
+            .Select(GetAssigneeName)
+            .Order(StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        var shown = new List<string>();
+
+        foreach (var name in names)
+        {
+            if (shown.Sum(item => item.Length + 2) + name.Length > maxLength)
+            {
+                break;
+            }
+
+            shown.Add(name);
+        }
+
+        if (shown.Count == 0)
+        {
+            return names.Count == 1 ? "una persona" : $"{names.Count} personas";
+        }
+
+        if (shown.Count < names.Count)
+        {
+            shown.Add($"{names.Count - shown.Count} más");
+        }
+
+        return shown.Count == 1
+            ? shown[0]
+            : $"{string.Join(", ", shown.SkipLast(1))} y {shown[^1]}";
+    }
+
+    private static string GetAssigneeName(TaskAssignee assignee)
+    {
+        return assignee.User?.FullName?.FullName
+            ?? assignee.User?.Email.Value
+            ?? "Usuario";
     }
 
     private async Task RecordAuditAsync(
@@ -830,6 +1017,13 @@ public sealed class TaskService(
             CreatedById: task.UserId,
             CreatedByName: task.Creator?.FullName?.FullName
                 ?? task.Creator?.Email.Value,
+            Assignees: task.Assignees
+                .Select(assignee => new TaskAssigneeResponse(
+                    UserId: assignee.UserId,
+                    Name: GetAssigneeName(assignee),
+                    ProfilePhotoUrl: assignee.User?.ProfilePhotoUrl?.Value))
+                .OrderBy(assignee => assignee.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList(),
             CreatedAt: task.CreatedAt,
             UpdatedAt: task.UpdatedAt
         );

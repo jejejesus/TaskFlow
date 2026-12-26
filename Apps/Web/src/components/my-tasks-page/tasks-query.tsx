@@ -16,20 +16,29 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Search01Icon, Sorting01Icon, Sorting02Icon } from "@hugeicons/core-free-icons";
 import { priorityLabels, taskSortFieldLabels } from "@/lib/util/constants";
 import { toStatusRequest } from "@/lib/api/statuses";
-import { TaskAllowedSortFields, type TaskListQuery } from "@/lib/api/tasks";
+import {
+  ASSIGNED_TO_ME,
+  TaskAllowedSortFields,
+  UNASSIGNED,
+  type TaskListQuery,
+} from "@/lib/api/tasks";
 import { useStatusOptions } from "@/hooks/use-status-options";
 import { StatusLabel } from "@/components/status-label";
+import AssigneeFilter from "./assignee-filter";
 import ProjectFilter from "./project-filter";
 
 export function QueryTasks({
   queryParams,
   projectId,
+  showAssignee,
   reloadKey,
   onQueryChange,
 }: {
   queryParams: TaskListQuery;
   /** Proyecto de la página; sin él, se puede filtrar por proyecto. */
   projectId?: string;
+  /** En un proyecto personal todas las tareas son de su dueño. */
+  showAssignee: boolean;
   reloadKey: number;
   onQueryChange: (updates: Partial<TaskListQuery>) => void;
 }) {
@@ -114,8 +123,17 @@ export function QueryTasks({
         <ProjectFilter
           value={queryParams.ProjectId}
           onValueChange={(ProjectId) =>
-            // Cada proyecto tiene sus propios estatus.
-            onQueryChange({ ProjectId, Status: undefined, StatusId: undefined, Page: 1 })
+            // Cada proyecto tiene sus propios estatus e integrantes.
+            onQueryChange({
+              ProjectId,
+              Status: undefined,
+              StatusId: undefined,
+              Assignee:
+                queryParams.Assignee === ASSIGNED_TO_ME || queryParams.Assignee === UNASSIGNED
+                  ? queryParams.Assignee
+                  : undefined,
+              Page: 1,
+            })
           }
         />
       )}
@@ -189,6 +207,15 @@ export function QueryTasks({
           </Select>
         </ButtonGroup>
       </Field>
+
+      {showAssignee && (
+        <AssigneeFilter
+          projectId={projectId ?? queryParams.ProjectId}
+          reloadKey={reloadKey}
+          value={queryParams.Assignee}
+          onValueChange={(Assignee) => onQueryChange({ Assignee, Page: 1 })}
+        />
+      )}
 
       <Field className="w-full min-w-0 max-md:col-span-2 md:max-w-60">
         <FieldLabel>Ordenar por</FieldLabel>

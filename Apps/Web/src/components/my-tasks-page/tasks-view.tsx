@@ -19,7 +19,7 @@ export default function ViewTasks({
   refreshKey = 0,
   onTasksChanged,
 }: {
-  project?: Pick<ProjectResponse, "id" | "name" | "readOnly">;
+  project?: Pick<ProjectResponse, "id" | "name" | "teamId" | "readOnly">;
   /** Al incrementarse, también se vuelven a pedir las tareas. */
   refreshKey?: number;
   onTasksChanged?: () => void;
@@ -99,7 +99,11 @@ export default function ViewTasks({
         <TasksKanban active={view === "kanban"} onStatusSaved={onTasksChanged} {...viewProps} />
       </TabsContent>
       <TabsContent value="list" keepMounted className="flex-1 min-h-0 overflow-auto">
-        <TasksList active={view === "list"} {...viewProps} />
+        <TasksList
+          active={view === "list"}
+          showAssignee={project?.teamId !== null}
+          {...viewProps}
+        />
       </TabsContent>
       <TaskFormDrawer
         open={formOpen}

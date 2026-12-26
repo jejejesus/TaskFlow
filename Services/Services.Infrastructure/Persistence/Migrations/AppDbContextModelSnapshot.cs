@@ -280,6 +280,24 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.ToTable("ProjectStatuses", (string)null);
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.TaskAssignee", b =>
+                {
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AssignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TaskId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("TaskAssignees", (string)null);
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -647,6 +665,23 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.TaskAssignee", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.TaskItem", null)
+                        .WithMany("Assignees")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>
                 {
                     b.HasOne("Services.Domain.Entities.Project", "Project")
@@ -749,6 +784,11 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("Statuses");
 
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>
+                {
+                    b.Navigation("Assignees");
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.Team", b =>

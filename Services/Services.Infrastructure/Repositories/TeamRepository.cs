@@ -116,19 +116,54 @@ public sealed class TeamRepository(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task UpdateMembershipAsync(
+    public async Task<int> UpdateMembershipAsync(
         TeamMembership membership,
         CancellationToken cancellationToken = default)
     {
-        await dbContext.SaveChangesAsync(cancellationToken);
+        return await SaveMembershipAsync(
+            membership,
+            unassign: !membership.CanBeAssigned,
+            cancellationToken);
     }
 
-    public async Task DeleteMembershipAsync(
+    public async Task<int> DeleteMembershipAsync(
         TeamMembership membership,
         CancellationToken cancellationToken = default)
     {
         dbContext.TeamMemberships.Remove(membership);
+
+        return await SaveMembershipAsync(
+            membership,
+            unassign: true,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// La membresía se guarda primero: si alguien está asignando a esta persona, se espera a que
+    /// termine y esa asignación también se quita.
+    /// </summary>
+    private async Task<int> SaveMembershipAsync(
+        TeamMembership membership,
+        bool unassign,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database
+            .BeginTransactionAsync(cancellationToken);
+
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        var taskCount = unassign
+            ? await dbContext.TaskAssignees
+                .Where(assignee => assignee.UserId == membership.UserId
+                    && dbContext.Tasks.Any(
+                        task => task.Id == assignee.TaskId
+                            && task.Project!.TeamId == membership.TeamId))
+                .ExecuteDeleteAsync(cancellationToken)
+            : 0;
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return taskCount;
     }
 
     public async Task AddInvitationAsync(

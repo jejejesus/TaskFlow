@@ -26,6 +26,9 @@ public sealed class TaskItem
 
     public User? Creator { get; private set; }
 
+    public ICollection<TaskAssignee> Assignees { get; private set; } =
+        new List<TaskAssignee>();
+
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -150,6 +153,37 @@ public sealed class TaskItem
         else
         {
             SetStatus(status);
+        }
+
+        Touch();
+    }
+
+    /// <summary>Deja solo a estas personas como responsables y conserva las que ya lo eran.</summary>
+    public void SetAssignees(IReadOnlyCollection<Guid> userIds)
+    {
+        ArgumentNullException.ThrowIfNull(userIds);
+
+        var removed = Assignees
+            .Where(assignee => !userIds.Contains(assignee.UserId))
+            .ToList();
+        var added = userIds
+            .Distinct()
+            .Where(userId => Assignees.All(assignee => assignee.UserId != userId))
+            .ToList();
+
+        if (removed.Count == 0 && added.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var assignee in removed)
+        {
+            Assignees.Remove(assignee);
+        }
+
+        foreach (var userId in added)
+        {
+            Assignees.Add(new TaskAssignee(Id, userId));
         }
 
         Touch();

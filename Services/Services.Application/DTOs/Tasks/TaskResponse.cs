@@ -17,5 +17,6 @@ public sealed record TaskResponse(
     string? ProjectColor,
     Guid CreatedById,
     string? CreatedByName,
+    IReadOnlyList<TaskAssigneeResponse> Assignees,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);
