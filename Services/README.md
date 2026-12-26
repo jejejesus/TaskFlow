@@ -107,6 +107,7 @@ Las tareas y los proyectos personales solo los ve su dueño. Cuando un proyecto 
 | Ver proyectos y tareas del equipo | Sí | Sí | Sí |
 | Crear, editar y eliminar proyectos y tareas | Sí | Sí | No |
 | Ser responsable de tareas | Sí | Sí | No |
+| Crear, renombrar, ordenar y eliminar listas | Sí | Sí | No |
 | Configurar los estatus de los proyectos | Sí | No | No |
 | Administrar el equipo, integrantes e invitaciones | Sí | No | No |
 | Consultar la auditoría | Sí | No | No |
@@ -132,10 +133,10 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| `POST` | `/api/tasks` | Crear una tarea, con sus responsables |
+| `POST` | `/api/tasks` | Crear una tarea, con su lista y sus responsables |
 | `GET` | `/api/tasks` | Listar las tareas accesibles |
 | `GET` | `/api/tasks/{id}` | Consultar una tarea, con quién la creó y sus responsables |
-| `PUT` | `/api/tasks/{id}` | Actualizar una tarea, sus responsables o moverla de proyecto |
+| `PUT` | `/api/tasks/{id}` | Actualizar una tarea, sus responsables o moverla de lista o proyecto |
 | `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus, con `statusId` o con el grupo en `status` |
 | `DELETE` | `/api/tasks/{id}` | Eliminar una tarea |
 | `GET` | `/api/tasks/{taskId}/mentions` | Listar las menciones de una tarea |
@@ -155,6 +156,10 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `POST` | `/api/projects/{id}/statuses` | Crear un estatus |
 | `PUT` | `/api/projects/{id}/statuses/{statusId}` | Cambiar nombre, color o posición |
 | `DELETE` | `/api/projects/{id}/statuses/{statusId}` | Eliminar un estatus; `moveTo` indica cuál recibe sus tareas |
+| `GET` | `/api/projects/{id}/lists` | Listar las listas del proyecto y cuántas tareas tienen |
+| `POST` | `/api/projects/{id}/lists` | Crear una lista al final |
+| `PUT` | `/api/projects/{id}/lists/{listId}` | Cambiar nombre o posición |
+| `DELETE` | `/api/projects/{id}/lists/{listId}` | Eliminar una lista; sus tareas quedan en el proyecto, sin lista |
 
 ### Equipos
 
@@ -194,7 +199,7 @@ Los contratos completos de cada petición y respuesta están en Scalar.
 
 ## Detalles de uso
 
-### Listas de tareas
+### Consultar tareas
 
 | Parámetro | Valores | Predeterminado |
 | --- | --- | --- |
@@ -205,6 +210,8 @@ Los contratos completos de cada petición y respuesta están en Scalar.
 | `Priority` | `1` Low, `2` Medium, `3` High, `4` Urgent | Todas |
 | `AssigneeId` | Identificador de una persona responsable | Todas |
 | `Unassigned` | `true` para ver solo las tareas sin asignar. No se combina con `AssigneeId` | `false` |
+| `ListId` | Identificador de una lista del proyecto | Todas |
+| `WithoutList` | `true` para ver solo las tareas sin lista. No se combina con `ListId` | `false` |
 | `Search` | Texto del título, hasta 200 caracteres | Ninguno |
 | `SortBy` | `createdAt`, `title`, `dueDate`, `priority`, `status` | `createdAt` |
 | `SortDirection` | `asc`, `desc` | `desc` |
@@ -218,6 +225,14 @@ Cada proyecto define hasta 20 estatus y empieza con Pendiente, En progreso y Com
 - Al crear o editar una tarea, `statusId` elige un estatus y `status`, el primero de un grupo. Sin ellos, una tarea nueva empieza en el primer estatus pendiente.
 - Al mover una tarea de proyecto sin indicar su estatus, pasa al del mismo nombre dentro de su grupo, al primero del grupo o, si el grupo está vacío, al primero pendiente.
 - Las tareas sin proyecto no tienen `statusId` y usan los tres grupos.
+
+### Listas
+
+Una lista agrupa tareas de un proyecto. Es opcional: los proyectos empiezan sin listas y pueden tener hasta 50.
+
+- Al crear o editar una tarea, `listId` elige una lista de su proyecto. Sin él, la tarea queda sin lista, también al editarla.
+- Una tarea sin proyecto no puede tener lista, y la API rechaza la lista de otro proyecto.
+- Al mover una tarea de proyecto, sale de su lista, salvo que `listId` indique una del nuevo proyecto.
 
 ### Responsables
 

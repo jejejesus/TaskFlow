@@ -1,4 +1,5 @@
 import { isGuid } from "./action-result";
+import type { ListFilterValue } from "./lists";
 
 export type { PagedResponse } from "./helper";
 export { ApiError } from "./helper";
@@ -61,6 +62,9 @@ export interface TaskResponse {
   projectId: string | null;
   projectName: string | null;
   projectColor: string | null;
+  /** Lista del proyecto; null si la tarea no está en ninguna. */
+  listId: string | null;
+  listName: string | null;
   createdById: string;
   /** Nombre o, si no lo tiene, correo de quien creó la tarea. */
   createdByName: string | null;
@@ -78,6 +82,8 @@ export interface CreateTaskRequest {
   priority: TaskPriority;
   dueDate: string | null;
   projectId: string | null;
+  /** Lista del proyecto. Con null, la tarea queda sin lista. */
+  listId: string | null;
   /** Grupo o estatus del proyecto. Sin ellos, la API elige el que corresponde. */
   status?: TaskCurrentStatus;
   statusId?: string;
@@ -91,6 +97,8 @@ export interface UpdateTaskRequest {
   priority: TaskPriority;
   dueDate: string | null;
   projectId: string | null;
+  /** Lista del proyecto. Con null, la tarea queda sin lista. */
+  listId: string | null;
   /** Grupo o estatus del proyecto. Sin ellos, la API elige el que corresponde. */
   status?: TaskCurrentStatus;
   statusId?: string;
@@ -112,6 +120,9 @@ export interface GetTasksQuery {
   /** Persona responsable. No se combina con `Unassigned`. */
   AssigneeId?: string;
   Unassigned?: boolean;
+  /** Lista de un proyecto. No se combina con `WithoutList`. */
+  ListId?: string;
+  WithoutList?: boolean;
   Search?: string;
   SortBy?: TaskAllowedSortFields;
   SortDirection?: "asc" | "desc";
@@ -121,10 +132,14 @@ export const ASSIGNED_TO_ME = "me";
 export const UNASSIGNED = "none";
 
 /** Filtros de la lista. La API filtra por proyecto con otra ruta, no con un parámetro. */
-export interface TaskListQuery extends Omit<GetTasksQuery, "AssigneeId" | "Unassigned"> {
+export interface TaskListQuery extends Omit<
+  GetTasksQuery,
+  "AssigneeId" | "Unassigned" | "ListId" | "WithoutList"
+> {
   ProjectId?: string;
   /** `ASSIGNED_TO_ME`, `UNASSIGNED` o el identificador de una persona. */
   Assignee?: string;
+  List?: ListFilterValue;
 }
 
 export function buildTaskQuery(query: GetTasksQuery = {}): string {
@@ -136,6 +151,8 @@ export function buildTaskQuery(query: GetTasksQuery = {}): string {
   if (query.Priority !== undefined) params.set("Priority", String(query.Priority));
   if (query.AssigneeId) params.set("AssigneeId", query.AssigneeId);
   if (query.Unassigned) params.set("Unassigned", "true");
+  if (query.ListId) params.set("ListId", query.ListId);
+  if (query.WithoutList) params.set("WithoutList", "true");
   if (query.Search) params.set("Search", query.Search);
   if (query.SortBy) params.set("SortBy", query.SortBy);
   if (query.SortDirection) params.set("SortDirection", query.SortDirection);

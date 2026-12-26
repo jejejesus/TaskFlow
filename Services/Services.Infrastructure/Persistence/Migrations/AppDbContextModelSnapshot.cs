@@ -237,6 +237,41 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.ToTable("Projects", (string)null);
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.ProjectList", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("ProjectLists", (string)null);
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.ProjectStatus", b =>
                 {
                     b.Property<Guid>("Id")
@@ -313,10 +348,14 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("DueDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("ListId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Priority")
                         .HasColumnType("integer");
 
                     b.Property<Guid?>("ProjectId")
+                        .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
                     b.Property<int>("Status")
@@ -343,6 +382,8 @@ namespace Services.Infrastructure.Persistence.Migrations
                         });
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ListId");
 
                     b.HasIndex("ProjectId");
 
@@ -656,6 +697,15 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("Team");
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.ProjectList", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.ProjectStatus", b =>
                 {
                     b.HasOne("Services.Domain.Entities.Project", null)
@@ -684,6 +734,11 @@ namespace Services.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>
                 {
+                    b.HasOne("Services.Domain.Entities.ProjectList", "List")
+                        .WithMany()
+                        .HasForeignKey("ListId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Services.Domain.Entities.Project", "Project")
                         .WithMany("Tasks")
                         .HasForeignKey("ProjectId")
@@ -701,6 +756,8 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Creator");
+
+                    b.Navigation("List");
 
                     b.Navigation("Project");
 

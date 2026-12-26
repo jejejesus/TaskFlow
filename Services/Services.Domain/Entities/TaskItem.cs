@@ -24,6 +24,11 @@ public sealed class TaskItem
 
     public Project? Project { get; private set; }
 
+    /// <summary>Lista del proyecto. Es null si la tarea no está en ninguna.</summary>
+    public Guid? ListId { get; private set; }
+
+    public ProjectList? List { get; private set; }
+
     public User? Creator { get; private set; }
 
     public ICollection<TaskAssignee> Assignees { get; private set; } =
@@ -140,9 +145,18 @@ public sealed class TaskItem
         Touch();
     }
 
-    /// <summary>Cambia el proyecto y el estatus a la vez, para que nunca queden de proyectos distintos.</summary>
+    /// <summary>
+    /// Cambia el proyecto y el estatus a la vez, para que nunca queden de proyectos distintos. Si
+    /// el proyecto cambia, la tarea sale de su lista.
+    /// </summary>
     public void AssignToProject(Guid? projectId, ProjectStatus? status = null)
     {
+        if (projectId != ProjectId)
+        {
+            ListId = null;
+            List = null;
+        }
+
         ProjectId = projectId;
 
         if (status is null)
@@ -154,6 +168,27 @@ public sealed class TaskItem
         {
             SetStatus(status);
         }
+
+        Touch();
+    }
+
+    /// <summary>Pone la tarea en una lista de su proyecto o, con null, la deja sin lista.</summary>
+    public void SetList(ProjectList? list)
+    {
+        if (list is not null && list.ProjectId != ProjectId)
+        {
+            throw new ArgumentException(
+                "La lista no pertenece al proyecto de la tarea.",
+                nameof(list));
+        }
+
+        if (ListId == list?.Id)
+        {
+            return;
+        }
+
+        ListId = list?.Id;
+        List = list;
 
         Touch();
     }

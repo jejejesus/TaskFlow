@@ -54,7 +54,7 @@ Todavía no hay pruebas automatizadas para la web.
 | `/my-tasks?view=list` | Lista | Tabla con búsqueda, filtros por proyecto, estatus, prioridad y responsable, orden y paginación |
 | `/tasks/[id]` | Lista | Datos de una tarea, con enlace para compartir, edición, cambio de estatus, duplicado y eliminación |
 | `/projects` | Lista | Tarjetas con búsqueda, creación, edición y eliminación |
-| `/projects/[id]?view=kanban` | Lista | Resumen del proyecto y sus tareas en kanban, con una columna por estatus, o lista. Quien administra puede configurar los estatus |
+| `/projects/[id]?view=kanban` | Lista | Resumen del proyecto y sus tareas en kanban, con una columna por estatus, o lista. Quien administra puede configurar los estatus, y quien puede editar administra las listas. `list` filtra por una lista, o por las tareas sin lista con `none` |
 | `/teams` | Lista | Equipos propios, con creación, edición y eliminación, e invitaciones recibidas |
 | `/teams/[id]` | Lista | Proyectos, integrantes y roles; los administradores también gestionan las invitaciones |
 | `/teams/[id]/audit` | Lista | Auditoría del equipo con filtros y paginación, solo para administradores |
@@ -81,7 +81,7 @@ src/
 │   ├── my-tasks-page/    # Lista, kanban y formulario de tareas
 │   ├── notifications-page/ # Lista y filtros de notificaciones
 │   ├── notifications-popover/ # Notificaciones recientes que abre la campana
-│   ├── project-detail-page/ # Encabezado, resumen y estatus de un proyecto
+│   ├── project-detail-page/ # Encabezado, resumen, estatus y listas de un proyecto
 │   ├── projects-page/    # Tarjetas y formulario de proyectos
 │   ├── team-audit-page/  # Tabla y filtros de la auditoría
 │   ├── team-detail-page/ # Proyectos, integrantes e invitaciones de un equipo

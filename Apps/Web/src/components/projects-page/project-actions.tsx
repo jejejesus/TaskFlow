@@ -8,6 +8,7 @@ import {
   Edit03Icon,
   FolderIcon,
   KanbanIcon,
+  LeftToRightListBulletIcon,
   MoreVerticalIcon,
 } from "@hugeicons/core-free-icons";
 import { deleteProject } from "@/actions/projects-actions";
@@ -39,6 +40,7 @@ export default function ProjectActions({
   project,
   onEdit,
   onConfigureStatuses,
+  onManageLists,
   onDeleted,
   trigger = <Button variant="ghost" size="icon" className="size-8" />,
   icon = MoreVerticalIcon,
@@ -51,6 +53,8 @@ export default function ProjectActions({
   onEdit: (project: ProjectResponse) => void;
   /** Sin él, no se ofrece configurar los estatus. */
   onConfigureStatuses?: () => void;
+  /** Sin él, no se ofrece administrar las listas. */
+  onManageLists?: () => void;
   onDeleted: () => void;
   trigger?: ReactElement;
   icon?: IconSvgElement;
@@ -119,6 +123,12 @@ export default function ProjectActions({
                 <DropdownMenuItem onClick={onConfigureStatuses}>
                   <HugeiconsIcon icon={KanbanIcon} />
                   Configurar estatus
+                </DropdownMenuItem>
+              )}
+              {onManageLists && (
+                <DropdownMenuItem onClick={onManageLists}>
+                  <HugeiconsIcon icon={LeftToRightListBulletIcon} />
+                  Administrar listas
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />

@@ -40,6 +40,12 @@ public interface ITaskRepository
         Guid projectId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>La lista, o null si no existe en ese proyecto.</summary>
+    Task<ProjectList?> GetProjectListAsync(
+        Guid projectId,
+        Guid listId,
+        CancellationToken cancellationToken = default);
+
     Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(
         Guid userId,
         TaskQueryRequest query,

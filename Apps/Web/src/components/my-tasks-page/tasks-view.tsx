@@ -4,11 +4,14 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, CheckListIcon, KanbanIcon } from "@hugeicons/core-free-icons";
+import ListFilter from "@/components/my-tasks-page/list-filter";
 import TasksList from "@/components/my-tasks-page/section-tasks-list";
 import TasksKanban from "@/components/my-tasks-page/section-tasks-kanban";
 import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useProjectLists } from "@/hooks/use-project-lists";
+import { parseListFilter, WITHOUT_LIST, type ListFilterValue } from "@/lib/api/lists";
 import type { ProjectResponse } from "@/lib/api/projects";
 import type { TaskResponse } from "@/lib/api/tasks";
 import { cn } from "@/lib/util/utils";
@@ -35,20 +38,32 @@ export default function ViewTasks({
 
   const view = searchParams.get("view") === "list" ? "list" : "kanban";
 
+  const { lists, error: listsError } = useProjectLists(project?.id, reloadKey + refreshKey);
+  const requestedList = project ? parseListFilter(searchParams.get("list")) : undefined;
+  // Una lista eliminada, o el filtro de un proyecto que ya no tiene listas, no se aplica.
+  const listExists =
+    lists === null ||
+    (requestedList === WITHOUT_LIST
+      ? lists.length > 0
+      : lists.some((item) => item.id === requestedList));
+  const list = listExists ? requestedList : undefined;
+
+  const currentQuery = searchParams.toString();
+  const cleanQuery = buildViewQuery(view, list);
+
   useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    const isOnlyView =
-      params.size === 0 ||
-      (params.size === 1 && (params.get("view") === "list" || params.get("view") === "kanban"));
+    if (currentQuery === "" || currentQuery === cleanQuery) return;
 
-    if (isOnlyView) return;
-
-    router.replace(`${pathname}?view=${view}`, { scroll: false });
-  }, [pathname, router, searchParams, view]);
+    router.replace(`${pathname}?${cleanQuery}`, { scroll: false });
+  }, [pathname, router, currentQuery, cleanQuery]);
 
   function handleViewChange(next: string) {
     const nextView = next === "list" ? "list" : "kanban";
-    router.replace(`${pathname}?view=${nextView}`, { scroll: false });
+    router.replace(`${pathname}?${buildViewQuery(nextView, list)}`, { scroll: false });
+  }
+
+  function handleListChange(next: ListFilterValue) {
+    router.replace(`${pathname}?${buildViewQuery(view, next)}`, { scroll: false });
   }
 
   function openForm(task: TaskResponse | null) {
@@ -65,6 +80,7 @@ export default function ViewTasks({
   const viewProps = {
     canCreate,
     projectId: project?.id,
+    list,
     reloadKey: reloadKey + refreshKey,
     onCreate: () => openForm(null),
     onEdit: openForm,
@@ -77,7 +93,17 @@ export default function ViewTasks({
       onValueChange={handleViewChange}
       className={cn("flex min-h-0 flex-1 flex-col", project ? undefined : "max-sm:mt-2 sm:-mt-7.5")}
     >
-      <div className="ml-auto flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        {lists !== null && lists.length > 0 && (
+          <div className="w-full min-w-0 sm:mr-auto sm:w-auto">
+            <ListFilter lists={lists} value={list} onValueChange={handleListChange} />
+          </div>
+        )}
+        {listsError && (
+          <p role="alert" className="mr-auto text-sm text-destructive">
+            No se pudieron cargar las listas. {listsError}
+          </p>
+        )}
         {canCreate && (
           <Button onClick={() => openForm(null)}>
             <HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
@@ -110,8 +136,14 @@ export default function ViewTasks({
         onOpenChange={setFormOpen}
         task={editingTask}
         defaultProject={project}
+        defaultListId={list === WITHOUT_LIST ? undefined : list}
         onSaved={reload}
       />
     </Tabs>
   );
+}
+
+/** La vista y la lista se guardan en la dirección para poder recargar o compartir la página. */
+function buildViewQuery(view: "list" | "kanban", list: ListFilterValue) {
+  return new URLSearchParams(list ? { view, list } : { view }).toString();
 }
