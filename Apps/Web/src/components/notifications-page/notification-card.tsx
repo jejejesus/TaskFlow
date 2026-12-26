@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useMarkAsRead } from "@/hooks/use-mark-as-read";
-import { NotificationType, type NotificationItem } from "@/lib/api/notifications";
+import type { NotificationItem } from "@/lib/api/notifications";
 import { notificationTypeLabels } from "@/lib/util/constants";
 import { cn } from "@/lib/util/utils";
 import DeleteNotificationButton from "./delete-notification-button";
@@ -20,7 +20,7 @@ export default function NotificationCard({
   notification: NotificationItem;
   onChanged: () => void;
 }) {
-  const { type, title, message, actorName, isRead, createdAt, href } = notification;
+  const { type, title, message, actorName, isRead, createdAt, link } = notification;
   const { pending, markAsRead } = useMarkAsRead(notification, onChanged);
 
   return (
@@ -43,13 +43,13 @@ export default function NotificationCard({
         </p>
       </div>
       <div className="flex items-center gap-1">
-        {href && (
+        {link && (
           <Link
-            href={href}
+            href={link.href}
             className={cn(buttonVariants({ variant: "outline" }))}
             onClick={() => void markAsRead()}
           >
-            {type === NotificationType.TeamInvitation ? "Ver equipos" : "Ver proyecto"}
+            {link.label}
           </Link>
         )}
         {!isRead && (

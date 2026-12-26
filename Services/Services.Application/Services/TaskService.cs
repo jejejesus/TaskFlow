@@ -678,6 +678,9 @@ public sealed class TaskService(
             ProjectId: task.ProjectId,
             ProjectName: task.Project?.Name.Value,
             ProjectColor: task.Project?.Color,
+            CreatedById: task.UserId,
+            CreatedByName: task.Creator?.FullName?.FullName
+                ?? task.Creator?.Email.Value,
             CreatedAt: task.CreatedAt,
             UpdatedAt: task.UpdatedAt
         );

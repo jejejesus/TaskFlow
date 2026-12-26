@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { fetchServerApi } from "@/lib/api/fetch-server";
+import { getSafePath } from "@/lib/util/safe-path";
 
 export type AuthActionState = {
   success?: boolean;
@@ -102,7 +103,7 @@ export async function loginAction(
   }
 
   if (shouldRedirect) {
-    redirect("/");
+    redirect(getSafePath(formData.get("next")));
   }
 
   return { success: true };

@@ -68,7 +68,11 @@ export default function Tasks({
               className="flex flex-wrap items-center justify-between gap-3 py-1 first:pt-0 last:pb-0"
             >
               <div className="min-w-0">
-                <p className="truncate py-1">{task.title}</p>
+                <p className="truncate py-1">
+                  <Link href={`/tasks/${task.id}`} className="hover:underline">
+                    {task.title}
+                  </Link>
+                </p>
                 <p className="flex gap-1 text-sm text-muted-foreground">
                   <HugeiconsIcon icon={Calendar05Icon} size={19} />
                   <LocalDateTime value={task.dueDate} />

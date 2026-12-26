@@ -7,7 +7,8 @@ import { getActivityMessage } from "@/lib/util/activity";
 import { activityTypeLabels, DEFAULT_PROJECT_COLOR } from "@/lib/util/constants";
 
 export default function ActivityItem({ event }: { event: ActivityEventResponse }) {
-  const { type, actorName, teamId, projectId, projectName, projectColor, createdAt } = event;
+  const { type, actorName, teamId, taskId, projectId, projectName, projectColor, createdAt } =
+    event;
 
   return (
     <article className="flex flex-col gap-2 rounded-lg border p-3">
@@ -19,8 +20,14 @@ export default function ActivityItem({ event }: { event: ActivityEventResponse }
         </span>
       </div>
       <p className="text-sm wrap-anywhere">{getActivityMessage(event)}</p>
-      {(projectId || teamId) && (
+      {(taskId || projectId || teamId) && (
         <div className="flex flex-wrap items-center gap-2">
+          {/* Al eliminar la tarea, la API borra su identificador del evento. */}
+          {taskId && (
+            <Badge variant="outline" render={<Link href={`/tasks/${taskId}`} />}>
+              Ver tarea
+            </Badge>
+          )}
           {projectId && (
             <Badge
               variant="outline"

@@ -20,6 +20,9 @@ public sealed class TaskRepository(
         await dbContext.Entry(task)
             .Reference(item => item.Project)
             .LoadAsync(cancellationToken);
+        await dbContext.Entry(task)
+            .Reference(item => item.Creator)
+            .LoadAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<TaskItem>> GetAllByUserIdAsync(
@@ -29,6 +32,7 @@ public sealed class TaskRepository(
         return await dbContext.Tasks
             .AsNoTracking()
             .Include(task => task.Project)
+            .Include(task => task.Creator)
             .Where(task => (task.ProjectId == null
                     && task.UserId == userId)
                 || (task.ProjectId != null
@@ -52,6 +56,7 @@ public sealed class TaskRepository(
     {
         return await dbContext.Tasks
             .Include(task => task.Project)
+            .Include(task => task.Creator)
             .FirstOrDefaultAsync(
                 task => task.Id == taskId
                     && ((task.ProjectId == null
@@ -130,6 +135,7 @@ public sealed class TaskRepository(
         IQueryable<TaskItem> tasks = dbContext.Tasks
             .AsNoTracking()
             .Include(task => task.Project)
+            .Include(task => task.Creator)
             .Where(task => (task.ProjectId == null
                     && task.UserId == userId)
                 || (task.ProjectId != null
@@ -217,6 +223,7 @@ public sealed class TaskRepository(
         IQueryable<TaskItem> tasks = dbContext.Tasks
             .AsNoTracking()
             .Include(task => task.Project)
+            .Include(task => task.Creator)
             .Where(task => task.ProjectId == projectId);
 
         // Filtro por estado.

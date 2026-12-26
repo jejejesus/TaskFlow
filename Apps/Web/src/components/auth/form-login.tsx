@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { Suspense, useActionState, useState } from "react";
 import Link from "next/link";
 import { loginAction } from "@/actions/auth-actions";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import NextPathField from "./next-path-field";
 
 export default function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, null);
@@ -21,6 +22,9 @@ export default function LoginForm() {
 
   return (
     <form action={action} onSubmit={handleSubmit}>
+      <Suspense fallback={null}>
+        <NextPathField />
+      </Suspense>
       <FieldGroup>
         {(clientError || state?.error) && (
           <Alert variant="destructive" className="max-w-md">

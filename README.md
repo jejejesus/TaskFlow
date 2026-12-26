@@ -11,7 +11,7 @@ La API va por delante de la web. Esta tabla resume qué se puede usar hoy:
 | Funcionalidad | API | Web |
 | --- | --- | --- |
 | Registro, inicio y cierre de sesión | Disponible | Disponible |
-| Tareas: crear, editar, eliminar, cambiar estatus | Disponible | Disponible, con lista, kanban y duplicado |
+| Tareas: crear, editar, eliminar, cambiar estatus | Disponible | Disponible, con lista, kanban, página de detalle y duplicado |
 | Búsqueda, filtros, orden y paginación de tareas | Disponible | Disponible en la vista de lista |
 | Resumen de inicio | Se arma con las consultas existentes | Disponible |
 | Proyectos | Disponible | Disponible; el equipo solo se elige al crearlos |

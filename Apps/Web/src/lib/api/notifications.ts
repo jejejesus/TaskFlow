@@ -20,9 +20,9 @@ export interface NotificationResponse {
   readAt: string | null;
 }
 
-/** Notificación con la página a la que lleva; `href` es null si ya no hay a dónde ir. */
+/** Notificación con la página a la que lleva; `link` es null si ya no hay a dónde ir. */
 export interface NotificationItem extends NotificationResponse {
-  href: string | null;
+  link: { href: string; label: string } | null;
 }
 
 /** Lo que muestra la campana: las más recientes y el total sin leer. */
