@@ -17,6 +17,7 @@ import {
   type NotificationPreferencesResponse,
   type NotificationResponse,
 } from "./notifications";
+import { buildActivityQuery, type ActivityEventResponse, type GetActivityQuery } from "./activity";
 import { buildAuditQuery, type AuditLogResponse, type GetAuditLogsQuery } from "./audit";
 import type {
   CreateProjectRequest,
@@ -227,6 +228,15 @@ export const serverTeams = {
     return serverApiFetch<void>(`/teams/invitations/${encodeURIComponent(invitationId)}/reject`, {
       method: "POST",
     });
+  },
+};
+
+export const serverActivity = {
+  /** Actividad de los equipos de la persona y la suya fuera de ellos. */
+  list(query: GetActivityQuery = {}) {
+    return serverApiFetch<PagedResponse<ActivityEventResponse>>(
+      `/activity${buildActivityQuery(query)}`,
+    );
   },
 };
 
