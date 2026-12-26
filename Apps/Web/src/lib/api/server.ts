@@ -30,6 +30,7 @@ import type {
   TeamResponse,
   TeamRole,
 } from "./teams";
+import type { MentionSuggestionResponse } from "./mentions";
 import { fetchServerApi } from "./fetch-server";
 
 function apiBaseUrl(): string {
@@ -180,6 +181,12 @@ export const serverTeams = {
     return serverApiFetch<void>(
       `/teams/${encodeURIComponent(id)}/members/${encodeURIComponent(userId)}`,
       { method: "DELETE" },
+    );
+  },
+  /** Hasta diez integrantes cuyo nombre o inicio de correo coincide. */
+  searchMentions(id: string, query: string) {
+    return serverApiFetch<MentionSuggestionResponse[]>(
+      `/teams/${encodeURIComponent(id)}/mentions/search?query=${encodeURIComponent(query)}`,
     );
   },
   /** Solo para administradores del equipo. */

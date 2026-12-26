@@ -60,13 +60,13 @@ Todavía no hay pruebas automatizadas para la web.
 | `/activity` | Vacía | Pendiente |
 | `/notifications` | Lista | Notificaciones con filtros y paginación, para marcar como leídas o eliminar |
 
-El selector de la barra lateral elige el espacio personal o un equipo, y se guarda en la cookie `workspace`. La barra lateral y `/projects` muestran solo los proyectos de ese espacio; la barra muestra hasta cinco. El inicio y `/my-tasks` reúnen todos los espacios. La campana del encabezado muestra cuántas notificaciones hay sin leer y abre un Popover con las cinco más recientes. El contador se actualiza al cargar la página, al abrir la campana y al leer o eliminar. El buscador del encabezado y las opciones Cuenta, Preferencias, Soporte y Feedback, aún no tienen función.
+El selector de la barra lateral elige el espacio personal o un equipo, y se guarda en la cookie `workspace`. La barra lateral y `/projects` muestran solo los proyectos de ese espacio; la barra muestra hasta cinco. El inicio y `/my-tasks` reúnen todos los espacios. La campana del encabezado muestra cuántas notificaciones hay sin leer y abre un Popover con las cinco más recientes. El contador se actualiza al cargar la página, al abrir la campana y al leer o eliminar. Al escribir `@` en el título o la descripción de una tarea de un proyecto de equipo, el formulario sugiere integrantes. El buscador del encabezado y las opciones Cuenta, Preferencias, Soporte y Feedback, aún no tienen función.
 
 ## Estructura
 
 ```text
 src/
-├── actions/              # Server Actions: autenticación, equipos, espacios, notificaciones, proyectos y tareas
+├── actions/              # Server Actions: autenticación, equipos, espacios, menciones, notificaciones, proyectos y tareas
 ├── app/
 │   ├── (auth)/           # Acceso y registro
 │   └── (protected)/      # Páginas que requieren sesión

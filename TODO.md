@@ -69,7 +69,7 @@ La web se reescribió y todavía no cubre lo que la API ya ofrece. Esta fase cie
 - [ ] Página `/activity` con filtros por equipo, proyecto y tipo.
 - [x] Página `/notifications` para leer, marcar y eliminar.
 - [x] Contador de no leídas en la campana del encabezado.
-- [ ] Autocompletar menciones con `@` en el formulario de tareas.
+- [x] Autocompletar menciones con `@` en el formulario de tareas.
 
 ### Correcciones pendientes
 

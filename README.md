@@ -20,7 +20,7 @@ La API va por delante de la web. Esta tabla resume qué se puede usar hoy:
 | Notificaciones | Disponible | Disponible, sin preferencias de correo |
 | Actividad | Disponible | Página creada, sin contenido |
 | Auditoría del equipo | Disponible | Disponible para administradores |
-| Menciones | Disponible | Pendiente |
+| Menciones | Disponible | Disponible; sugiere integrantes al escribir `@` en una tarea |
 | Gantt, metas, sprints y dashboards configurables | Pendiente | Pendiente |
 
 El plan completo está en [TODO.md](TODO.md).
