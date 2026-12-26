@@ -10,6 +10,11 @@ import {
   type TaskResponse,
   type UpdateTaskRequest,
 } from "./tasks";
+import {
+  buildNotificationsQuery,
+  type GetNotificationsQuery,
+  type NotificationResponse,
+} from "./notifications";
 import { buildAuditQuery, type AuditLogResponse, type GetAuditLogsQuery } from "./audit";
 import type {
   CreateProjectRequest,
@@ -72,6 +77,9 @@ async function listAllTaskPages(
 export const serverTasks = {
   list(query: GetTasksQuery = {}) {
     return serverApiFetch<PagedResponse<TaskResponse>>(`/tasks${buildTaskQuery(query)}`);
+  },
+  get(id: string) {
+    return serverApiFetch<TaskResponse>(`/tasks/${encodeURIComponent(id)}`);
   },
   forProject(id: string, query: GetTasksQuery = {}) {
     return serverApiFetch<PagedResponse<TaskResponse>>(
@@ -210,5 +218,27 @@ export const serverTeams = {
     return serverApiFetch<void>(`/teams/invitations/${encodeURIComponent(invitationId)}/reject`, {
       method: "POST",
     });
+  },
+};
+
+export const serverNotifications = {
+  list(query: GetNotificationsQuery = {}) {
+    return serverApiFetch<PagedResponse<NotificationResponse>>(
+      `/notifications${buildNotificationsQuery(query)}`,
+    );
+  },
+  unreadCount() {
+    return serverApiFetch<{ count: number }>("/notifications/unread-count");
+  },
+  markAsRead(id: string) {
+    return serverApiFetch<NotificationResponse>(`/notifications/${encodeURIComponent(id)}/read`, {
+      method: "POST",
+    });
+  },
+  markAllAsRead() {
+    return serverApiFetch<void>("/notifications/read-all", { method: "POST" });
+  },
+  remove(id: string) {
+    return serverApiFetch<void>(`/notifications/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
 };

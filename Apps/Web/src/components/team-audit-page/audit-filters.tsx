@@ -1,19 +1,9 @@
 "use client";
 
-import { Field, FieldLabel } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import FilterSelect, { ALL } from "@/components/filter-select";
 import { AuditAction, type GetAuditLogsQuery } from "@/lib/api/audit";
 import { auditActionLabels } from "@/lib/util/constants";
 import AuditDateFilter from "./audit-date-filter";
-
-const ALL = "all";
 
 /** Estas acciones nunca aparecen en la auditoría de un equipo existente. */
 const HIDDEN_ACTIONS = [AuditAction.TeamDeleted, AuditAction.NotificationPreferencesUpdated];
@@ -58,39 +48,5 @@ export default function AuditFilters({
       />
       <AuditDateFilter from={query.From} to={query.To} onChange={onChange} />
     </div>
-  );
-}
-
-function FilterSelect({
-  id,
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  options: { value: string; label: string }[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Field className="w-full max-w-56">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Select items={options} value={value} onValueChange={(next) => onChange(next ?? ALL)}>
-        <SelectTrigger id={id} className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {options.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-    </Field>
   );
 }

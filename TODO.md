@@ -67,8 +67,8 @@ La web se reescribió y todavía no cubre lo que la API ya ofrece. Esta fase cie
 - [ ] Página de perfil y cambio de contraseña.
 - [ ] Preferencias de notificaciones por correo.
 - [ ] Página `/activity` con filtros por equipo, proyecto y tipo.
-- [ ] Página `/notifications` para leer, marcar y eliminar.
-- [ ] Contador de no leídas en la campana del encabezado.
+- [x] Página `/notifications` para leer, marcar y eliminar.
+- [x] Contador de no leídas en la campana del encabezado.
 - [ ] Autocompletar menciones con `@` en el formulario de tareas.
 
 ### Correcciones pendientes
