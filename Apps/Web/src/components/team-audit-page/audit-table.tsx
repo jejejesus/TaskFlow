@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { AuditLogResponse } from "@/lib/api/audit";
+import { getAuditDescription } from "@/lib/util/audit";
 import { auditActionLabels } from "@/lib/util/constants";
 import { stackedTable } from "@/lib/util/stacked-table";
 import { cn } from "@/lib/util/utils";
@@ -42,7 +43,7 @@ export default function AuditTable({ entries }: { entries: AuditLogResponse[] })
                 stackedTable.full,
               )}
             >
-              {entry.description}
+              {getAuditDescription(entry)}
             </TableCell>
           </TableRow>
         ))}

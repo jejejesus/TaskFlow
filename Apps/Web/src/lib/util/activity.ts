@@ -3,13 +3,13 @@ import { TaskCurrentStatus } from "../api/tasks";
 import { TeamRole } from "../api/teams";
 import { statusLabels, teamRoleLabels } from "./constants";
 
-const statusNames: Record<string, string> = {
+export const statusNames: Record<string, string> = {
   Todo: statusLabels[TaskCurrentStatus.Todo],
   InProgress: statusLabels[TaskCurrentStatus.InProgress],
   Done: statusLabels[TaskCurrentStatus.Done],
 };
 
-const roleNames: Record<string, string> = {
+export const roleNames: Record<string, string> = {
   Admin: teamRoleLabels[TeamRole.Admin],
   Member: teamRoleLabels[TeamRole.Member],
   Viewer: teamRoleLabels[TeamRole.Viewer],
@@ -22,16 +22,19 @@ const namesByType: Partial<Record<ActivityEventType, Record<string, string>>> = 
 };
 
 /**
- * La API termina algunos mensajes con el estatus o el rol en inglés. Solo se traduce esa última
+ * La API termina algunos textos con el estatus o el rol en inglés. Solo se traduce esa última
  * palabra, para no alterar los títulos y nombres que escribió la persona.
  */
+export function translateLastWord(text: string, names: Record<string, string> | undefined): string {
+  if (!names) return text;
+  return text.replace(/(\w+)\.$/, (ending, name: string) =>
+    Object.hasOwn(names, name) ? `${names[name]}.` : ending,
+  );
+}
+
 export function getActivityMessage({
   type,
   message,
 }: Pick<ActivityEventResponse, "type" | "message">): string {
-  const names = namesByType[type];
-  if (!names) return message;
-  return message.replace(/(\w+)\.$/, (ending, name: string) =>
-    Object.hasOwn(names, name) ? `${names[name]}.` : ending,
-  );
+  return translateLastWord(message, namesByType[type]);
 }
