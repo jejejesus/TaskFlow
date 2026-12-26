@@ -1,4 +1,5 @@
 import { AuditAction } from "../api/audit";
+import { NotificationType } from "../api/notifications";
 import { TaskAllowedSortFields, TaskCurrentStatus, TaskPriority } from "../api/tasks";
 import { TeamInvitationStatus, TeamRole } from "../api/teams";
 
@@ -89,4 +90,11 @@ export const auditActionLabels: Record<AuditAction, string> = {
   [AuditAction.TaskUpdated]: "Tarea actualizada",
   [AuditAction.TaskDeleted]: "Tarea eliminada",
   [AuditAction.NotificationPreferencesUpdated]: "Preferencias de notificaciones actualizadas",
+};
+
+export const notificationTypeLabels: Record<NotificationType, string> = {
+  [NotificationType.Mention]: "Mención",
+  [NotificationType.TeamInvitation]: "Invitación",
+  [NotificationType.TeamActivity]: "Actividad del equipo",
+  [NotificationType.System]: "Sistema",
 };

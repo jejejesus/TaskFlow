@@ -1,11 +1,12 @@
+import NotificationsBell from "@/components/notifications-bell";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
-import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { getUnreadCount } from "@/lib/api/notifications-page";
 import { getUser, UserResponse } from "@/lib/api/users";
 import { getWorkspace, getWorkspaceProjects } from "@/lib/api/workspace";
-import { Notification01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import { Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Suspense } from "react";
 
@@ -36,6 +37,11 @@ async function AuthenticatedSidebar() {
   return <AppSidebar user={user} workspace={workspace} projects={projects} />;
 }
 
+async function UnreadBell() {
+  const unread = await getUnreadCount();
+  return <NotificationsBell unread={unread.ok ? unread.data : undefined} />;
+}
+
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <SidebarProvider>
@@ -46,13 +52,13 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </Suspense>
       <SidebarInset>
         <header className="flex h-16 shrink-0 items-center justify-between gap-2">
-          <div className="flex items-center gap-2 px-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
             <Separator
               orientation="vertical"
               className="mr-2 data-vertical:h-4 data-vertical:self-auto"
             />
-            <InputGroup className="w-sm">
+            <InputGroup className="w-full max-w-sm">
               <InputGroupInput placeholder="Buscar..." />
               <InputGroupAddon>
                 <HugeiconsIcon icon={Search01Icon} />
@@ -61,9 +67,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             </InputGroup>
           </div>
 
-          <Button variant="outline" size="icon" className="mx-4">
-            <HugeiconsIcon icon={Notification01Icon} strokeWidth={2} className="size-4" />
-          </Button>
+          <Suspense fallback={<NotificationsBell />}>
+            <UnreadBell />
+          </Suspense>
         </header>
 
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">{children}</div>

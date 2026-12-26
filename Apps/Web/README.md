@@ -58,15 +58,15 @@ Todavía no hay pruebas automatizadas para la web.
 | `/teams/[id]` | Lista | Proyectos, integrantes y roles; los administradores también gestionan las invitaciones |
 | `/teams/[id]/audit` | Lista | Auditoría del equipo con filtros y paginación, solo para administradores |
 | `/activity` | Vacía | Pendiente |
-| `/notifications` | Vacía | Pendiente |
+| `/notifications` | Lista | Notificaciones con filtros y paginación, para marcar como leídas o eliminar |
 
-El selector de la barra lateral elige el espacio personal o un equipo, y se guarda en la cookie `workspace`. La barra lateral y `/projects` muestran solo los proyectos de ese espacio; la barra muestra hasta cinco. El inicio y `/my-tasks` reúnen todos los espacios. El buscador y la campana del encabezado, y las opciones Cuenta, Preferencias, Soporte y Feedback, aún no tienen función.
+El selector de la barra lateral elige el espacio personal o un equipo, y se guarda en la cookie `workspace`. La barra lateral y `/projects` muestran solo los proyectos de ese espacio; la barra muestra hasta cinco. El inicio y `/my-tasks` reúnen todos los espacios. La campana del encabezado muestra cuántas notificaciones hay sin leer; se actualiza al cargar la página y al leer o eliminar. El buscador del encabezado y las opciones Cuenta, Preferencias, Soporte y Feedback, aún no tienen función.
 
 ## Estructura
 
 ```text
 src/
-├── actions/              # Server Actions: autenticación, equipos, espacios, proyectos y tareas
+├── actions/              # Server Actions: autenticación, equipos, espacios, notificaciones, proyectos y tareas
 ├── app/
 │   ├── (auth)/           # Acceso y registro
 │   └── (protected)/      # Páginas que requieren sesión
@@ -74,6 +74,7 @@ src/
 │   ├── auth/             # Formularios de acceso y registro
 │   ├── main-page/        # Secciones del inicio
 │   ├── my-tasks-page/    # Lista, kanban y formulario de tareas
+│   ├── notifications-page/ # Lista y filtros de notificaciones
 │   ├── project-detail-page/ # Encabezado y resumen de un proyecto
 │   ├── projects-page/    # Tarjetas y formulario de proyectos
 │   ├── team-audit-page/  # Tabla y filtros de la auditoría
