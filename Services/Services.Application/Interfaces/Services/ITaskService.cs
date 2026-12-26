@@ -19,6 +19,12 @@ public interface ITaskService
         Guid taskId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Subtareas en orden de creación.</summary>
+    Task<IReadOnlyList<TaskResponse>> GetSubtasksAsync(
+        Guid userId,
+        Guid taskId,
+        CancellationToken cancellationToken = default);
+
     Task<TaskResponse> UpdateAsync(
         Guid userId,
         Guid taskId,

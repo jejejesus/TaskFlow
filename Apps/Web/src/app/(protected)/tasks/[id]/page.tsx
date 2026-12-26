@@ -19,10 +19,20 @@ async function TaskData({ params }: { params: Promise<{ id: string }> }) {
       getReadOnlyProjectIds(),
     ]);
     const [shownTask] = markReadOnlyTasks([task], readOnlyProjects);
-    const statuses = task.projectId
-      ? (await serverStatuses.list(task.projectId)).map(toStatusOption)
-      : groupStatusOptions;
-    return <TaskDetail key={id} task={shownTask} statuses={statuses} />;
+    const [statuses, subtasks] = await Promise.all([
+      task.projectId
+        ? serverStatuses.list(task.projectId).then((items) => items.map(toStatusOption))
+        : groupStatusOptions,
+      task.subtaskCount > 0 ? serverTasks.subtasks(id) : [],
+    ]);
+    return (
+      <TaskDetail
+        key={id}
+        task={shownTask}
+        subtasks={markReadOnlyTasks(subtasks, readOnlyProjects)}
+        statuses={statuses}
+      />
+    );
   } catch (error) {
     // La API responde 404 tanto si no existe como si la persona no tiene acceso.
     if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {

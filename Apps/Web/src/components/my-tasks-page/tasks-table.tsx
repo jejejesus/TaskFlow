@@ -14,6 +14,7 @@ import { cn } from "@/lib/util/utils";
 import { Badge } from "@/components/ui/badge";
 import LocalDateTime from "@/components/local-datetime";
 import { TaskStatusBadge } from "@/components/status-label";
+import SubtaskProgress from "@/components/subtask-progress";
 import TaskAssignees from "@/components/task-assignees";
 import TaskDueBadge from "@/components/task-due-badge";
 import type { StatusOption } from "@/lib/api/statuses";
@@ -59,6 +60,19 @@ export default function TableTasks({
               <Link href={`/tasks/${task.id}`} className="hover:underline">
                 {task.title}
               </Link>
+              {task.parentTaskId && (
+                <p className="truncate text-xs font-normal text-muted-foreground">
+                  Subtarea de{" "}
+                  <Link
+                    href={`/tasks/${task.parentTaskId}`}
+                    title={task.parentTaskTitle ?? undefined}
+                    className="hover:underline"
+                  >
+                    {task.parentTaskTitle}
+                  </Link>
+                </p>
+              )}
+              <SubtaskProgress task={task} />
             </TableCell>
             <TableCell
               className={cn(
@@ -121,6 +135,7 @@ export default function TableTasks({
                   onEdit={onEdit}
                   onStatusChange={onStatusChange}
                   onDuplicated={onChanged}
+                  onConverted={onChanged}
                   onDeleted={onChanged}
                 />
               )}

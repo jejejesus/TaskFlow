@@ -29,7 +29,17 @@ public sealed class TaskItem
 
     public ProjectList? List { get; private set; }
 
+    /// <summary>Tarea principal. Es null si la tarea no es una subtarea.</summary>
+    public Guid? ParentTaskId { get; private set; }
+
+    public TaskItem? ParentTask { get; private set; }
+
     public User? Creator { get; private set; }
+
+    /// <summary>
+    /// Dueño de una tarea sin proyecto. Una subtarea es de quien sea dueño de su tarea principal.
+    /// </summary>
+    public Guid OwnerId => ParentTask?.UserId ?? UserId;
 
     public ICollection<TaskAssignee> Assignees { get; private set; } =
         new List<TaskAssignee>();
@@ -189,6 +199,40 @@ public sealed class TaskItem
 
         ListId = list?.Id;
         List = list;
+
+        Touch();
+    }
+
+    /// <summary>
+    /// Convierte la tarea en subtarea de otra o, con null, en una tarea principal. Solo hay un
+    /// nivel, así que tampoco puede haber ciclos.
+    /// </summary>
+    public void SetParent(TaskItem? parent)
+    {
+        if (parent is not null)
+        {
+            if (parent.Id == Id || parent.ParentTaskId is not null)
+            {
+                throw new ArgumentException(
+                    "La tarea principal no puede ser la misma tarea ni una subtarea.",
+                    nameof(parent));
+            }
+
+            if (parent.ProjectId != ProjectId || parent.ListId != ListId)
+            {
+                throw new ArgumentException(
+                    "La subtarea debe estar en el proyecto y la lista de su tarea principal.",
+                    nameof(parent));
+            }
+        }
+
+        if (ParentTaskId == parent?.Id)
+        {
+            return;
+        }
+
+        ParentTaskId = parent?.Id;
+        ParentTask = parent;
 
         Touch();
     }

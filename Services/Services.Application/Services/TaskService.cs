@@ -19,6 +19,8 @@ public sealed class TaskService(
     IAuditLogService? auditLogService = null
 ) : ITaskService
 {
+    public const int MaxSubtasksPerTask = 100;
+
     public async Task<TaskResponse> CreateAsync(
         Guid userId,
         CreateTaskRequest request,
@@ -33,49 +35,10 @@ public sealed class TaskService(
 
         ValidatePriority(request.Priority);
 
-        var teamId = await ValidateProjectAsync(
-            request.ProjectId,
-            userId,
-            cancellationToken
-        );
-
-        await EnsureCanContributeToTeamAsync(
-            teamId,
-            userId,
-            cancellationToken
-        );
-
-        var statuses = await GetStatusesAsync(
-            request.ProjectId,
+        var (task, teamId) = await taskRepository.RunExclusiveAsync(
+            GetTaskIds(request.ParentTaskId),
+            () => SaveNewAsync(userId, request, title, description, cancellationToken),
             cancellationToken);
-        var group = request.Status ?? TaskCurrentStatus.Todo;
-        var status = ResolveStatus(statuses, request.StatusId, group);
-        var list = await ResolveListAsync(
-            request.ProjectId,
-            request.ListId,
-            cancellationToken);
-
-        var task = TaskItem.Create(
-            userId: userId,
-            title: title,
-            description: description,
-            priority: request.Priority,
-            dueDate: request.DueDate,
-            projectId: request.ProjectId,
-            projectStatus: status,
-            group: group
-        );
-
-        task.SetList(list);
-
-        task.SetAssignees(await ResolveAssigneesAsync(
-            request.AssigneeIds,
-            currentIds: [],
-            teamId,
-            ownerId: userId,
-            cancellationToken));
-
-        await taskRepository.AddAsync(task, cancellationToken);
 
         await RecordActivityAsync(
             userId,
@@ -108,7 +71,76 @@ public sealed class TaskService(
             teamId,
             cancellationToken);
 
-        return MapToResponse(task);
+        return await MapToResponseAsync(task, cancellationToken);
+    }
+
+    private async Task<(TaskItem Task, Guid? TeamId)> SaveNewAsync(
+        Guid userId,
+        CreateTaskRequest request,
+        TaskTitle title,
+        TaskDescription? description,
+        CancellationToken cancellationToken)
+    {
+        var parent = await ResolveParentAsync(
+            userId,
+            request.ParentTaskId,
+            cancellationToken);
+        var (projectId, listId) = ResolveLocation(
+            parent,
+            request.ProjectId,
+            request.ListId);
+
+        var teamId = await ValidateProjectAsync(
+            projectId,
+            userId,
+            cancellationToken
+        );
+
+        await EnsureCanContributeToTeamAsync(
+            teamId,
+            userId,
+            cancellationToken
+        );
+
+        if (parent is not null)
+        {
+            await EnsureHasRoomForSubtaskAsync(parent.Id, cancellationToken);
+        }
+
+        var statuses = await GetStatusesAsync(
+            projectId,
+            cancellationToken);
+        var group = request.Status ?? TaskCurrentStatus.Todo;
+        var status = ResolveStatus(statuses, request.StatusId, group);
+        var list = await ResolveListAsync(
+            projectId,
+            listId,
+            cancellationToken);
+
+        var task = TaskItem.Create(
+            userId: userId,
+            title: title,
+            description: description,
+            priority: request.Priority,
+            dueDate: request.DueDate,
+            projectId: projectId,
+            projectStatus: status,
+            group: group
+        );
+
+        task.SetList(list);
+        task.SetParent(parent);
+
+        task.SetAssignees(await ResolveAssigneesAsync(
+            request.AssigneeIds,
+            currentIds: [],
+            teamId,
+            ownerId: userId,
+            cancellationToken));
+
+        await taskRepository.AddAsync(task, cancellationToken);
+
+        return (task, teamId);
     }
 
     public async Task<IReadOnlyList<TaskResponse>> GetAllAsync(
@@ -122,7 +154,7 @@ public sealed class TaskService(
             cancellationToken
         );
 
-        return tasks.Select(MapToResponse).ToList();
+        return await MapToResponseAsync(tasks, cancellationToken);
     }
 
     public async Task<TaskResponse> GetByIdAsync(
@@ -138,7 +170,24 @@ public sealed class TaskService(
             cancellationToken
         );
 
-        return MapToResponse(task);
+        return await MapToResponseAsync(task, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<TaskResponse>> GetSubtasksAsync(
+        Guid userId,
+        Guid taskId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateIdentifiers(userId, taskId);
+
+        // El acceso a las subtareas es el mismo que a su tarea principal.
+        await GetOwnedTaskAsync(userId, taskId, cancellationToken);
+
+        var subtasks = await taskRepository.GetSubtasksAsync(
+            taskId,
+            cancellationToken);
+
+        return await MapToResponseAsync(subtasks, cancellationToken);
     }
 
     public async Task<TaskResponse> UpdateAsync(
@@ -151,6 +200,64 @@ public sealed class TaskService(
 
         ValidateIdentifiers(userId, taskId);
 
+        var (task, teamId, statusChanged, previousAssignees) =
+            await taskRepository.RunExclusiveAsync(
+                GetTaskIds(taskId, request.ParentTaskId),
+                () => SaveChangesAsync(userId, taskId, request, cancellationToken),
+                cancellationToken);
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.TaskUpdated,
+            $"Actualizó la tarea '{task.Title.Value}'.",
+            teamId,
+            task.ProjectId,
+            task.Id,
+            cancellationToken);
+
+        if (statusChanged)
+        {
+            await RecordActivityAsync(
+                userId,
+                ActivityEventType.TaskStatusChanged,
+                DescribeStatusChange(task),
+                teamId,
+                task.ProjectId,
+                task.Id,
+                cancellationToken);
+        }
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.TaskUpdated,
+            "Task",
+            $"Actualizó la tarea '{task.Title.Value}'.",
+            task.Id,
+            teamId,
+            cancellationToken);
+
+        await RecordAssigneeChangesAsync(
+            userId,
+            task,
+            previousAssignees,
+            teamId,
+            cancellationToken);
+
+        await ProcessMentionsAsync(
+            userId,
+            task,
+            teamId,
+            cancellationToken);
+
+        return await MapToResponseAsync(task, cancellationToken);
+    }
+
+    private async Task<UpdatedTask> SaveChangesAsync(
+        Guid userId,
+        Guid taskId,
+        UpdateTaskRequest request,
+        CancellationToken cancellationToken)
+    {
         var task = await GetOwnedTaskAsync(
             userId,
             taskId,
@@ -168,8 +275,17 @@ public sealed class TaskService(
 
         ValidatePriority(request.Priority);
 
-        var teamId = await ValidateProjectAsync(
+        var parent = await ResolveParentAsync(
+            userId,
+            request.ParentTaskId,
+            cancellationToken);
+        var (projectId, listId) = ResolveLocation(
+            parent,
             request.ProjectId,
+            request.ListId);
+
+        var teamId = await ValidateProjectAsync(
+            projectId,
             userId,
             cancellationToken
         );
@@ -180,8 +296,29 @@ public sealed class TaskService(
             cancellationToken
         );
 
+        var subtasks = await taskRepository.GetSubtasksAsync(
+            taskId,
+            cancellationToken);
+
+        if (parent is not null && parent.Id != task.ParentTaskId)
+        {
+            if (parent.Id == taskId)
+            {
+                throw new ValidationException(
+                    "Una tarea no puede ser subtarea de sí misma.");
+            }
+
+            if (subtasks.Count > 0)
+            {
+                throw new ValidationException(
+                    "Una tarea con subtareas no se puede convertir en subtarea.");
+            }
+
+            await EnsureHasRoomForSubtaskAsync(parent.Id, cancellationToken);
+        }
+
         var statuses = await GetStatusesAsync(
-            request.ProjectId,
+            projectId,
             cancellationToken);
         var group = request.Status ?? task.Status;
         var status = request.StatusId is null && request.Status is null
@@ -189,18 +326,19 @@ public sealed class TaskService(
             : ResolveStatus(statuses, request.StatusId, group, task.StatusId);
 
         var list = await ResolveListAsync(
-            request.ProjectId,
-            request.ListId,
+            projectId,
+            listId,
             cancellationToken);
 
         var previousAssignees = task.Assignees.ToList();
         // Un proyecto personal solo lo ve su dueño, así que es quien edita. Sin proyecto, la tarea
-        // es de quien la creó.
+        // es de quien la creó, o de quien creó su tarea principal.
+        var ownerId = projectId is null ? (parent ?? task).UserId : userId;
         var assigneeIds = await ResolveAssigneesAsync(
             request.AssigneeIds,
             previousAssignees.Select(assignee => assignee.UserId).ToList(),
             teamId,
-            ownerId: request.ProjectId is null ? task.UserId : userId,
+            ownerId,
             cancellationToken);
 
         task.UpdateDetails(
@@ -213,65 +351,55 @@ public sealed class TaskService(
         var previousStatusId = task.StatusId;
         var previousGroup = task.Status;
 
-        task.AssignToProject(request.ProjectId, status);
+        var projectChanged = projectId != task.ProjectId;
+
+        task.AssignToProject(projectId, status);
 
         SetStatus(task, status, group);
 
         task.SetList(list);
 
+        task.SetParent(parent);
+
         task.SetAssignees(assigneeIds);
+
+        foreach (var subtask in subtasks)
+        {
+            if (projectChanged)
+            {
+                var subtaskGroup = subtask.Status;
+                var subtaskStatus = FindEquivalentStatus(statuses, subtask);
+                var subtaskAssigneeIds = await ResolveAssigneesAsync(
+                    requestedIds: null,
+                    subtask.Assignees.Select(assignee => assignee.UserId).ToList(),
+                    teamId,
+                    ownerId,
+                    cancellationToken);
+
+                subtask.AssignToProject(projectId, subtaskStatus);
+                SetStatus(subtask, subtaskStatus, subtaskGroup);
+                subtask.SetAssignees(subtaskAssigneeIds);
+            }
+
+            subtask.SetList(list);
+        }
 
         await taskRepository.UpdateAsync(task, cancellationToken);
 
         // AssignToProject solo cambia el identificador; el teamId ya se
         // resolvió a partir del proyecto destino.
-        var teamIdAfterUpdate = teamId;
-
-        await RecordActivityAsync(
-            userId,
-            ActivityEventType.TaskUpdated,
-            $"Actualizó la tarea '{task.Title.Value}'.",
-            teamIdAfterUpdate,
-            task.ProjectId,
-            task.Id,
-            cancellationToken);
-
-        if (task.StatusId != previousStatusId || task.Status != previousGroup)
-        {
-            await RecordActivityAsync(
-                userId,
-                ActivityEventType.TaskStatusChanged,
-                DescribeStatusChange(task),
-                teamIdAfterUpdate,
-                task.ProjectId,
-                task.Id,
-                cancellationToken);
-        }
-
-        await RecordAuditAsync(
-            userId,
-            AuditAction.TaskUpdated,
-            "Task",
-            $"Actualizó la tarea '{task.Title.Value}'.",
-            task.Id,
-            teamIdAfterUpdate,
-            cancellationToken);
-
-        await RecordAssigneeChangesAsync(
-            userId,
+        return new UpdatedTask(
             task,
-            previousAssignees,
-            teamIdAfterUpdate,
-            cancellationToken);
-
-        await ProcessMentionsAsync(
-            userId,
-            task,
-            teamIdAfterUpdate,
-            cancellationToken);
-
-        return MapToResponse(task);
+            teamId,
+            StatusChanged: task.StatusId != previousStatusId || task.Status != previousGroup,
+            previousAssignees);
     }
+
+    private sealed record UpdatedTask(
+        TaskItem Task,
+        Guid? TeamId,
+        bool StatusChanged,
+        IReadOnlyCollection<TaskAssignee> PreviousAssignees);
 
     public async Task<TaskResponse> ChangeStatusAsync(
         Guid userId,
@@ -333,7 +461,7 @@ public sealed class TaskService(
             teamIdAfterStatusChange,
             cancellationToken);
 
-        return MapToResponse(task);
+        return await MapToResponseAsync(task, cancellationToken);
     }
 
     public async Task DeleteAsync(
@@ -343,6 +471,18 @@ public sealed class TaskService(
     {
         ValidateIdentifiers(userId, taskId);
 
+        await taskRepository.RunExclusiveAsync(
+            GetTaskIds(taskId),
+            () => DeleteLockedAsync(userId, taskId, cancellationToken),
+            cancellationToken);
+    }
+
+    /// <summary>Devuelve cuántas subtareas se eliminaron con la tarea.</summary>
+    private async Task<int> DeleteLockedAsync(
+        Guid userId,
+        Guid taskId,
+        CancellationToken cancellationToken)
+    {
         var task = await GetOwnedTaskAsync(
             userId,
             taskId,
@@ -356,11 +496,21 @@ public sealed class TaskService(
         );
 
         var teamIdForDelete = task.Project?.TeamId;
+        var counts = await taskRepository.GetSubtaskCountsAsync(
+            [taskId],
+            cancellationToken);
+        var subtaskCount = counts.GetValueOrDefault(taskId).Total;
+        var message = subtaskCount switch
+        {
+            0 => $"Eliminó la tarea '{task.Title.Value}'.",
+            1 => $"Eliminó la tarea '{task.Title.Value}' y su subtarea.",
+            _ => $"Eliminó la tarea '{task.Title.Value}' y sus {subtaskCount} subtareas."
+        };
 
         await RecordActivityAsync(
             userId,
             ActivityEventType.TaskDeleted,
-            $"Eliminó la tarea '{task.Title.Value}'.",
+            message,
             teamIdForDelete,
             task.ProjectId,
             task.Id,
@@ -370,12 +520,14 @@ public sealed class TaskService(
             userId,
             AuditAction.TaskDeleted,
             "Task",
-            $"Eliminó la tarea '{task.Title.Value}'.",
+            message,
             task.Id,
             teamIdForDelete,
             cancellationToken);
 
         await taskRepository.DeleteAsync(task, cancellationToken);
+
+        return subtaskCount;
     }
 
     public async Task<PagedResponse<TaskResponse>> GetAllAsync(
@@ -399,7 +551,7 @@ public sealed class TaskService(
         );
 
         return new PagedResponse<TaskResponse>(
-            Items: items.Select(MapToResponse).ToList(),
+            Items: await MapToResponseAsync(items, cancellationToken),
             Page: query.Page,
             PageSize: query.PageSize,
             TotalCount: totalCount,
@@ -419,6 +571,12 @@ public sealed class TaskService(
         {
             throw new ValidationException(
                 "El identificador del proyecto no es válido.");
+        }
+
+        if (query.WithoutProject)
+        {
+            throw new ValidationException(
+                "No se pueden pedir tareas sin proyecto dentro de un proyecto.");
         }
 
         var normalizedQuery = ValidateAndNormalizeQuery(query);
@@ -445,7 +603,7 @@ public sealed class TaskService(
             totalCount / (double)normalizedQuery.PageSize);
 
         return new PagedResponse<TaskResponse>(
-            Items: items.Select(MapToResponse).ToList(),
+            Items: await MapToResponseAsync(items, cancellationToken),
             Page: normalizedQuery.Page,
             PageSize: normalizedQuery.PageSize,
             TotalCount: totalCount,
@@ -466,6 +624,69 @@ public sealed class TaskService(
         return task ?? throw new KeyNotFoundException(
             "La tarea no existe."
         );
+    }
+
+    private static List<Guid> GetTaskIds(params Guid?[] taskIds)
+    {
+        return taskIds.OfType<Guid>().Distinct().ToList();
+    }
+
+    private async Task<TaskItem?> ResolveParentAsync(
+        Guid userId,
+        Guid? parentTaskId,
+        CancellationToken cancellationToken)
+    {
+        if (parentTaskId is null)
+        {
+            return null;
+        }
+
+        var parent = await taskRepository.GetByIdAsync(
+                parentTaskId.Value,
+                userId,
+                cancellationToken)
+            ?? throw new KeyNotFoundException("La tarea principal no existe.");
+
+        return parent.ParentTaskId is null
+            ? parent
+            : throw new ValidationException(
+                "Una subtarea no puede tener subtareas.");
+    }
+
+    /// <summary>Una subtarea siempre está en el proyecto y la lista de su tarea principal.</summary>
+    private static (Guid? ProjectId, Guid? ListId) ResolveLocation(
+        TaskItem? parent,
+        Guid? projectId,
+        Guid? listId)
+    {
+        if (parent is null)
+        {
+            return (projectId, listId);
+        }
+
+        if ((projectId is not null && projectId != parent.ProjectId)
+            || (listId is not null && listId != parent.ListId))
+        {
+            throw new ValidationException(
+                "La subtarea debe estar en el proyecto y la lista de su tarea principal.");
+        }
+
+        return (parent.ProjectId, parent.ListId);
+    }
+
+    private async Task EnsureHasRoomForSubtaskAsync(
+        Guid parentTaskId,
+        CancellationToken cancellationToken)
+    {
+        var counts = await taskRepository.GetSubtaskCountsAsync(
+            [parentTaskId],
+            cancellationToken);
+
+        if (counts.GetValueOrDefault(parentTaskId).Total >= MaxSubtasksPerTask)
+        {
+            throw new ValidationException(
+                $"Una tarea puede tener hasta {MaxSubtasksPerTask} subtareas.");
+        }
     }
 
     private async Task<Guid?> ValidateProjectAsync(
@@ -709,7 +930,7 @@ public sealed class TaskService(
     {
         if (task.Project?.TeamId is not Guid teamId)
         {
-            if (task.UserId != userId)
+            if (task.OwnerId != userId)
             {
                 throw new KeyNotFoundException("La tarea no existe.");
             }
@@ -1041,7 +1262,31 @@ public sealed class TaskService(
             cancellationToken);
     }
 
-    private static TaskResponse MapToResponse(TaskItem task)
+    private async Task<TaskResponse> MapToResponseAsync(
+        TaskItem task,
+        CancellationToken cancellationToken)
+    {
+        return (await MapToResponseAsync([task], cancellationToken))[0];
+    }
+
+    private async Task<IReadOnlyList<TaskResponse>> MapToResponseAsync(
+        IReadOnlyList<TaskItem> tasks,
+        CancellationToken cancellationToken)
+    {
+        var parentIds = tasks
+            .Where(task => task.ParentTaskId is null)
+            .Select(task => task.Id)
+            .ToList();
+        IReadOnlyDictionary<Guid, SubtaskCounts> counts = parentIds.Count > 0
+            ? await taskRepository.GetSubtaskCountsAsync(parentIds, cancellationToken)
+            : new Dictionary<Guid, SubtaskCounts>();
+
+        return tasks
+            .Select(task => MapToResponse(task, counts.GetValueOrDefault(task.Id)))
+            .ToList();
+    }
+
+    private static TaskResponse MapToResponse(TaskItem task, SubtaskCounts subtasks)
     {
         return new TaskResponse(
             Id: task.Id,
@@ -1059,6 +1304,10 @@ public sealed class TaskService(
             ProjectColor: task.Project?.Color,
             ListId: task.ListId,
             ListName: task.List?.Name,
+            ParentTaskId: task.ParentTaskId,
+            ParentTaskTitle: task.ParentTask?.Title.Value,
+            SubtaskCount: subtasks.Total,
+            CompletedSubtaskCount: subtasks.Completed,
             CreatedById: task.UserId,
             CreatedByName: task.Creator?.FullName?.FullName
                 ?? task.Creator?.Email.Value,

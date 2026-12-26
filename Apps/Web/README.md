@@ -52,7 +52,7 @@ Todavía no hay pruebas automatizadas para la web.
 | `/` | Parcial | Resumen, tareas recientes y proyectos. Los botones para crear aún no funcionan |
 | `/my-tasks?view=kanban` | Lista | Tablero por grupo de estatus, con arrastre mediante puntero o teclado |
 | `/my-tasks?view=list` | Lista | Tabla con búsqueda, filtros por proyecto, estatus, prioridad y responsable, orden y paginación |
-| `/tasks/[id]` | Lista | Datos de una tarea, con enlace para compartir, edición, cambio de estatus, duplicado y eliminación |
+| `/tasks/[id]` | Lista | Datos de una tarea y sus subtareas con avance, con enlace para compartir, edición, cambio de estatus, duplicado, conversión en subtarea y eliminación |
 | `/projects` | Lista | Tarjetas con búsqueda, creación, edición y eliminación |
 | `/projects/[id]?view=kanban` | Lista | Resumen del proyecto y sus tareas en kanban, con una columna por estatus, o lista. Quien administra puede configurar los estatus, y quien puede editar administra las listas. `list` filtra por una lista, o por las tareas sin lista con `none` |
 | `/teams` | Lista | Equipos propios, con creación, edición y eliminación, e invitaciones recibidas |
@@ -63,7 +63,7 @@ Todavía no hay pruebas automatizadas para la web.
 | `/account` | Lista | Perfil y cambio de contraseña |
 | `/account?tab=preferences` | Lista | Preferencias de notificaciones por correo |
 
-El selector de la barra lateral elige el espacio personal o un equipo, y se guarda en la cookie `workspace`. La barra lateral y `/projects` muestran solo los proyectos de ese espacio; la barra muestra hasta cinco. El inicio, `/my-tasks` y `/activity` reúnen todos los espacios. La campana del encabezado muestra cuántas notificaciones hay sin leer y abre un Popover con las cinco más recientes. El contador se actualiza al cargar la página, al abrir la campana y al leer o eliminar. Al escribir `@` en el título o la descripción de una tarea de un proyecto de equipo, el formulario sugiere integrantes. Las tareas de equipo pueden tener varios responsables, que se eligen en el formulario; el inicio, la lista y el kanban muestran sus fotos o iniciales. El inicio, la lista y el kanban señalan las tareas vencidas y las que vencen en los próximos dos días, según la zona horaria del navegador. El buscador del encabezado aún no tiene función.
+El selector de la barra lateral elige el espacio personal o un equipo, y se guarda en la cookie `workspace`. La barra lateral y `/projects` muestran solo los proyectos de ese espacio; la barra muestra hasta cinco. El inicio, `/my-tasks` y `/activity` reúnen todos los espacios. La campana del encabezado muestra cuántas notificaciones hay sin leer y abre un Popover con las cinco más recientes. El contador se actualiza al cargar la página, al abrir la campana y al leer o eliminar. Al escribir `@` en el título o la descripción de una tarea de un proyecto de equipo, el formulario sugiere integrantes. Las tareas de equipo pueden tener varios responsables, que se eligen en el formulario; el inicio, la lista y el kanban muestran sus fotos o iniciales. La lista y el kanban muestran solo tareas principales, con el avance de sus subtareas; al buscar o filtrar en la lista por estatus, prioridad o responsable, también aparecen las subtareas que coinciden. Al terminar una tarea con subtareas abiertas, la web pide confirmar. El inicio, la lista y el kanban señalan las tareas vencidas y las que vencen en los próximos dos días, según la zona horaria del navegador. El buscador del encabezado aún no tiene función.
 
 ## Estructura
 

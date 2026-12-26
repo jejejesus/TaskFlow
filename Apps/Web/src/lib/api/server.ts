@@ -95,13 +95,16 @@ export const serverTasks = {
   get(id: string) {
     return serverApiFetch<TaskResponse>(`/tasks/${encodeURIComponent(id)}`);
   },
+  subtasks(id: string) {
+    return serverApiFetch<TaskResponse[]>(`/tasks/${encodeURIComponent(id)}/subtasks`);
+  },
   forProject(id: string, query: GetTasksQuery = {}) {
     return serverApiFetch<PagedResponse<TaskResponse>>(
       `/projects/${encodeURIComponent(id)}/tasks${buildTaskQuery(query)}`,
     );
   },
-  listAll(): Promise<TaskResponse[]> {
-    return listAllTaskPages((query) => serverTasks.list(query));
+  listAll(filters: Pick<GetTasksQuery, "WithoutProject"> = {}): Promise<TaskResponse[]> {
+    return listAllTaskPages((query) => serverTasks.list({ ...query, ...filters }));
   },
   forProjectAll(
     id: string,

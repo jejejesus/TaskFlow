@@ -22,6 +22,7 @@ import {
   type CreateTaskRequest,
   type GetTasksQuery,
   type PagedResponse,
+  type ParentTask,
   type TaskListQuery,
   type TaskResponse,
 } from "@/lib/api/tasks";
@@ -71,6 +72,13 @@ export async function listMyTasks(
             : assignee,
       Unassigned: assignee === UNASSIGNED,
       ...toListQuery(parseListFilter(input?.List)),
+      // Sin filtros solo se ven las tareas principales. Al buscar, una subtarea también cuenta.
+      IncludeSubtasks:
+        assignee !== undefined ||
+        filters.Search !== undefined ||
+        filters.Status !== undefined ||
+        filters.StatusId !== undefined ||
+        filters.Priority !== undefined,
     };
     const [page, readOnlyProjects] = await Promise.all([
       projectId ? serverTasks.forProject(projectId, query) : serverTasks.list(query),
@@ -95,6 +103,46 @@ export async function listAllMyTasks(
       getReadOnlyProjectIds(),
     ]);
     return markReadOnlyTasks(tasks, readOnlyProjects);
+  });
+}
+
+/** Tareas del mismo proyecto, o sin proyecto, de las que `task` puede ser subtarea. */
+export async function listParentCandidates(
+  task: Pick<TaskResponse, "id" | "projectId">,
+): Promise<ActionResult<ParentTask[]>> {
+  const id = task?.id;
+  const projectId = task?.projectId ?? null;
+  if (projectId !== null && !isGuid(projectId)) return INVALID_PROJECT;
+
+  return toResult(async () => {
+    const tasks = projectId
+      ? await serverTasks.forProjectAll(projectId)
+      : await serverTasks.listAll({ WithoutProject: true });
+    return tasks.filter((candidate) => candidate.id !== id);
+  });
+}
+
+/** Convierte la tarea en subtarea de otra o, con null, en una tarea principal. */
+export async function setTaskParent(
+  id: string,
+  parentTaskId: string | null,
+): Promise<ActionResult<TaskResponse>> {
+  if (!isGuid(id) || (parentTaskId !== null && !isGuid(parentTaskId))) {
+    return { ok: false, error: "La tarea no es válida." };
+  }
+  return toResult(async () => {
+    // La API guarda la tarea completa, así que se parte de sus datos más recientes. Sin estatus ni
+    // responsables, conserva los que tiene.
+    const task = await serverTasks.get(id);
+    return serverTasks.update(id, {
+      title: task.title,
+      description: task.description,
+      priority: task.priority,
+      dueDate: task.dueDate,
+      projectId: parentTaskId ? null : task.projectId,
+      listId: parentTaskId ? null : task.listId,
+      parentTaskId,
+    });
   });
 }
 
@@ -126,6 +174,7 @@ export async function saveTask(
   const dueDate = input?.dueDate ?? null;
   const projectId = input?.projectId ?? null;
   const listId = input?.listId ?? null;
+  const parentTaskId = input?.parentTaskId ?? null;
 
   const assigneeIds = input?.assigneeIds;
 
@@ -141,6 +190,7 @@ export async function saveTask(
     (dueDate !== null && (typeof dueDate !== "string" || Number.isNaN(Date.parse(dueDate)))) ||
     (projectId !== null && !isGuid(projectId)) ||
     (listId !== null && !isGuid(listId)) ||
+    (parentTaskId !== null && !isGuid(parentTaskId)) ||
     (assigneeIds !== undefined &&
       !(Array.isArray(assigneeIds) && assigneeIds.every((userId) => isGuid(userId)))) ||
     status === null
@@ -155,6 +205,7 @@ export async function saveTask(
     dueDate,
     projectId,
     listId,
+    parentTaskId,
     assigneeIds,
     ...status,
   };

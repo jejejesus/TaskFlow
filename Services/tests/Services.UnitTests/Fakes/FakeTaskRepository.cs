@@ -1,6 +1,7 @@
 using Services.Application.DTOs.Tasks;
 using Services.Application.Interfaces.Repositories;
 using Services.Domain.Entities;
+using Services.Domain.Enums;
 
 namespace Services.UnitTests.Fakes;
 
@@ -14,6 +15,20 @@ public sealed class FakeTaskRepository : ITaskRepository
 
     /// <summary>Al agregar una tarea se carga su creador, como en la base de datos.</summary>
     public List<User> Users { get; } = new();
+
+    public Task<T> RunExclusiveAsync<T>(IReadOnlyCollection<Guid> taskIds, Func<Task<T>> action, CancellationToken cancellationToken = default)
+        => action();
+
+    public Task<IReadOnlyList<TaskItem>> GetSubtasksAsync(Guid parentTaskId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<TaskItem>>(Tasks.Where(t => t.ParentTaskId == parentTaskId).ToList());
+
+    public Task<IReadOnlyDictionary<Guid, SubtaskCounts>> GetSubtaskCountsAsync(IReadOnlyCollection<Guid> taskIds, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyDictionary<Guid, SubtaskCounts>>(Tasks
+            .Where(t => t.ParentTaskId is Guid id && taskIds.Contains(id))
+            .GroupBy(t => t.ParentTaskId!.Value)
+            .ToDictionary(
+                group => group.Key,
+                group => new SubtaskCounts(group.Count(), group.Count(t => t.Status == TaskCurrentStatus.Done))));
 
     public Task AddAsync(TaskItem task, CancellationToken cancellationToken = default)
     {
@@ -47,7 +62,7 @@ public sealed class FakeTaskRepository : ITaskRepository
 
     public Task DeleteAsync(TaskItem task, CancellationToken cancellationToken = default)
     {
-        Tasks.Remove(task);
+        Tasks.RemoveAll(t => t.Id == task.Id || t.ParentTaskId == task.Id);
         return Task.CompletedTask;
     }
 

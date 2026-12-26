@@ -133,12 +133,13 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| `POST` | `/api/tasks` | Crear una tarea, con su lista y sus responsables |
+| `POST` | `/api/tasks` | Crear una tarea o subtarea, con su lista y sus responsables |
 | `GET` | `/api/tasks` | Listar las tareas accesibles |
 | `GET` | `/api/tasks/{id}` | Consultar una tarea, con quién la creó y sus responsables |
-| `PUT` | `/api/tasks/{id}` | Actualizar una tarea, sus responsables o moverla de lista o proyecto |
+| `GET` | `/api/tasks/{id}/subtasks` | Listar las subtareas de una tarea |
+| `PUT` | `/api/tasks/{id}` | Actualizar una tarea, sus responsables, moverla de lista o proyecto, o convertirla en subtarea |
 | `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus, con `statusId` o con el grupo en `status` |
-| `DELETE` | `/api/tasks/{id}` | Eliminar una tarea |
+| `DELETE` | `/api/tasks/{id}` | Eliminar una tarea y sus subtareas |
 | `GET` | `/api/tasks/{taskId}/mentions` | Listar las menciones de una tarea |
 
 ### Proyectos
@@ -212,6 +213,8 @@ Los contratos completos de cada petición y respuesta están en Scalar.
 | `Unassigned` | `true` para ver solo las tareas sin asignar. No se combina con `AssigneeId` | `false` |
 | `ListId` | Identificador de una lista del proyecto | Todas |
 | `WithoutList` | `true` para ver solo las tareas sin lista. No se combina con `ListId` | `false` |
+| `IncludeSubtasks` | `true` para agregar las subtareas | `false` |
+| `WithoutProject` | `true` para ver solo las tareas sin proyecto. Solo en `/api/tasks` | `false` |
 | `Search` | Texto del título, hasta 200 caracteres | Ninguno |
 | `SortBy` | `createdAt`, `title`, `dueDate`, `priority`, `status` | `createdAt` |
 | `SortDirection` | `asc`, `desc` | `desc` |
@@ -233,6 +236,17 @@ Una lista agrupa tareas de un proyecto. Es opcional: los proyectos empiezan sin 
 - Al crear o editar una tarea, `listId` elige una lista de su proyecto. Sin él, la tarea queda sin lista, también al editarla.
 - Una tarea sin proyecto no puede tener lista, y la API rechaza la lista de otro proyecto.
 - Al mover una tarea de proyecto, sale de su lista, salvo que `listId` indique una del nuevo proyecto.
+
+### Subtareas
+
+Una subtarea es una tarea con una tarea principal. Hay un solo nivel, con hasta 100 subtareas por tarea.
+
+- Al crear o editar una tarea, `parentTaskId` elige su tarea principal. Sin él, no es una subtarea, también al editarla.
+- Una subtarea siempre está en el proyecto y la lista de su tarea principal. No hace falta enviarlos, y la API rechaza otros distintos. Si la principal cambia de proyecto o de lista, sus subtareas van con ella.
+- `subtaskCount` y `completedSubtaskCount` dan el avance de la principal. Terminarla no cambia sus subtareas.
+- Los listados, el resumen del proyecto y el conteo de las listas solo toman en cuenta tareas principales. El conteo de los estatus incluye las subtareas.
+- Una tarea con subtareas no se puede convertir en subtarea.
+- Las subtareas de una tarea sin proyecto son del dueño de esa tarea.
 
 ### Responsables
 

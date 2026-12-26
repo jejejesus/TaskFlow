@@ -1,15 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentProps } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDataTransferHorizontalIcon,
   Copy02Icon,
+  CornerDownRightIcon,
+  CornerUpLeftIcon,
   Delete02Icon,
   Edit03Icon,
   MoreVerticalIcon,
 } from "@hugeicons/core-free-icons";
-import { deleteTask, saveTask } from "@/actions/tasks-actions";
+import { deleteTask, saveTask, setTaskParent } from "@/actions/tasks-actions";
+import ConfirmPopover from "@/components/confirm-popover";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,92 +27,137 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { StatusLabel } from "@/components/status-label";
-import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-} from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useStatusOptions } from "@/hooks/use-status-options";
 import { getTaskStatus, type StatusOption } from "@/lib/api/statuses";
-import { TASK_TITLE_MAX_LENGTH, type TaskResponse } from "@/lib/api/tasks";
+import {
+  leavesOpenSubtasks,
+  TASK_TITLE_MAX_LENGTH,
+  type ParentTask,
+  type TaskResponse,
+} from "@/lib/api/tasks";
+import FinishTaskPopover from "./finish-task-popover";
+import ParentTaskField from "./parent-task-field";
 
-type Confirmation = "duplicate" | "delete";
+type Confirmation = "duplicate" | "delete" | "demote" | "promote";
+
+type ConfirmationContent = Omit<
+  ComponentProps<typeof ConfirmPopover>,
+  "open" | "onOpenChange" | "anchor"
+>;
 
 const COPY_SUFFIX = " - Copia";
 
-/** Menú de una tarea. Duplicar y eliminar se confirman en un Popover sobre el mismo botón. */
+/** Menú de una tarea. Las acciones se confirman en un Popover sobre el mismo botón. */
 export default function TaskActions({
   task,
   onEdit,
   onStatusChange,
   onDuplicated,
+  onConverted,
   onDeleted,
 }: {
   task: TaskResponse;
   onEdit: (task: TaskResponse) => void;
   onStatusChange: (task: TaskResponse, status: StatusOption) => void;
   onDuplicated: (copy: TaskResponse) => void;
+  /** La tarea pasó a ser subtarea, o dejó de serlo. */
+  onConverted: () => void;
   onDeleted: () => void;
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [confirmation, setConfirmation] = useState<Confirmation>("duplicate");
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const isDelete = confirmation === "delete";
+  const [parent, setParent] = useState<ParentTask | null>(null);
+  const [finishStatus, setFinishStatus] = useState<StatusOption | null>(null);
+  const [finishOpen, setFinishOpen] = useState(false);
+  const copy = useRef<TaskResponse | null>(null);
 
   function askConfirmation(next: Confirmation) {
     setConfirmation(next);
-    setError(null);
+    setParent(null);
     setConfirmOpen(true);
   }
 
-  function finish(title: string) {
-    setConfirmOpen(false);
+  function handleStatusSelect(status: StatusOption) {
+    if (leavesOpenSubtasks(task, status.group)) {
+      setFinishStatus(status);
+      setFinishOpen(true);
+    } else {
+      onStatusChange(task, status);
+    }
+  }
+
+  function notify(title: string) {
     toast.add({ title, description: task.title, type: "success" });
   }
 
-  async function handleConfirm() {
-    if (pending) return;
-    setPending(true);
-    setError(null);
-    try {
-      if (isDelete) {
-        const result = await deleteTask(task.id);
-        if (!result.ok) {
-          setError(result.error);
-          return;
-        }
-        finish("Tarea eliminada");
-        onDeleted();
-      } else {
-        const result = await saveTask(null, {
-          title: task.title.slice(0, TASK_TITLE_MAX_LENGTH - COPY_SUFFIX.length) + COPY_SUFFIX,
-          description: task.description,
-          priority: task.priority,
-          dueDate: task.dueDate,
-          projectId: task.projectId,
-          listId: task.listId,
-          assigneeIds: task.assignees.map((assignee) => assignee.userId),
-        });
-        if (!result.ok) {
-          setError(result.error);
-          return;
-        }
-        finish("Tarea duplicada");
-        onDuplicated(result.data);
-      }
-    } catch {
-      setError("No se pudo conectar con el servidor.");
-    } finally {
-      setPending(false);
-    }
+  async function duplicate() {
+    const result = await saveTask(null, {
+      title: task.title.slice(0, TASK_TITLE_MAX_LENGTH - COPY_SUFFIX.length) + COPY_SUFFIX,
+      description: task.description,
+      priority: task.priority,
+      dueDate: task.dueDate,
+      projectId: task.parentTaskId ? null : task.projectId,
+      listId: task.parentTaskId ? null : task.listId,
+      parentTaskId: task.parentTaskId,
+      assigneeIds: task.assignees.map((assignee) => assignee.userId),
+    });
+    copy.current = result.ok ? result.data : null;
+    return result;
   }
+
+  const confirmations: Record<Confirmation, ConfirmationContent> = {
+    duplicate: {
+      title: "¿Duplicar tarea?",
+      description:
+        `Se creará una copia de "${task.title}" como pendiente.` +
+        (task.subtaskCount > 0 ? " Sus subtareas no se copian." : ""),
+      confirmLabel: "Duplicar",
+      variant: "default",
+      onConfirm: duplicate,
+      onConfirmed: () => {
+        notify("Tarea duplicada");
+        if (copy.current) onDuplicated(copy.current);
+      },
+    },
+    demote: {
+      title: "¿Convertir en subtarea?",
+      description: `"${task.title}" será parte de la tarea que elijas.`,
+      children: <ParentTaskField task={task} value={parent} onValueChange={setParent} />,
+      confirmLabel: "Convertir",
+      confirmDisabled: parent === null,
+      variant: "default",
+      onConfirm: () => setTaskParent(task.id, parent?.id ?? null),
+      onConfirmed: () => {
+        notify("Ahora es una subtarea");
+        onConverted();
+      },
+    },
+    promote: {
+      title: "¿Convertir en tarea?",
+      description: `"${task.title}" dejará de ser subtarea de "${task.parentTaskTitle}".`,
+      confirmLabel: "Convertir",
+      variant: "default",
+      onConfirm: () => setTaskParent(task.id, null),
+      onConfirmed: () => {
+        notify("Ahora es una tarea");
+        onConverted();
+      },
+    },
+    delete: {
+      title: task.subtaskCount > 0 ? "¿Eliminar tarea y subtareas?" : "¿Eliminar tarea?",
+      description: describeDeletion(task),
+      confirmLabel: "Eliminar",
+      variant: "destructive",
+      onConfirm: () => deleteTask(task.id),
+      onConfirmed: () => {
+        notify("Tarea eliminada");
+        onDeleted();
+      },
+    },
+  };
 
   return (
     <>
@@ -138,13 +186,28 @@ export default function TaskActions({
               Cambiar estatus
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="max-w-64">
-              <StatusMenu task={task} onStatusChange={onStatusChange} />
+              <StatusMenu task={task} onSelect={handleStatusSelect} />
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuItem onClick={() => askConfirmation("duplicate")}>
             <HugeiconsIcon icon={Copy02Icon} />
             Duplicar
           </DropdownMenuItem>
+          {task.parentTaskId ? (
+            <DropdownMenuItem onClick={() => askConfirmation("promote")}>
+              <HugeiconsIcon icon={CornerUpLeftIcon} />
+              Convertir en tarea
+            </DropdownMenuItem>
+          ) : (
+            // Solo hay un nivel: una tarea con subtareas no puede ser subtarea de otra.
+            <DropdownMenuItem
+              disabled={task.subtaskCount > 0}
+              onClick={() => askConfirmation("demote")}
+            >
+              <HugeiconsIcon icon={CornerDownRightIcon} />
+              Convertir en subtarea
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onClick={() => askConfirmation("delete")}>
             <HugeiconsIcon icon={Delete02Icon} />
@@ -153,52 +216,39 @@ export default function TaskActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Popover
+      <ConfirmPopover
         open={confirmOpen}
-        onOpenChange={(open) => {
-          if (!pending) setConfirmOpen(open);
+        onOpenChange={setConfirmOpen}
+        anchor={triggerRef}
+        {...confirmations[confirmation]}
+      />
+      <FinishTaskPopover
+        task={task}
+        open={finishOpen}
+        onOpenChange={setFinishOpen}
+        anchor={triggerRef}
+        onConfirmed={() => {
+          if (finishStatus) onStatusChange(task, finishStatus);
         }}
-      >
-        <PopoverContent anchor={triggerRef} finalFocus={triggerRef} align="end">
-          <PopoverHeader>
-            <PopoverTitle>{isDelete ? "¿Eliminar tarea?" : "¿Duplicar tarea?"}</PopoverTitle>
-            <PopoverDescription className="wrap-anywhere">
-              {isDelete
-                ? `"${task.title}" se eliminará de manera permanente.`
-                : `Se creará una copia de "${task.title}" como pendiente.`}
-            </PopoverDescription>
-          </PopoverHeader>
-          {error && (
-            <p role="alert" className="text-destructive">
-              {error}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" disabled={pending} onClick={() => setConfirmOpen(false)}>
-              Cancelar
-            </Button>
-            <Button
-              variant={isDelete ? "destructive" : "default"}
-              disabled={pending}
-              onClick={() => void handleConfirm()}
-            >
-              {pending && <Spinner />}
-              {isDelete ? "Eliminar" : "Duplicar"}
-            </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
+      />
     </>
   );
+}
+
+function describeDeletion(task: TaskResponse) {
+  if (task.subtaskCount === 0) return `"${task.title}" se eliminará de manera permanente.`;
+
+  const subtasks = task.subtaskCount === 1 ? "su subtarea" : `sus ${task.subtaskCount} subtareas`;
+  return `"${task.title}" y ${subtasks} se eliminarán de manera permanente.`;
 }
 
 /** Se monta al abrir el submenú, y entonces pide los estatus del proyecto. */
 function StatusMenu({
   task,
-  onStatusChange,
+  onSelect,
 }: {
   task: TaskResponse;
-  onStatusChange: (task: TaskResponse, status: StatusOption) => void;
+  onSelect: (status: StatusOption) => void;
 }) {
   const { options, error } = useStatusOptions(task.projectId);
 
@@ -226,7 +276,7 @@ function StatusMenu({
       value={getTaskStatus(task).value}
       onValueChange={(value: string) => {
         const status = options.find((option) => option.value === value);
-        if (status) onStatusChange(task, status);
+        if (status) onSelect(status);
       }}
     >
       {options.map((option) => (

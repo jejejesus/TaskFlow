@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -12,8 +12,9 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { hasStatus, type StatusOption } from "@/lib/api/statuses";
-import type { TaskResponse } from "@/lib/api/tasks";
-import { KanbanCard, KanbanCardOverlay } from "./kanban-card";
+import { leavesOpenSubtasks, type TaskResponse } from "@/lib/api/tasks";
+import FinishTaskPopover from "../finish-task-popover";
+import { getCardId, KanbanCard, KanbanCardOverlay } from "./kanban-card";
 import KanbanColumn from "./kanban-column";
 import {
   detectColumn,
@@ -39,6 +40,12 @@ export default function KanbanBoard({
   onChanged: () => void;
 }) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
+  // Mientras se confirma, la tarjeta se queda en su columna.
+  const [finishing, setFinishing] = useState<{ task: TaskResponse; status: StatusOption } | null>(
+    null,
+  );
+  const [finishOpen, setFinishOpen] = useState(false);
+  const finishAnchor = useRef<HTMLElement | null>(null);
   const dragged = tasks.find((task) => task.id === draggedId);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -50,7 +57,15 @@ export default function KanbanBoard({
     setDraggedId(null);
     const task = tasks.find((item) => item.id === active.id);
     const status = columns.find((column) => column.value === over?.id);
-    if (task && status) onStatusChange(task, status);
+    if (!task || !status) return;
+
+    if (leavesOpenSubtasks(task, status.group)) {
+      finishAnchor.current = document.getElementById(getCardId(task.id));
+      setFinishing({ task, status });
+      setFinishOpen(true);
+    } else {
+      onStatusChange(task, status);
+    }
   }
 
   return (
@@ -86,6 +101,16 @@ export default function KanbanBoard({
       <DragOverlay dropAnimation={null}>
         {dragged && <KanbanCardOverlay task={dragged} showStatus={showStatus} />}
       </DragOverlay>
+      {finishing && (
+        <FinishTaskPopover
+          task={finishing.task}
+          open={finishOpen}
+          onOpenChange={setFinishOpen}
+          anchor={finishAnchor}
+          align="center"
+          onConfirmed={() => onStatusChange(finishing.task, finishing.status)}
+        />
+      )}
     </DndContext>
   );
 }

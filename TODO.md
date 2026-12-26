@@ -106,7 +106,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 | Proyecto | Define los integrantes y los estatus, que comparten todas sus listas. |
 | Lista | Opcional. Pertenece a un solo proyecto y no contiene otras listas. |
 | Tarea | Está en una lista o en ninguna. Sin proyecto no puede tener lista. |
-| Subtarea | Compartirá el proyecto y la lista de su tarea. Aún no existe. |
+| Subtarea | Comparte el proyecto y la lista de su tarea. No contiene otras subtareas. |
 
 ### Datos de la tarea
 
@@ -121,7 +121,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 
 ### Relaciones
 
-- [ ] Subtareas con avance calculado.
+- [x] Subtareas con avance calculado.
 - [ ] Listas de verificación.
 - [ ] Dependencias "bloquea a" y "espera a", sin permitir ciclos.
 - [ ] Tareas relacionadas y duplicadas.

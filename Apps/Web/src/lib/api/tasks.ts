@@ -65,6 +65,12 @@ export interface TaskResponse {
   /** Lista del proyecto; null si la tarea no está en ninguna. */
   listId: string | null;
   listName: string | null;
+  /** Tarea principal; null si no es una subtarea. */
+  parentTaskId: string | null;
+  parentTaskTitle: string | null;
+  /** Siempre es 0 en una subtarea. */
+  subtaskCount: number;
+  completedSubtaskCount: number;
   createdById: string;
   /** Nombre o, si no lo tiene, correo de quien creó la tarea. */
   createdByName: string | null;
@@ -84,6 +90,8 @@ export interface CreateTaskRequest {
   projectId: string | null;
   /** Lista del proyecto. Con null, la tarea queda sin lista. */
   listId: string | null;
+  /** Tarea principal. Con ella, el proyecto y la lista son los suyos y se envían como null. */
+  parentTaskId: string | null;
   /** Grupo o estatus del proyecto. Sin ellos, la API elige el que corresponde. */
   status?: TaskCurrentStatus;
   statusId?: string;
@@ -99,11 +107,28 @@ export interface UpdateTaskRequest {
   projectId: string | null;
   /** Lista del proyecto. Con null, la tarea queda sin lista. */
   listId: string | null;
+  /** Tarea principal. Con ella, el proyecto y la lista son los suyos y se envían como null. */
+  parentTaskId: string | null;
   /** Grupo o estatus del proyecto. Sin ellos, la API elige el que corresponde. */
   status?: TaskCurrentStatus;
   statusId?: string;
   /** Sin ella, la API conserva a los responsables o usa los predeterminados. */
   assigneeIds?: string[];
+}
+
+/** Tarea que puede tener subtareas. */
+export type ParentTask = Pick<
+  TaskResponse,
+  "id" | "title" | "projectId" | "projectName" | "listId" | "listName"
+>;
+
+/** Indica si ese estatus termina una tarea que todavía tiene subtareas abiertas. */
+export function leavesOpenSubtasks(task: TaskResponse, group: TaskCurrentStatus): boolean {
+  return (
+    group === TaskCurrentStatus.Done &&
+    task.status !== TaskCurrentStatus.Done &&
+    task.completedSubtaskCount < task.subtaskCount
+  );
 }
 
 /** Lleva solo uno: un estatus del proyecto o un grupo. */
@@ -123,6 +148,9 @@ export interface GetTasksQuery {
   /** Lista de un proyecto. No se combina con `WithoutList`. */
   ListId?: string;
   WithoutList?: boolean;
+  /** Agrega las subtareas, que normalmente no aparecen. */
+  IncludeSubtasks?: boolean;
+  WithoutProject?: boolean;
   Search?: string;
   SortBy?: TaskAllowedSortFields;
   SortDirection?: "asc" | "desc";
@@ -134,7 +162,7 @@ export const UNASSIGNED = "none";
 /** Filtros de la lista. La API filtra por proyecto con otra ruta, no con un parámetro. */
 export interface TaskListQuery extends Omit<
   GetTasksQuery,
-  "AssigneeId" | "Unassigned" | "ListId" | "WithoutList"
+  "AssigneeId" | "Unassigned" | "ListId" | "WithoutList" | "IncludeSubtasks" | "WithoutProject"
 > {
   ProjectId?: string;
   /** `ASSIGNED_TO_ME`, `UNASSIGNED` o el identificador de una persona. */
@@ -153,6 +181,8 @@ export function buildTaskQuery(query: GetTasksQuery = {}): string {
   if (query.Unassigned) params.set("Unassigned", "true");
   if (query.ListId) params.set("ListId", query.ListId);
   if (query.WithoutList) params.set("WithoutList", "true");
+  if (query.IncludeSubtasks) params.set("IncludeSubtasks", "true");
+  if (query.WithoutProject) params.set("WithoutProject", "true");
   if (query.Search) params.set("Search", query.Search);
   if (query.SortBy) params.set("SortBy", query.SortBy);
   if (query.SortDirection) params.set("SortDirection", query.SortDirection);

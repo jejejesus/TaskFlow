@@ -13,6 +13,50 @@ public sealed class TaskRepository(
     AppDbContext dbContext
 ) : ITaskRepository
 {
+    public async Task<T> RunExclusiveAsync<T>(
+        IReadOnlyCollection<Guid> taskIds,
+        Func<Task<T>> action,
+        CancellationToken cancellationToken = default)
+    {
+        if (taskIds.Count == 0)
+        {
+            return await action();
+        }
+
+        var ids = taskIds.ToArray();
+
+        await using var transaction = await dbContext.Database
+            .BeginTransactionAsync(cancellationToken);
+
+        // Espera a que termine quien esté cambiando los estatus o las listas del proyecto, porque
+        // eso también modifica sus tareas.
+        await dbContext.Database.ExecuteSqlAsync(
+            $"""
+            SELECT 1 FROM "Projects"
+            WHERE "Id" IN (SELECT "ProjectId" FROM "Tasks" WHERE "Id" = ANY ({ids}))
+            ORDER BY "Id"
+            FOR SHARE
+            """,
+            cancellationToken);
+
+        // Siempre en el mismo orden, para que dos personas no se bloqueen entre sí. Sin KEY, para
+        // no detener a quien registra actividad de estas tareas.
+        await dbContext.Database.ExecuteSqlAsync(
+            $"""
+            SELECT 1 FROM "Tasks"
+            WHERE "Id" = ANY ({ids}) OR "ParentTaskId" = ANY ({ids})
+            ORDER BY "Id"
+            FOR NO KEY UPDATE
+            """,
+            cancellationToken);
+
+        var result = await action();
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return result;
+    }
+
     public async Task AddAsync(
         TaskItem task,
         CancellationToken cancellationToken = default)
@@ -33,24 +77,9 @@ public sealed class TaskRepository(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        return await dbContext.Tasks
+        return await TasksAccessibleTo(userId)
             .AsNoTracking()
-            .Include(task => task.Project)
-            .Include(task => task.ProjectStatus)
-            .Include(task => task.List)
-            .Include(task => task.Creator)
-            .Include(task => task.Assignees)
-            .ThenInclude(assignee => assignee.User)
-            .Where(task => (task.ProjectId == null
-                    && task.UserId == userId)
-                || (task.ProjectId != null
-                    && task.Project!.TeamId == null
-                    && task.Project.UserId == userId)
-                || (task.ProjectId != null
-                    && task.Project!.TeamId != null
-                    && dbContext.TeamMemberships.Any(
-                        membership => membership.TeamId == task.Project!.TeamId
-                            && membership.UserId == userId)))
+            .WithDetails()
             .OrderBy(task => task.DueDate == null)
             .ThenBy(task => task.DueDate)
             .ThenByDescending(task => task.CreatedAt)
@@ -62,27 +91,44 @@ public sealed class TaskRepository(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        return await dbContext.Tasks
-            .Include(task => task.Project)
-            .Include(task => task.ProjectStatus)
-            .Include(task => task.List)
-            .Include(task => task.Creator)
-            .Include(task => task.Assignees)
-            .ThenInclude(assignee => assignee.User)
+        return await TasksAccessibleTo(userId)
+            .WithDetails()
             .FirstOrDefaultAsync(
-                task => task.Id == taskId
-                    && ((task.ProjectId == null
-                            && task.UserId == userId)
-                        || (task.ProjectId != null
-                            && task.Project!.TeamId == null
-                            && task.Project.UserId == userId)
-                        || (task.ProjectId != null
-                            && task.Project!.TeamId != null
-                            && dbContext.TeamMemberships.Any(
-                                membership => membership.TeamId == task.Project!.TeamId
-                                    && membership.UserId == userId))),
+                task => task.Id == taskId,
                 cancellationToken
             );
+    }
+
+    public async Task<IReadOnlyList<TaskItem>> GetSubtasksAsync(
+        Guid parentTaskId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Tasks
+            .WithDetails()
+            .Where(task => task.ParentTaskId == parentTaskId)
+            .OrderBy(task => task.CreatedAt)
+            .ThenBy(task => task.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, SubtaskCounts>> GetSubtaskCountsAsync(
+        IReadOnlyCollection<Guid> taskIds,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Tasks
+            .Where(task => task.ParentTaskId != null
+                && taskIds.Contains(task.ParentTaskId.Value))
+            .GroupBy(task => task.ParentTaskId!.Value)
+            .Select(group => new
+            {
+                ParentTaskId = group.Key,
+                Total = group.Count(),
+                Completed = group.Count(task => task.Status == TaskCurrentStatus.Done)
+            })
+            .ToDictionaryAsync(
+                item => item.ParentTaskId,
+                item => new SubtaskCounts(item.Total, item.Completed),
+                cancellationToken);
     }
 
     public async Task UpdateAsync(
@@ -95,8 +141,13 @@ public sealed class TaskRepository(
         if (projectChanged)
         {
             var project = dbContext.Entry(task).Reference(item => item.Project);
-            project.IsLoaded = false;
-            await project.LoadAsync(cancellationToken);
+
+            // Si es el proyecto de la tarea principal, EF Core ya la relacionó con él.
+            if (project.CurrentValue is null)
+            {
+                project.IsLoaded = false;
+                await project.LoadAsync(cancellationToken);
+            }
 
             // Se guarda aunque ya fuera null, por si alguien acaba de elegir una lista del
             // proyecto anterior.
@@ -111,6 +162,7 @@ public sealed class TaskRepository(
         TaskItem task,
         CancellationToken cancellationToken = default)
     {
+        // La base de datos elimina también sus subtareas.
         dbContext.Tasks.Remove(task);
 
         try
@@ -176,6 +228,26 @@ public sealed class TaskRepository(
                 cancellationToken);
     }
 
+    /// <summary>
+    /// Las tareas sin proyecto son de quien las creó, y sus subtareas también. Las demás dependen
+    /// del proyecto.
+    /// </summary>
+    private IQueryable<TaskItem> TasksAccessibleTo(Guid userId)
+    {
+        return dbContext.Tasks.Where(task => (task.ProjectId == null
+                && (task.ParentTaskId == null
+                    ? task.UserId
+                    : task.ParentTask!.UserId) == userId)
+            || (task.ProjectId != null
+                && task.Project!.TeamId == null
+                && task.Project.UserId == userId)
+            || (task.ProjectId != null
+                && task.Project!.TeamId != null
+                && dbContext.TeamMemberships.Any(
+                    membership => membership.TeamId == task.Project!.TeamId
+                        && membership.UserId == userId)));
+    }
+
     private async Task LoadAssignedUsersAsync(
         TaskItem task,
         CancellationToken cancellationToken)
@@ -199,21 +271,24 @@ public sealed class TaskRepository(
     /// equipo ni pase a Viewer mientras tanto y quede asignado sin tener acceso.
     /// </summary>
     private async Task LockAssigneeMembershipsAsync(
-        TaskItem task,
+        Guid? taskProjectId,
+        IReadOnlyCollection<TaskItem> tasks,
         CancellationToken cancellationToken)
     {
-        var teamId = task.ProjectId is Guid projectId
+        var userIds = tasks
+            .SelectMany(task => task.Assignees)
+            .Select(assignee => assignee.UserId)
+            .Distinct()
+            .ToArray();
+        var teamId = taskProjectId is Guid projectId
             ? await GetProjectTeamIdAsync(projectId, cancellationToken)
             : null;
 
-        if (teamId is null || task.Assignees.Count == 0)
+        if (teamId is null || userIds.Length == 0)
         {
             return;
         }
 
-        var userIds = task.Assignees
-            .Select(assignee => assignee.UserId)
-            .ToArray();
         var viewer = (int)TeamRole.Viewer;
 
         var memberships = await dbContext.TeamMemberships
@@ -238,23 +313,33 @@ public sealed class TaskRepository(
         TaskItem task,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await dbContext.Database
-            .BeginTransactionAsync(cancellationToken);
+        // Dentro de RunExclusiveAsync ya hay una transacción.
+        await using var transaction = dbContext.Database.CurrentTransaction is null
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
 
-        var assigneesMayChange = dbContext.Entry(task)
-                .Property(item => item.ProjectId).IsModified
-            || dbContext.ChangeTracker.Entries<TaskAssignee>()
-                .Any(entry => entry.State == EntityState.Added);
+        var newAssigneeTaskIds = dbContext.ChangeTracker.Entries<TaskAssignee>()
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity.TaskId)
+            .ToHashSet();
 
-        if (assigneesMayChange)
-        {
-            await LockAssigneeMembershipsAsync(task, cancellationToken);
-        }
+        // Las subtareas que se guardan junto con la tarea están en su mismo proyecto.
+        var tasksToCheck = dbContext.ChangeTracker.Entries<TaskItem>()
+            .Where(entry => entry.Property(item => item.ProjectId).IsModified
+                || newAssigneeTaskIds.Contains(entry.Entity.Id))
+            .Select(entry => entry.Entity)
+            .ToList();
+
+        await LockAssigneeMembershipsAsync(task.ProjectId, tasksToCheck, cancellationToken);
 
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
         }
         catch (DbUpdateException exception) when (
             exception is DbUpdateConcurrencyException
@@ -295,6 +380,20 @@ public sealed class TaskRepository(
         }
     }
 
+    private static IQueryable<TaskItem> FilterByHierarchy(
+        IQueryable<TaskItem> tasks,
+        TaskQueryRequest query)
+    {
+        if (query.WithoutProject)
+        {
+            tasks = tasks.Where(task => task.ProjectId == null);
+        }
+
+        return query.IncludeSubtasks
+            ? tasks
+            : tasks.Where(task => task.ParentTaskId == null);
+    }
+
     private static IQueryable<TaskItem> FilterByAssignee(
         IQueryable<TaskItem> tasks,
         TaskQueryRequest query)
@@ -329,24 +428,9 @@ public sealed class TaskRepository(
         TaskQueryRequest query,
         CancellationToken cancellationToken = default)
     {
-        IQueryable<TaskItem> tasks = dbContext.Tasks
+        var tasks = TasksAccessibleTo(userId)
             .AsNoTracking()
-            .Include(task => task.Project)
-            .Include(task => task.ProjectStatus)
-            .Include(task => task.List)
-            .Include(task => task.Creator)
-            .Include(task => task.Assignees)
-            .ThenInclude(assignee => assignee.User)
-            .Where(task => (task.ProjectId == null
-                    && task.UserId == userId)
-                || (task.ProjectId != null
-                    && task.Project!.TeamId == null
-                    && task.Project.UserId == userId)
-                || (task.ProjectId != null
-                    && task.Project!.TeamId != null
-                    && dbContext.TeamMemberships.Any(
-                        membership => membership.TeamId == task.Project!.TeamId
-                            && membership.UserId == userId)));
+            .WithDetails();
 
         // Filtro por grupo.
         if (query.Status.HasValue)
@@ -372,6 +456,7 @@ public sealed class TaskRepository(
             );
         }
 
+        tasks = FilterByHierarchy(tasks, query);
         tasks = FilterByAssignee(tasks, query);
         tasks = FilterByList(tasks, query);
 
@@ -436,12 +521,7 @@ public sealed class TaskRepository(
     {
         IQueryable<TaskItem> tasks = dbContext.Tasks
             .AsNoTracking()
-            .Include(task => task.Project)
-            .Include(task => task.ProjectStatus)
-            .Include(task => task.List)
-            .Include(task => task.Creator)
-            .Include(task => task.Assignees)
-            .ThenInclude(assignee => assignee.User)
+            .WithDetails()
             .Where(task => task.ProjectId == projectId);
 
         // Filtro por grupo.
@@ -468,6 +548,7 @@ public sealed class TaskRepository(
             );
         }
 
+        tasks = FilterByHierarchy(tasks, query);
         tasks = FilterByAssignee(tasks, query);
         tasks = FilterByList(tasks, query);
 
@@ -522,5 +603,20 @@ public sealed class TaskRepository(
             .ToListAsync(cancellationToken);
 
         return (items, totalCount);
+    }
+}
+
+internal static class TaskQueryableExtensions
+{
+    public static IQueryable<TaskItem> WithDetails(this IQueryable<TaskItem> tasks)
+    {
+        return tasks
+            .Include(task => task.Project)
+            .Include(task => task.ProjectStatus)
+            .Include(task => task.List)
+            .Include(task => task.ParentTask)
+            .Include(task => task.Creator)
+            .Include(task => task.Assignees)
+            .ThenInclude(assignee => assignee.User);
     }
 }
