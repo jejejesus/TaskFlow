@@ -9,10 +9,9 @@ export enum TaskCurrentStatus {
   Todo = 1,
   InProgress = 2,
   Done = 3,
-  Validated = 4,
 }
 
-/** Estatus que acepta la API hoy; `Validated` todavía no existe en Services. */
+/** Estatus que acepta la API, en el orden del tablero y del filtro. */
 export const taskBoardStatuses: TaskCurrentStatus[] = [
   TaskCurrentStatus.Todo,
   TaskCurrentStatus.InProgress,
@@ -83,6 +82,11 @@ export interface GetTasksQuery {
   SortDirection?: "asc" | "desc";
 }
 
+/** Filtros de la lista. La API filtra por proyecto con otra ruta, no con un parámetro. */
+export interface TaskListQuery extends GetTasksQuery {
+  ProjectId?: string;
+}
+
 export function buildTaskQuery(query: GetTasksQuery = {}): string {
   const params = new URLSearchParams();
   if (query.Page !== undefined) params.set("Page", String(query.Page));
@@ -111,7 +115,7 @@ export function parseTaskQuery(params: TaskSearchParams): GetTasksQuery {
   return {
     Page: Number.isInteger(page) && page > 0 ? page : 1,
     PageSize: 10,
-    Status: oneOf(Object.values(TaskCurrentStatus) as TaskCurrentStatus[], Number(text("Status"))),
+    Status: oneOf(taskBoardStatuses, Number(text("Status"))),
     Priority: oneOf(Object.values(TaskPriority) as TaskPriority[], Number(text("Priority"))),
     Search: text("Search"),
     SortBy:

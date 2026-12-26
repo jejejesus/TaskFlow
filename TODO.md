@@ -74,9 +74,9 @@ La web se reescribió y todavía no cubre lo que la API ya ofrece. Esta fase cie
 ### Correcciones pendientes
 
 - [x] Activar los botones de crear tarea, crear proyecto y recargar del inicio.
-- [ ] Quitar el estatus "Validada" del filtro, o agregarlo a la API, que hoy lo rechaza.
-- [ ] Mostrar y filtrar por proyecto en la lista de tareas.
-- [ ] Destacar las tareas vencidas y las próximas a vencer.
+- [x] Quitar el estatus "Validada" del filtro, porque la API no lo acepta.
+- [x] Mostrar y filtrar por proyecto en la lista de tareas.
+- [x] Destacar las tareas vencidas y las próximas a vencer.
 - [x] Traducir el menú de proyectos de la barra lateral.
 - [ ] Dar función a Soporte y Feedback, o retirarlos.
 - [ ] Llamar a `/api/auth/logout` al cerrar sesión.

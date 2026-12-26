@@ -15,14 +15,17 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Search01Icon, Sorting01Icon, Sorting02Icon } from "@hugeicons/core-free-icons";
 import { statusLabels, priorityLabels, taskSortFieldLabels } from "@/lib/util/constants";
-import { GetTasksQuery, TaskAllowedSortFields } from "@/lib/api/tasks";
+import { taskBoardStatuses, TaskAllowedSortFields, type TaskListQuery } from "@/lib/api/tasks";
+import ProjectFilter from "./project-filter";
 
 export function QueryTasks({
   queryParams,
+  showProjectFilter,
   onQueryChange,
 }: {
-  queryParams: GetTasksQuery;
-  onQueryChange: (updates: Partial<GetTasksQuery>) => void;
+  queryParams: TaskListQuery;
+  showProjectFilter: boolean;
+  onQueryChange: (updates: Partial<TaskListQuery>) => void;
 }) {
   const [searchInput, setSearchInput] = useState(queryParams.Search ?? "");
   const latestQuery = useRef(queryParams.Search ?? "");
@@ -86,6 +89,13 @@ export function QueryTasks({
         </ButtonGroup>
       </Field>
 
+      {showProjectFilter && (
+        <ProjectFilter
+          value={queryParams.ProjectId}
+          onValueChange={(ProjectId) => onQueryChange({ ProjectId, Page: 1 })}
+        />
+      )}
+
       <Field className="w-full max-w-48">
         <FieldLabel>Estatus</FieldLabel>
         <ButtonGroup>
@@ -108,9 +118,9 @@ export function QueryTasks({
             <SelectContent alignItemWithTrigger>
               <SelectGroup>
                 <SelectItem value={ALL_VALUE}>Todos</SelectItem>
-                {Object.entries(statusLabels).map(([key, label]) => (
-                  <SelectItem key={key} value={key}>
-                    {label}
+                {taskBoardStatuses.map((status) => (
+                  <SelectItem key={status} value={String(status)}>
+                    {statusLabels[status]}
                   </SelectItem>
                 ))}
               </SelectGroup>

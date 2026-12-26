@@ -24,7 +24,7 @@ export default function Projects({
   loading?: boolean;
 }) {
   return (
-    <section className="flex flex-1 flex-col p-3">
+    <section className="flex min-w-0 flex-1 flex-col p-3">
       <div className="pb-3">
         <Link className="font-semibold hover:text-primary hover:underline" href="/projects">
           Proyectos
@@ -62,8 +62,9 @@ export default function Projects({
               />
               <div className="min-w-0">
                 <Link
-                  className="truncate font-medium hover:underline"
+                  className="block truncate font-medium hover:underline"
                   href={`/projects/${project.id}?view=kanban`}
+                  title={project.name}
                 >
                   {project.name}
                 </Link>

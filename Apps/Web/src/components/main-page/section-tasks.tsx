@@ -3,6 +3,7 @@ import CreateTaskButton from "@/components/main-page/create-task-button";
 import RefreshButton from "@/components/main-page/refresh-button";
 import { Badge } from "@/components/ui/badge";
 import LocalDateTime from "@/components/local-datetime";
+import TaskDueBadge from "@/components/task-due-badge";
 import { TaskResponse } from "@/lib/api/tasks";
 import { statusLabels, statusStyles } from "@/lib/util/constants";
 import {
@@ -25,7 +26,7 @@ export default function Tasks({
   loading?: boolean;
 }) {
   return (
-    <section className="flex flex-1 flex-col p-3 xl:col-span-2">
+    <section className="flex min-w-0 flex-1 flex-col p-3 xl:col-span-2">
       <div className="pb-3">
         <Link
           className="font-semibold hover:text-primary hover:underline"
@@ -73,9 +74,12 @@ export default function Tasks({
                   <LocalDateTime value={task.dueDate} />
                 </p>
               </div>
-              <Badge className={statusStyles[task.status] ?? "bg-muted text-muted-foreground"}>
-                {statusLabels[task.status] ?? "Desconocido"}
-              </Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <TaskDueBadge task={task} />
+                <Badge className={statusStyles[task.status] ?? "bg-muted text-muted-foreground"}>
+                  {statusLabels[task.status] ?? "Desconocido"}
+                </Badge>
+              </div>
             </li>
           ))}
         </ul>
