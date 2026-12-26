@@ -32,7 +32,7 @@ public class AuthServiceTests
     [Fact]
     public async Task RegisterAsync_creates_user_and_returns_token()
     {
-        var response = await _sut.RegisterAsync(new RegisterRequest("ana@example.com", "S3cret!pass"));
+        var response = await _sut.RegisterAsync(CreateRequest("ana@example.com", "S3cret!pass"));
 
         Assert.False(string.IsNullOrWhiteSpace(response.AccessToken));
         Assert.True(response.ExpiresAt > DateTimeOffset.UtcNow);
@@ -46,7 +46,7 @@ public class AuthServiceTests
     [Fact]
     public async Task RegisterAsync_normalizes_email()
     {
-        await _sut.RegisterAsync(new RegisterRequest("  Ana@Example.COM ", "S3cret!pass"));
+        await _sut.RegisterAsync(CreateRequest("  Ana@Example.COM ", "S3cret!pass"));
 
         Assert.Equal("ana@example.com", _repository.Users.Single().Email.Value);
     }
@@ -73,16 +73,16 @@ public class AuthServiceTests
     [InlineData("ana@example.com", "weak")]
     public async Task RegisterAsync_rejects_invalid_input(string email, string password)
     {
-        await Assert.ThrowsAsync<ValidationException>(() => _sut.RegisterAsync(new RegisterRequest(email, password)));
+        await Assert.ThrowsAsync<ValidationException>(() => _sut.RegisterAsync(CreateRequest(email, password)));
     }
 
     [Fact]
     public async Task RegisterAsync_rejects_duplicate_email()
     {
-        await _sut.RegisterAsync(new RegisterRequest("ana@example.com", "S3cret!pass"));
+        await _sut.RegisterAsync(CreateRequest("ana@example.com", "S3cret!pass"));
 
         await Assert.ThrowsAsync<ValidationException>(
-            () => _sut.RegisterAsync(new RegisterRequest("ana@example.com", "S3cret!pass")));
+            () => _sut.RegisterAsync(CreateRequest("ana@example.com", "S3cret!pass")));
     }
 
     // ------------------------------------------------------------------
@@ -91,7 +91,7 @@ public class AuthServiceTests
     [Fact]
     public async Task LoginAsync_returns_token_for_valid_credentials()
     {
-        await _sut.RegisterAsync(new RegisterRequest("ana@example.com", "S3cret!pass"));
+        await _sut.RegisterAsync(CreateRequest("ana@example.com", "S3cret!pass"));
 
         var response = await _sut.LoginAsync(new LoginRequest("ana@example.com", "S3cret!pass"));
 
@@ -101,7 +101,7 @@ public class AuthServiceTests
     [Fact]
     public async Task LoginAsync_rejects_wrong_password()
     {
-        await _sut.RegisterAsync(new RegisterRequest("ana@example.com", "S3cret!pass"));
+        await _sut.RegisterAsync(CreateRequest("ana@example.com", "S3cret!pass"));
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
             () => _sut.LoginAsync(new LoginRequest("ana@example.com", "S3cret!pasx")));
@@ -117,7 +117,7 @@ public class AuthServiceTests
     [Fact]
     public async Task LoginAsync_locks_account_after_too_many_failures()
     {
-        await _sut.RegisterAsync(new RegisterRequest("ana@example.com", "S3cret!pass"));
+        await _sut.RegisterAsync(CreateRequest("ana@example.com", "S3cret!pass"));
 
         for (var i = 0; i < Services.Domain.Entities.User.MaxFailedAccessAttempts; i++)
         {
@@ -137,5 +137,10 @@ public class AuthServiceTests
     public async Task LogoutAsync_completes()
     {
         await _sut.LogoutAsync();
+    }
+
+    private static RegisterRequest CreateRequest(string email, string password)
+    {
+        return new RegisterRequest(email, password, Name: "Ana", FirstSurname: "García");
     }
 }

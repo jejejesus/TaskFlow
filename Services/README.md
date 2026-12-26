@@ -204,7 +204,7 @@ Los contratos completos de cada petición y respuesta están en Scalar.
 
 - Con `PATCH`, los campos ausentes no cambian. `phoneNumber`, `profilePhotoUrl` y `secondSurname` se borran al enviarlos como `null`.
 - Con `PUT`, `phoneNumber` y `profilePhotoUrl` se conservan si no se envían y se borran con `null`. Si se envía algún campo del nombre, se reconstruye el nombre completo.
-- La contraseña se cambia con `newPassword` o `password`. Si se envía `currentPassword`, también se verifica.
+- La contraseña se cambia con `newPassword` o `password`. En ambos casos `currentPassword` es obligatorio: sin él la API responde `400`, y `401` si es incorrecto.
 
 ### Menciones
 

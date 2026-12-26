@@ -15,9 +15,9 @@ La API va por delante de la web. Esta tabla resume qué se puede usar hoy:
 | Búsqueda, filtros, orden y paginación de tareas | Disponible | Disponible en la vista de lista |
 | Resumen de inicio | Se arma con las consultas existentes | Disponible |
 | Proyectos | Disponible | Disponible; el equipo solo se elige al crearlos |
-| Perfil de usuario | Disponible | Solo se muestra en la barra lateral |
+| Perfil y contraseña | Disponible | Disponible; la foto se indica con una dirección web |
 | Equipos, roles e invitaciones | Disponible | Disponible; las acciones se adaptan al rol |
-| Notificaciones | Disponible | Disponible, sin preferencias de correo |
+| Notificaciones | Disponible | Disponible, con preferencias de correo |
 | Actividad | Disponible | Página creada, sin contenido |
 | Auditoría del equipo | Disponible | Disponible para administradores |
 | Menciones | Disponible | Disponible; sugiere integrantes al escribir `@` en una tarea |

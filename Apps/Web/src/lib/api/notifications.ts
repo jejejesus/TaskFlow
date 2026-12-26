@@ -31,6 +31,19 @@ export interface LatestNotifications {
   unread: number;
 }
 
+/** Qué notificaciones llegan también por correo. `emailEnabled` apaga todas. */
+export interface NotificationPreferences {
+  emailEnabled: boolean;
+  emailForMentions: boolean;
+  emailForInvitations: boolean;
+  emailForTeamActivity: boolean;
+}
+
+export interface NotificationPreferencesResponse extends NotificationPreferences {
+  userId: string;
+  updatedAt: string;
+}
+
 export interface GetNotificationsQuery {
   Page?: number;
   PageSize?: number;

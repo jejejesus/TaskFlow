@@ -273,9 +273,14 @@ public sealed class UserService(
             throw new ValidationException("La nueva contraseña es obligatoria.");
         }
 
-        // currentPassword es opcional; si se envía, se verifica contra el hash actual.
-        if (!string.IsNullOrWhiteSpace(currentPassword)
-            && !passwordHasher.Verify(user.PasswordHash, currentPassword))
+        // Un token no basta para cambiar la contraseña: siempre se verifica la actual.
+        if (string.IsNullOrWhiteSpace(currentPassword))
+        {
+            throw new ValidationException(
+                "Para cambiar la contraseña debes enviar la actual.");
+        }
+
+        if (!passwordHasher.Verify(user.PasswordHash, currentPassword))
         {
             throw new UnauthorizedAccessException(
                 "La contraseña actual es incorrecta.");

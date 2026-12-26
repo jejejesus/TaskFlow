@@ -107,7 +107,11 @@ public class UserServiceTests
     [Fact]
     public async Task Update_password_accepts_password_alias()
     {
-        var request = new UpdateUserRequest { Password = "N3w!secret" };
+        var request = new UpdateUserRequest
+        {
+            CurrentPassword = "S3cret!pass",
+            Password = "N3w!secret"
+        };
 
         await _sut.UpdateAsync(_userId, _userId, request);
 
@@ -127,10 +131,31 @@ public class UserServiceTests
             () => _sut.UpdateAsync(_userId, _userId, request));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Update_requires_current_password(string? currentPassword)
+    {
+        var request = new UpdateUserRequest
+        {
+            CurrentPassword = currentPassword,
+            NewPassword = "N3w!secret"
+        };
+
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _sut.UpdateAsync(_userId, _userId, request));
+        Assert.True(_hasher.Verify(_repository.Users.Single().PasswordHash, "S3cret!pass"));
+    }
+
     [Fact]
     public async Task Update_rejects_weak_new_password()
     {
-        var request = new UpdateUserRequest { NewPassword = "weak" };
+        var request = new UpdateUserRequest
+        {
+            CurrentPassword = "S3cret!pass",
+            NewPassword = "weak"
+        };
 
         await Assert.ThrowsAsync<ValidationException>(
             () => _sut.UpdateAsync(_userId, _userId, request));
@@ -251,6 +276,28 @@ public class UserServiceTests
                 CurrentPassword = Optional<string>.Some("wrong"),
                 NewPassword = Optional<string>.Some("N3w!secret")
             }));
+    }
+
+    [Fact]
+    public async Task Patch_requires_current_password()
+    {
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _sut.PatchAsync(_userId, _userId, new PatchUserRequest
+            {
+                NewPassword = Optional<string>.Some("N3w!secret")
+            }));
+        Assert.True(_hasher.Verify(_repository.Users.Single().PasswordHash, "S3cret!pass"));
+    }
+
+    [Fact]
+    public async Task Patch_requires_current_password_with_password_alias()
+    {
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _sut.PatchAsync(_userId, _userId, new PatchUserRequest
+            {
+                Password = Optional<string>.Some("N3w!secret")
+            }));
+        Assert.True(_hasher.Verify(_repository.Users.Single().PasswordHash, "S3cret!pass"));
     }
 
     [Fact]
