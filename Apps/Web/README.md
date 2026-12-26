@@ -57,12 +57,12 @@ Todavía no hay pruebas automatizadas para la web.
 | `/teams` | Lista | Equipos propios, con creación, edición y eliminación, e invitaciones recibidas |
 | `/teams/[id]` | Lista | Proyectos, integrantes y roles; los administradores también gestionan las invitaciones |
 | `/teams/[id]/audit` | Lista | Auditoría del equipo con filtros y paginación, solo para administradores |
-| `/activity` | Vacía | Pendiente |
+| `/activity` | Lista | Actividad propia y de los equipos, con filtros por equipo, proyecto y tipo, y paginación |
 | `/notifications` | Lista | Notificaciones con filtros y paginación, para marcar como leídas o eliminar |
 | `/account` | Lista | Perfil y cambio de contraseña |
 | `/account?tab=preferences` | Lista | Preferencias de notificaciones por correo |
 
-El selector de la barra lateral elige el espacio personal o un equipo, y se guarda en la cookie `workspace`. La barra lateral y `/projects` muestran solo los proyectos de ese espacio; la barra muestra hasta cinco. El inicio y `/my-tasks` reúnen todos los espacios. La campana del encabezado muestra cuántas notificaciones hay sin leer y abre un Popover con las cinco más recientes. El contador se actualiza al cargar la página, al abrir la campana y al leer o eliminar. Al escribir `@` en el título o la descripción de una tarea de un proyecto de equipo, el formulario sugiere integrantes. El inicio, la lista y el kanban señalan las tareas vencidas y las que vencen en los próximos dos días, según la zona horaria del navegador. El buscador del encabezado y las opciones Soporte y Feedback aún no tienen función.
+El selector de la barra lateral elige el espacio personal o un equipo, y se guarda en la cookie `workspace`. La barra lateral y `/projects` muestran solo los proyectos de ese espacio; la barra muestra hasta cinco. El inicio, `/my-tasks` y `/activity` reúnen todos los espacios. La campana del encabezado muestra cuántas notificaciones hay sin leer y abre un Popover con las cinco más recientes. El contador se actualiza al cargar la página, al abrir la campana y al leer o eliminar. Al escribir `@` en el título o la descripción de una tarea de un proyecto de equipo, el formulario sugiere integrantes. El inicio, la lista y el kanban señalan las tareas vencidas y las que vencen en los próximos dos días, según la zona horaria del navegador. El buscador del encabezado aún no tiene función.
 
 ## Estructura
 
@@ -73,6 +73,7 @@ src/
 │   ├── (auth)/           # Acceso y registro
 │   └── (protected)/      # Páginas que requieren sesión
 ├── components/
+│   ├── activity-page/    # Lista y filtros de la actividad
 │   ├── account-page/     # Perfil, contraseña y preferencias
 │   ├── auth/             # Formularios de acceso y registro
 │   ├── main-page/        # Secciones del inicio

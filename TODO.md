@@ -66,7 +66,7 @@ La web se reescribió y todavía no cubre lo que la API ya ofrece. Esta fase cie
 
 - [x] Página de perfil y cambio de contraseña.
 - [x] Preferencias de notificaciones por correo.
-- [ ] Página `/activity` con filtros por equipo, proyecto y tipo.
+- [x] Página `/activity` con filtros por equipo, proyecto y tipo.
 - [x] Página `/notifications` para leer, marcar y eliminar.
 - [x] Contador de no leídas en la campana del encabezado.
 - [x] Autocompletar menciones con `@` en el formulario de tareas.
@@ -78,7 +78,7 @@ La web se reescribió y todavía no cubre lo que la API ya ofrece. Esta fase cie
 - [x] Mostrar y filtrar por proyecto en la lista de tareas.
 - [x] Destacar las tareas vencidas y las próximas a vencer.
 - [x] Traducir el menú de proyectos de la barra lateral.
-- [ ] Dar función a Soporte y Feedback, o retirarlos.
+- [x] Dar función a Soporte y Feedback, o retirarlos. Se retiraron por ahora.
 - [x] Llamar a `/api/auth/logout` al cerrar sesión.
 - [x] Corregir el alias `utils` de `components.json`, que apunta a una ruta inexistente.
 

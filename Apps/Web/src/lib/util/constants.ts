@@ -1,3 +1,4 @@
+import { ActivityEventType } from "../api/activity";
 import { AuditAction } from "../api/audit";
 import { NotificationType } from "../api/notifications";
 import { TaskAllowedSortFields, TaskCurrentStatus, TaskPriority } from "../api/tasks";
@@ -94,6 +95,27 @@ export const auditActionLabels: Record<AuditAction, string> = {
   [AuditAction.TaskUpdated]: "Tarea actualizada",
   [AuditAction.TaskDeleted]: "Tarea eliminada",
   [AuditAction.NotificationPreferencesUpdated]: "Preferencias de notificaciones actualizadas",
+};
+
+export const activityTypeLabels: Record<ActivityEventType, string> = {
+  [ActivityEventType.TeamCreated]: "Equipo creado",
+  [ActivityEventType.TeamUpdated]: "Equipo actualizado",
+  [ActivityEventType.TeamDeleted]: "Equipo eliminado",
+  [ActivityEventType.MemberInvited]: "Invitación creada",
+  [ActivityEventType.MemberJoined]: "Integrante nuevo",
+  [ActivityEventType.MemberRemoved]: "Integrante quitado",
+  [ActivityEventType.MemberRoleChanged]: "Rol cambiado",
+  [ActivityEventType.InvitationAccepted]: "Invitación aceptada",
+  [ActivityEventType.InvitationRejected]: "Invitación rechazada",
+  [ActivityEventType.InvitationRevoked]: "Invitación revocada",
+  [ActivityEventType.ProjectCreated]: "Proyecto creado",
+  [ActivityEventType.ProjectUpdated]: "Proyecto actualizado",
+  [ActivityEventType.ProjectDeleted]: "Proyecto eliminado",
+  [ActivityEventType.TaskCreated]: "Tarea creada",
+  [ActivityEventType.TaskUpdated]: "Tarea actualizada",
+  [ActivityEventType.TaskStatusChanged]: "Estatus cambiado",
+  [ActivityEventType.TaskDeleted]: "Tarea eliminada",
+  [ActivityEventType.MentionCreated]: "Mención creada",
 };
 
 export const notificationTypeLabels: Record<NotificationType, string> = {

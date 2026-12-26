@@ -4,7 +4,6 @@ import * as React from "react";
 
 import { NavMain } from "@/components/sidebar/nav-main";
 import { NavProjects } from "@/components/sidebar/nav-projects";
-import { NavSecondary } from "@/components/sidebar/nav-secondary";
 import { WorkspaceSwitcher } from "@/components/sidebar/workspace-switcher";
 import { NavUser } from "@/components/sidebar/nav-user";
 import {
@@ -24,8 +23,6 @@ import {
   CheckListIcon,
   Activity01Icon,
   Notification01Icon,
-  ChartRingIcon,
-  SentIcon,
   TaskDaily01Icon,
   DashboardSpeed01Icon,
   KanbanIcon,
@@ -67,18 +64,6 @@ const data = {
       icon: Notification01Icon,
     },
   ],
-  navSecondary: [
-    {
-      title: "Soporte",
-      url: "#",
-      icon: ChartRingIcon,
-    },
-    {
-      title: "Feedback",
-      url: "#",
-      icon: SentIcon,
-    },
-  ],
 };
 export function AppSidebar({
   user,
@@ -112,7 +97,6 @@ export function AppSidebar({
       <SidebarContent>
         <NavMain items={data.navMain} />
         <NavProjects projects={projects} workspace={workspace} />
-        <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />
