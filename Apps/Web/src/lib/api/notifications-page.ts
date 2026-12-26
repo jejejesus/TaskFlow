@@ -11,8 +11,6 @@ import {
 } from "./notifications";
 import { serverNotifications, serverTasks } from "./server";
 
-const PAGE_SIZE = 20;
-
 export const getUnreadCount = cache(() =>
   toResult(async () => (await serverNotifications.unreadCount()).count),
 );
@@ -21,10 +19,9 @@ export const getUnreadCount = cache(() =>
 export async function getNotificationsPage(
   query: GetNotificationsQuery,
 ): Promise<PagedResponse<NotificationItem>> {
-  const request = { ...query, PageSize: PAGE_SIZE };
-  let result = await serverNotifications.list(request);
+  let result = await serverNotifications.list(query);
   if (result.totalPages > 0 && result.page > result.totalPages) {
-    result = await serverNotifications.list({ ...request, Page: result.totalPages });
+    result = await serverNotifications.list({ ...query, Page: result.totalPages });
   }
   return { ...result, items: await addLinks(result.items) };
 }

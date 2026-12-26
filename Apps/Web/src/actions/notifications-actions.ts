@@ -1,10 +1,21 @@
 "use server";
 
 import { isGuid, toResult, type ActionResult } from "@/lib/api/action-result";
-import type { NotificationResponse } from "@/lib/api/notifications";
+import type { LatestNotifications, NotificationResponse } from "@/lib/api/notifications";
+import { getNotificationsPage } from "@/lib/api/notifications-page";
 import { serverNotifications } from "@/lib/api/server";
 
 const INVALID_NOTIFICATION = { ok: false as const, error: "La notificación no es válida." };
+
+export async function listLatestNotifications(): Promise<ActionResult<LatestNotifications>> {
+  return toResult(async () => {
+    const [page, { count }] = await Promise.all([
+      getNotificationsPage({ PageSize: 5 }),
+      serverNotifications.unreadCount(),
+    ]);
+    return { items: page.items, unread: count };
+  });
+}
 
 export async function markNotificationAsRead(
   id: string,

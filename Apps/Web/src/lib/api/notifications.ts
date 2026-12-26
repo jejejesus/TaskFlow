@@ -25,6 +25,12 @@ export interface NotificationItem extends NotificationResponse {
   href: string | null;
 }
 
+/** Lo que muestra la campana: las más recientes y el total sin leer. */
+export interface LatestNotifications {
+  items: NotificationItem[];
+  unread: number;
+}
+
 export interface GetNotificationsQuery {
   Page?: number;
   PageSize?: number;

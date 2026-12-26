@@ -17,6 +17,7 @@ function parseQuery({ type, read, page }: Awaited<SearchParams>): GetNotificatio
   return {
     Type: Type in NotificationType ? Type : undefined,
     IsRead: read === "true" ? true : read === "false" ? false : undefined,
+    PageSize: 20,
     Page: Number.isInteger(Page) && Page > 0 && Page <= 100_000 ? Page : 1,
   };
 }

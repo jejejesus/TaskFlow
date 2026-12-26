@@ -67,7 +67,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             </InputGroup>
           </div>
 
-          <Suspense fallback={<NotificationsBell />}>
+          <Suspense fallback={<NotificationsBell loading />}>
             <UnreadBell />
           </Suspense>
         </header>

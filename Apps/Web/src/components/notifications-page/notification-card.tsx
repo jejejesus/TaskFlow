@@ -1,15 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Tick02Icon } from "@hugeicons/core-free-icons";
-import { markNotificationAsRead } from "@/actions/notifications-actions";
 import LocalDateTime from "@/components/local-datetime";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { toast } from "@/components/ui/toast";
+import { useMarkAsRead } from "@/hooks/use-mark-as-read";
 import { NotificationType, type NotificationItem } from "@/lib/api/notifications";
 import { notificationTypeLabels } from "@/lib/util/constants";
 import { cn } from "@/lib/util/utils";
@@ -23,23 +21,7 @@ export default function NotificationCard({
   onChanged: () => void;
 }) {
   const { type, title, message, actorName, isRead, createdAt, href } = notification;
-  const [pending, setPending] = useState(false);
-
-  async function markAsRead() {
-    if (isRead || pending) return;
-    setPending(true);
-    const result = await markNotificationAsRead(notification.id).catch(() => null);
-    setPending(false);
-    if (!result?.ok) {
-      toast.add({
-        title: "No se pudo marcar como leída",
-        description: result?.error ?? "No se pudo conectar con el servidor.",
-        type: "error",
-      });
-      return;
-    }
-    onChanged();
-  }
+  const { pending, markAsRead } = useMarkAsRead(notification, onChanged);
 
   return (
     <article
