@@ -5,6 +5,7 @@ import * as React from "react";
 import { NavMain } from "@/components/sidebar/nav-main";
 import { NavProjects } from "@/components/sidebar/nav-projects";
 import { NavSecondary } from "@/components/sidebar/nav-secondary";
+import { WorkspaceSwitcher } from "@/components/sidebar/workspace-switcher";
 import { NavUser } from "@/components/sidebar/nav-user";
 import {
   Sidebar,
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui/sidebar";
 import type { ActionResult } from "@/lib/api/action-result";
 import type { ProjectResponse } from "@/lib/api/projects";
+import type { Workspace } from "@/lib/api/teams";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   CheckListIcon,
@@ -27,6 +29,7 @@ import {
   TaskDaily01Icon,
   DashboardSpeed01Icon,
   KanbanIcon,
+  UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import { ComponentProps } from "react";
 
@@ -47,6 +50,11 @@ const data = {
       title: "Mis tareas",
       url: "/my-tasks?view=list",
       icon: CheckListIcon,
+    },
+    {
+      title: "Equipos",
+      url: "/teams",
+      icon: UserGroupIcon,
     },
     {
       title: "Actividad",
@@ -75,11 +83,14 @@ const data = {
 export function AppSidebar({
   user,
   projects,
+  workspace,
   ...props
 }: ComponentProps<typeof Sidebar> & {
   user: { name: string; email: string; profilePhotoUrl?: string | null } | undefined;
   /** `undefined` mientras se cargan. */
   projects: ActionResult<ProjectResponse[]> | undefined;
+  /** `undefined` mientras se carga. */
+  workspace: ActionResult<Workspace> | undefined;
 }) {
   return (
     <Sidebar variant="inset" collapsible="icon" {...props}>
@@ -96,10 +107,11 @@ export function AppSidebar({
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        <WorkspaceSwitcher workspace={workspace} />
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />
-        <NavProjects projects={projects} />
+        <NavProjects projects={projects} workspace={workspace} />
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>

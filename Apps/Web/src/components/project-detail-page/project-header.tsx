@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import ProjectActions from "@/components/projects-page/project-actions";
 import ProjectTeamBadge from "@/components/projects-page/project-team-badge";
+import ReadOnlyBadge from "@/components/read-only-badge";
 import type { ProjectResponse } from "@/lib/api/projects";
 
 export default function ProjectHeader({
@@ -36,8 +37,9 @@ export default function ProjectHeader({
       <p className="max-w-3xl text-sm wrap-anywhere whitespace-pre-line text-muted-foreground">
         {project.description || "Sin descripción"}
       </p>
-      <div>
+      <div className="flex flex-wrap gap-2">
         <ProjectTeamBadge project={project} />
+        {project.readOnly && <ReadOnlyBadge />}
       </div>
     </header>
   );

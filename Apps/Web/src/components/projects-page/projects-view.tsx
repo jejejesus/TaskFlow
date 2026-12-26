@@ -7,6 +7,7 @@ import { Add01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import type { ProjectResponse } from "@/lib/api/projects";
+import { canEditTeamContent, type TeamResponse } from "@/lib/api/teams";
 import ProjectCard from "./project-card";
 import ProjectFormDrawer from "./project-form-drawer";
 import { ProjectsEmpty, ProjectsNoResults } from "./projects-states";
@@ -20,13 +21,21 @@ function normalize(text: string) {
     .trim();
 }
 
-export default function ProjectsView({ projects }: { projects: ProjectResponse[] }) {
+/** Proyectos del espacio elegido; `team` es null en el espacio personal. */
+export default function ProjectsView({
+  projects,
+  team,
+}: {
+  projects: ProjectResponse[];
+  team: TeamResponse | null;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [search, setSearch] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<ProjectResponse | null>(null);
 
+  const canCreate = !team || canEditTeamContent(team);
   const term = normalize(search);
   const shownProjects = projects.filter((project) => normalize(project.name).includes(term));
 
@@ -54,14 +63,19 @@ export default function ProjectsView({ projects }: { projects: ProjectResponse[]
             <HugeiconsIcon icon={Search01Icon} />
           </InputGroupAddon>
         </InputGroup>
-        <Button onClick={() => openForm(null)}>
-          <HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
-          <span className="max-sm:sr-only">Crear proyecto</span>
-        </Button>
+        {canCreate && (
+          <Button onClick={() => openForm(null)}>
+            <HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
+            <span className="max-sm:sr-only">Crear proyecto</span>
+          </Button>
+        )}
       </div>
 
       {projects.length === 0 ? (
-        <ProjectsEmpty onCreate={() => openForm(null)} />
+        <ProjectsEmpty
+          teamName={team?.name}
+          onCreate={canCreate ? () => openForm(null) : undefined}
+        />
       ) : shownProjects.length === 0 ? (
         <ProjectsNoResults onClear={() => setSearch("")} />
       ) : (
@@ -78,6 +92,7 @@ export default function ProjectsView({ projects }: { projects: ProjectResponse[]
         open={formOpen}
         onOpenChange={setFormOpen}
         project={editingProject}
+        defaultTeam={canCreate ? team : null}
         onSaved={reload}
       />
     </section>

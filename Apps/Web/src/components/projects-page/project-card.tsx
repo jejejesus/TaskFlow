@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ReadOnlyBadge from "@/components/read-only-badge";
 import {
   Card,
   CardAction,
@@ -43,8 +44,9 @@ export default function ProjectCard({
           {project.description || "Sin descripción"}
         </p>
       </CardContent>
-      <CardFooter className="mt-auto">
+      <CardFooter className="mt-auto flex-wrap gap-2">
         <ProjectTeamBadge project={project} />
+        {project.readOnly && <ReadOnlyBadge />}
       </CardFooter>
     </Card>
   );

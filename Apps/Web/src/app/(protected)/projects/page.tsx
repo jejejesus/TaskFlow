@@ -4,13 +4,15 @@ import { FolderKanbanIcon } from "@hugeicons/core-free-icons";
 import ProjectsError from "@/components/projects-page/projects-error";
 import { ProjectsLoading } from "@/components/projects-page/projects-states";
 import ProjectsView from "@/components/projects-page/projects-view";
-import { toResult } from "@/lib/api/action-result";
-import { serverProjects } from "@/lib/api/server";
+import { getWorkspace, getWorkspaceProjects } from "@/lib/api/workspace";
 
 async function ProjectsData() {
-  const result = await toResult(() => serverProjects.list());
-  if (!result.ok) return <ProjectsError message={result.error} />;
-  return <ProjectsView projects={result.data} />;
+  const [workspace, projects] = await Promise.all([getWorkspace(), getWorkspaceProjects()]);
+  if (!workspace.ok) return <ProjectsError message={workspace.error} />;
+  if (!projects.ok) return <ProjectsError message={projects.error} />;
+
+  const { current } = workspace.data;
+  return <ProjectsView key={current?.id} projects={projects.data} team={current} />;
 }
 
 export default function ProjectsPage() {

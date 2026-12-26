@@ -11,6 +11,7 @@ type StatusChange = { id: string; status: TaskCurrentStatus };
 
 export default function TasksKanban({
   projectId,
+  canCreate,
   active,
   reloadKey,
   onCreate,
@@ -19,6 +20,7 @@ export default function TasksKanban({
   onStatusSaved,
 }: {
   projectId?: string;
+  canCreate: boolean;
   active: boolean;
   reloadKey: number;
   onCreate: () => void;
@@ -87,7 +89,7 @@ export default function TasksKanban({
       ) : shownTasks === null ? (
         <TasksLoading />
       ) : shownTasks.length === 0 ? (
-        <TasksEmpty onCreate={onCreate} onReload={onChanged} />
+        <TasksEmpty onCreate={canCreate ? onCreate : undefined} onReload={onChanged} />
       ) : (
         <KanbanBoard
           tasks={shownTasks}

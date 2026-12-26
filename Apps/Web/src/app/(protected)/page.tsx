@@ -4,15 +4,18 @@ import Tasks from "@/components/main-page/section-tasks";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { serverProjects, serverTasks } from "@/lib/api/server";
 import { ApiError, TaskCurrentStatus } from "@/lib/api/tasks";
+import { getNewProjectTeam } from "@/lib/api/teams";
+import { getWorkspace } from "@/lib/api/workspace";
 import { Suspense } from "react";
 
 async function DashboardData() {
   try {
-    const [recent, completed, pending, projects] = await Promise.all([
+    const [recent, completed, pending, projects, workspace] = await Promise.all([
       serverTasks.list({ Page: 1, PageSize: 6 }),
       serverTasks.list({ Page: 1, PageSize: 1, Status: TaskCurrentStatus.Done }),
       serverTasks.list({ Page: 1, PageSize: 1, Status: TaskCurrentStatus.Todo }),
       serverProjects.list(),
+      getWorkspace(),
     ]);
     return (
       <>
@@ -27,7 +30,10 @@ async function DashboardData() {
 
         <div className="flex-1 gap-4 mt-4 grid xl:grid-cols-3">
           <Tasks tasks={recent.items} />
-          <Projects projects={projects} />
+          <Projects
+            projects={projects}
+            newProjectTeam={workspace.ok ? getNewProjectTeam(workspace.data) : null}
+          />
         </div>
       </>
     );

@@ -19,20 +19,26 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ActionResult } from "@/lib/api/action-result";
 import type { ProjectResponse } from "@/lib/api/projects";
+import { canEditTeamContent, getNewProjectTeam, type Workspace } from "@/lib/api/teams";
 
 /** Los demás proyectos se ven en "Otros". */
 const MAX_PROJECTS = 5;
 
+/** Proyectos del espacio elegido en el selector. */
 export function NavProjects({
   projects,
+  workspace,
 }: {
   projects: ActionResult<ProjectResponse[]> | undefined;
+  workspace: ActionResult<Workspace> | undefined;
 }) {
   const { isMobile } = useSidebar();
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [formOpen, setFormOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<ProjectResponse | null>(null);
+
+  const team = workspace?.ok ? workspace.data.current : null;
 
   function openForm(project: ProjectResponse | null) {
     setEditingProject(project);
@@ -58,11 +64,15 @@ export function NavProjects({
           <li role="alert" className="px-2 py-1 text-xs text-muted-foreground">
             No se pudieron cargar los proyectos.
           </li>
+        ) : projects.data.length === 0 && team && !canEditTeamContent(team) ? (
+          <li className="px-2 py-1 text-xs text-muted-foreground">
+            Este equipo no tiene proyectos.
+          </li>
         ) : projects.data.length === 0 ? (
           <SidebarMenuItem>
             <SidebarMenuButton onClick={() => openForm(null)}>
               <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
-              <span>Crear tu primer proyecto</span>
+              <span>{team ? "Crear el primer proyecto" : "Crear tu primer proyecto"}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         ) : (
@@ -96,6 +106,7 @@ export function NavProjects({
         open={formOpen}
         onOpenChange={setFormOpen}
         project={editingProject}
+        defaultTeam={workspace?.ok ? getNewProjectTeam(workspace.data) : null}
         onSaved={() => startTransition(() => router.refresh())}
       />
     </SidebarGroup>

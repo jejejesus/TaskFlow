@@ -19,11 +19,13 @@ const PERSONAL = "personal";
 /** Equipo del proyecto. Solo se elige al crearlo, porque la API no permite cambiarlo después. */
 export default function ProjectTeamField({
   project,
+  defaultTeam,
   value,
   onChange,
   disabled,
 }: {
   project: ProjectResponse | null;
+  defaultTeam: Pick<TeamResponse, "id" | "name"> | null;
   value: string | null;
   onChange: (teamId: string | null) => void;
   disabled: boolean;
@@ -55,6 +57,10 @@ export default function ProjectTeamField({
   ];
   if (project?.teamId) {
     options.push({ value: project.teamId, label: project.teamName ?? "Equipo actual" });
+  }
+  // Conserva el equipo predeterminado mientras carga la lista, o si no se pudo cargar.
+  if (!project && defaultTeam && !teams.some((team) => team.id === defaultTeam.id)) {
+    options.push({ value: defaultTeam.id, label: defaultTeam.name });
   }
 
   return (

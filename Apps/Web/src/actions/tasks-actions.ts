@@ -2,6 +2,12 @@
 
 import { isGuid, toResult, type ActionResult } from "@/lib/api/action-result";
 import { serverProjects, serverTasks } from "@/lib/api/server";
+import {
+  getReadOnlyProjectIds,
+  getTeams,
+  markReadOnlyProjects,
+  markReadOnlyTasks,
+} from "@/lib/api/workspace";
 import type { ProjectResponse } from "@/lib/api/projects";
 import {
   parseTaskQuery,
@@ -40,20 +46,35 @@ export async function listMyTasks(
         : undefined,
   });
 
-  return toResult(() =>
-    projectId ? serverTasks.forProject(projectId, query) : serverTasks.list(query),
-  );
+  return toResult(async () => {
+    const [page, readOnlyProjects] = await Promise.all([
+      projectId ? serverTasks.forProject(projectId, query) : serverTasks.list(query),
+      getReadOnlyProjectIds(),
+    ]);
+    return { ...page, items: markReadOnlyTasks(page.items, readOnlyProjects) };
+  });
 }
 
 /** Todas las tareas del usuario, o las de un proyecto, sin paginar, para el tablero kanban. */
 export async function listAllMyTasks(projectId?: string): Promise<ActionResult<TaskResponse[]>> {
   if (projectId !== undefined && !isGuid(projectId)) return INVALID_PROJECT;
 
-  return toResult(() => (projectId ? serverTasks.forProjectAll(projectId) : serverTasks.listAll()));
+  return toResult(async () => {
+    const [tasks, readOnlyProjects] = await Promise.all([
+      projectId ? serverTasks.forProjectAll(projectId) : serverTasks.listAll(),
+      getReadOnlyProjectIds(),
+    ]);
+    return markReadOnlyTasks(tasks, readOnlyProjects);
+  });
 }
 
-export async function listMyProjects(): Promise<ActionResult<ProjectResponse[]>> {
-  return toResult(() => serverProjects.list());
+/** Proyectos donde el usuario puede crear o mover tareas. */
+export async function listProjectsForTask(): Promise<ActionResult<ProjectResponse[]>> {
+  return toResult(async () => {
+    const [projects, teams] = await Promise.all([serverProjects.list(), getTeams()]);
+    if (!teams.ok) return projects;
+    return markReadOnlyProjects(projects, teams.data).filter((project) => !project.readOnly);
+  });
 }
 
 /** Crea la tarea si `id` es null; de lo contrario, la actualiza. */

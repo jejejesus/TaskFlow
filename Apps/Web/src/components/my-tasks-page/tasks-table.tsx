@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import LocalDateTime from "@/components/local-datetime";
 import type { TaskCurrentStatus, TaskResponse } from "@/lib/api/tasks";
+import ReadOnlyBadge from "@/components/read-only-badge";
 import TaskActions from "./task-actions";
 
 export default function TableTasks({
@@ -68,12 +69,16 @@ export default function TableTasks({
               <LocalDateTime value={task.dueDate} />
             </TableCell>
             <TableCell className="text-right">
-              <TaskActions
-                task={task}
-                onEdit={onEdit}
-                onStatusChange={onStatusChange}
-                onChanged={onChanged}
-              />
+              {task.readOnly ? (
+                <ReadOnlyBadge />
+              ) : (
+                <TaskActions
+                  task={task}
+                  onEdit={onEdit}
+                  onStatusChange={onStatusChange}
+                  onChanged={onChanged}
+                />
+              )}
             </TableCell>
           </TableRow>
         ))}

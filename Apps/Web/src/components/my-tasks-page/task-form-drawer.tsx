@@ -4,7 +4,7 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import { es } from "react-day-picker/locale";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar03Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
-import { listMyProjects, saveTask } from "@/actions/tasks-actions";
+import { listProjectsForTask, saveTask } from "@/actions/tasks-actions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -138,7 +138,7 @@ function TaskForm({
   useEffect(() => {
     let ignore = false;
 
-    void listMyProjects()
+    void listProjectsForTask()
       .catch(() => ({ ok: false as const, error: "No se pudo conectar con el servidor." }))
       .then((result) => {
         if (ignore) return;

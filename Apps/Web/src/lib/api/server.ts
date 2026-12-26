@@ -10,13 +10,21 @@ import {
   type TaskResponse,
   type UpdateTaskRequest,
 } from "./tasks";
+import { buildAuditQuery, type AuditLogResponse, type GetAuditLogsQuery } from "./audit";
 import type {
   CreateProjectRequest,
   ProjectResponse,
   ProjectSummaryResponse,
   UpdateProjectRequest,
 } from "./projects";
-import type { TeamResponse } from "./teams";
+import type {
+  CreateTeamInvitationRequest,
+  SaveTeamRequest,
+  TeamInvitationResponse,
+  TeamMemberResponse,
+  TeamResponse,
+  TeamRole,
+} from "./teams";
 import { fetchServerApi } from "./fetch-server";
 
 function apiBaseUrl(): string {
@@ -132,5 +140,75 @@ export const serverProjects = {
 export const serverTeams = {
   list() {
     return serverApiFetch<TeamResponse[]>("/teams");
+  },
+  get(id: string) {
+    return serverApiFetch<TeamResponse>(`/teams/${encodeURIComponent(id)}`);
+  },
+  create(request: SaveTeamRequest) {
+    return serverApiFetch<TeamResponse>("/teams", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  },
+  update(id: string, request: SaveTeamRequest) {
+    return serverApiFetch<TeamResponse>(`/teams/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(request),
+    });
+  },
+  remove(id: string) {
+    return serverApiFetch<void>(`/teams/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+  members(id: string) {
+    return serverApiFetch<TeamMemberResponse[]>(`/teams/${encodeURIComponent(id)}/members`);
+  },
+  changeMemberRole(id: string, userId: string, role: TeamRole) {
+    return serverApiFetch<TeamMemberResponse>(
+      `/teams/${encodeURIComponent(id)}/members/${encodeURIComponent(userId)}/role`,
+      { method: "PUT", body: JSON.stringify({ role }) },
+    );
+  },
+  removeMember(id: string, userId: string) {
+    return serverApiFetch<void>(
+      `/teams/${encodeURIComponent(id)}/members/${encodeURIComponent(userId)}`,
+      { method: "DELETE" },
+    );
+  },
+  /** Solo para administradores del equipo. */
+  auditLogs(id: string, query: GetAuditLogsQuery = {}) {
+    return serverApiFetch<PagedResponse<AuditLogResponse>>(
+      `/teams/${encodeURIComponent(id)}/audit-logs${buildAuditQuery(query)}`,
+    );
+  },
+  /** Solo para administradores del equipo. */
+  invitations(id: string) {
+    return serverApiFetch<TeamInvitationResponse[]>(`/teams/${encodeURIComponent(id)}/invitations`);
+  },
+  invite(id: string, request: CreateTeamInvitationRequest) {
+    return serverApiFetch<TeamInvitationResponse>(`/teams/${encodeURIComponent(id)}/invitations`, {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  },
+  revokeInvitation(id: string, invitationId: string) {
+    return serverApiFetch<void>(
+      `/teams/${encodeURIComponent(id)}/invitations/${encodeURIComponent(invitationId)}`,
+      { method: "DELETE" },
+    );
+  },
+  /** Invitaciones pendientes de la persona autenticada. */
+  myInvitations() {
+    return serverApiFetch<TeamInvitationResponse[]>("/teams/invitations/mine");
+  },
+  acceptInvitation(invitationId: string) {
+    return serverApiFetch<TeamResponse>(
+      `/teams/invitations/${encodeURIComponent(invitationId)}/accept`,
+      { method: "POST" },
+    );
+  },
+  rejectInvitation(invitationId: string) {
+    return serverApiFetch<void>(`/teams/invitations/${encodeURIComponent(invitationId)}/reject`, {
+      method: "POST",
+    });
   },
 };

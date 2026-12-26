@@ -25,6 +25,7 @@ import {
   PROJECT_NAME_MAX_LENGTH,
   type ProjectResponse,
 } from "@/lib/api/projects";
+import type { TeamResponse } from "@/lib/api/teams";
 import { DEFAULT_PROJECT_COLOR } from "@/lib/util/constants";
 import ProjectColorField from "./project-color-field";
 import ProjectTeamField from "./project-team-field";
@@ -34,11 +35,14 @@ export default function ProjectFormDrawer({
   open,
   onOpenChange,
   project,
+  defaultTeam,
   onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   project: ProjectResponse | null;
+  /** Equipo predeterminado de un proyecto nuevo; sin él, se crea como personal. */
+  defaultTeam?: Pick<TeamResponse, "id" | "name"> | null;
   onSaved: () => void;
 }) {
   const isMobile = useIsMobile();
@@ -65,6 +69,7 @@ export default function ProjectFormDrawer({
         <ProjectForm
           key={formKey}
           project={project}
+          defaultTeam={defaultTeam ?? null}
           saving={saving}
           onSavingChange={setSaving}
           onSaved={() => {
@@ -79,11 +84,13 @@ export default function ProjectFormDrawer({
 
 function ProjectForm({
   project,
+  defaultTeam,
   saving,
   onSavingChange,
   onSaved,
 }: {
   project: ProjectResponse | null;
+  defaultTeam: Pick<TeamResponse, "id" | "name"> | null;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
   onSaved: () => void;
@@ -91,7 +98,9 @@ function ProjectForm({
   const [name, setName] = useState(project?.name ?? "");
   const [description, setDescription] = useState(project?.description ?? "");
   const [color, setColor] = useState(project?.color ?? DEFAULT_PROJECT_COLOR);
-  const [teamId, setTeamId] = useState<string | null>(project?.teamId ?? null);
+  const [teamId, setTeamId] = useState<string | null>(
+    project ? project.teamId : (defaultTeam?.id ?? null),
+  );
   const [nameError, setNameError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -115,7 +124,10 @@ function ProjectForm({
       }
       toast.add({
         title: project ? "Proyecto actualizado" : "Proyecto creado",
-        description: result.data.name,
+        // Un proyecto creado en otro espacio no aparece en la lista actual.
+        description: result.data.teamName
+          ? `${result.data.name} · ${result.data.teamName}`
+          : result.data.name,
         type: "success",
       });
       onSaved();
@@ -177,6 +189,7 @@ function ProjectForm({
 
           <ProjectTeamField
             project={project}
+            defaultTeam={defaultTeam}
             value={teamId}
             onChange={setTeamId}
             disabled={saving}

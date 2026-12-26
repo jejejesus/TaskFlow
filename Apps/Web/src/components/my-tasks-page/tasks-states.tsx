@@ -39,7 +39,14 @@ export function TasksError({ message, onRetry }: { message: string; onRetry: () 
   );
 }
 
-export function TasksEmpty({ onCreate, onReload }: { onCreate: () => void; onReload: () => void }) {
+/** Sin `onCreate`, la persona solo puede ver las tareas. */
+export function TasksEmpty({
+  onCreate,
+  onReload,
+}: {
+  onCreate?: () => void;
+  onReload: () => void;
+}) {
   return (
     <Empty>
       <EmptyHeader>
@@ -48,11 +55,13 @@ export function TasksEmpty({ onCreate, onReload }: { onCreate: () => void; onRel
         </EmptyMedia>
         <EmptyTitle>Sin tareas</EmptyTitle>
         <EmptyDescription>
-          Todavía no tienes ninguna tarea, inicia creando una nueva.
+          {onCreate
+            ? "Todavía no tienes ninguna tarea, inicia creando una nueva."
+            : "Este proyecto todavía no tiene tareas."}
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent className="flex-row justify-center gap-2">
-        <Button onClick={onCreate}>Crear tarea</Button>
+        {onCreate && <Button onClick={onCreate}>Crear tarea</Button>}
         <Button variant="ghost" onClick={onReload}>
           Recargar
         </Button>
