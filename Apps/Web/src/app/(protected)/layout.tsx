@@ -3,12 +3,15 @@ import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { toResult } from "@/lib/api/action-result";
+import { serverProjects } from "@/lib/api/server";
 import { getUser, UserResponse } from "@/lib/api/users";
 import { Notification01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Suspense } from "react";
 
 async function AuthenticatedSidebar() {
+  const projectsRequest = toResult(() => serverProjects.list());
   let email = "";
   let name = "";
   let profilePhotoUrl: string | null = null;
@@ -30,13 +33,13 @@ async function AuthenticatedSidebar() {
     profilePhotoUrl,
   };
 
-  return <AppSidebar user={user} />;
+  return <AppSidebar user={user} projects={await projectsRequest} />;
 }
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <SidebarProvider>
-      <Suspense fallback={<AppSidebar user={undefined} />}>
+      <Suspense fallback={<AppSidebar user={undefined} projects={undefined} />}>
         <AuthenticatedSidebar />
       </Suspense>
       <SidebarInset>

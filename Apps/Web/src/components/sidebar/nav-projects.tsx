@@ -1,12 +1,12 @@
 "use client";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Add01Icon, FolderIcon, MoreHorizontalCircle01Icon } from "@hugeicons/core-free-icons";
+import ProjectActions from "@/components/projects-page/project-actions";
+import ProjectFormDrawer from "@/components/projects-page/project-form-drawer";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -16,82 +16,97 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { HugeiconsIcon, IconSvgElement } from "@hugeicons/react";
-import {
-  MoreHorizontalCircle01Icon,
-  FolderIcon,
-  Share03Icon,
-  Delete02Icon,
-} from "@hugeicons/core-free-icons";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { ActionResult } from "@/lib/api/action-result";
+import type { ProjectResponse } from "@/lib/api/projects";
+
+/** Los demás proyectos se ven en "Otros". */
+const MAX_PROJECTS = 5;
 
 export function NavProjects({
   projects,
 }: {
-  projects: {
-    name: string;
-    url: string;
-    icon: IconSvgElement;
-  }[];
+  projects: ActionResult<ProjectResponse[]> | undefined;
 }) {
   const { isMobile } = useSidebar();
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<ProjectResponse | null>(null);
+
+  function openForm(project: ProjectResponse | null) {
+    setEditingProject(project);
+    setFormOpen(true);
+  }
+
+  function handleDeleted(project: ProjectResponse) {
+    // `usePathname` no se puede usar aquí: esta barra también se muestra como fallback estático.
+    const { pathname } = window.location;
+    startTransition(() => {
+      if (pathname === `/projects/${project.id}`) router.replace("/projects");
+      router.refresh();
+    });
+  }
+
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <SidebarGroupLabel>Proyectos</SidebarGroupLabel>
       <SidebarMenu>
-        {projects.map((item) => (
-          <SidebarMenuItem key={item.name}>
-            <SidebarMenuButton render={<a href={item.url} />}>
-              <HugeiconsIcon icon={item.icon} strokeWidth={2} />
-              <span>{item.name}</span>
+        {projects === undefined ? (
+          <ProjectsSkeleton />
+        ) : !projects.ok ? (
+          <li role="alert" className="px-2 py-1 text-xs text-muted-foreground">
+            No se pudieron cargar los proyectos.
+          </li>
+        ) : projects.data.length === 0 ? (
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={() => openForm(null)}>
+              <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
+              <span>Crear tu primer proyecto</span>
             </SidebarMenuButton>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={<SidebarMenuAction showOnHover className="aria-expanded:bg-muted" />}
-              >
-                <HugeiconsIcon icon={MoreHorizontalCircle01Icon} strokeWidth={2} />
-                <span className="sr-only">Más</span>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                className="w-48"
+          </SidebarMenuItem>
+        ) : (
+          projects.data.slice(0, MAX_PROJECTS).map((project) => (
+            <SidebarMenuItem key={project.id}>
+              <SidebarMenuButton render={<Link href={`/projects/${project.id}?view=kanban`} />}>
+                <HugeiconsIcon icon={FolderIcon} strokeWidth={2} color={project.color} />
+                <span title={project.name}>{project.name}</span>
+              </SidebarMenuButton>
+              <ProjectActions
+                project={project}
+                onEdit={openForm}
+                onDeleted={() => handleDeleted(project)}
+                trigger={<SidebarMenuAction showOnHover className="aria-expanded:bg-muted" />}
+                icon={MoreHorizontalCircle01Icon}
+                showView
                 side={isMobile ? "bottom" : "right"}
                 align={isMobile ? "end" : "start"}
-              >
-                <DropdownMenuItem>
-                  <HugeiconsIcon
-                    icon={FolderIcon}
-                    strokeWidth={2}
-                    className="text-muted-foreground"
-                  />
-                  <span>View Project</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <HugeiconsIcon
-                    icon={Share03Icon}
-                    strokeWidth={2}
-                    className="text-muted-foreground"
-                  />
-                  <span>Share Project</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem>
-                  <HugeiconsIcon
-                    icon={Delete02Icon}
-                    strokeWidth={2}
-                    className="text-muted-foreground"
-                  />
-                  <span>Delete Project</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        ))}
+              />
+            </SidebarMenuItem>
+          ))
+        )}
         <SidebarMenuItem>
-          <SidebarMenuButton render={<a href="/projects" />}>
+          <SidebarMenuButton render={<Link href="/projects" />}>
             <HugeiconsIcon icon={MoreHorizontalCircle01Icon} strokeWidth={2} />
             <span>Otros</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
+      <ProjectFormDrawer
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        project={editingProject}
+        onSaved={() => startTransition(() => router.refresh())}
+      />
     </SidebarGroup>
   );
+}
+
+function ProjectsSkeleton() {
+  return ["w-3/4", "w-1/2", "w-2/3"].map((width) => (
+    <li key={width} className="flex h-8 items-center gap-2 px-2">
+      <Skeleton className="size-4" />
+      <Skeleton className={`h-4 ${width}`} />
+    </li>
+  ));
 }

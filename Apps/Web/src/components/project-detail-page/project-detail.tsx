@@ -24,13 +24,16 @@ export default function ProjectDetail({
     startTransition(() => router.refresh());
   }
 
+  function leave() {
+    startTransition(() => {
+      router.replace("/projects");
+      router.refresh();
+    });
+  }
+
   return (
     <>
-      <ProjectHeader
-        project={project}
-        onEdit={() => setFormOpen(true)}
-        onDeleted={() => router.replace("/projects")}
-      />
+      <ProjectHeader project={project} onEdit={() => setFormOpen(true)} onDeleted={leave} />
       <ProjectSummary summary={summary} />
       <ViewTasks project={project} onTasksChanged={reload} />
       <ProjectFormDrawer

@@ -36,14 +36,5 @@ export const taskSortFieldLabels: Record<string, string> = {
   [TaskAllowedSortFields.Status]: "Estatus",
 };
 
-/** El primero es el color predeterminado, igual que en la API. */
-export const projectColors = [
-  { value: "#6366F1", label: "Índigo" },
-  { value: "#3B82F6", label: "Azul" },
-  { value: "#14B8A6", label: "Turquesa" },
-  { value: "#22C55E", label: "Verde" },
-  { value: "#EAB308", label: "Amarillo" },
-  { value: "#F97316", label: "Naranja" },
-  { value: "#EF4444", label: "Rojo" },
-  { value: "#EC4899", label: "Rosa" },
-];
+/** Igual que el predeterminado de la API. */
+export const DEFAULT_PROJECT_COLOR = "#6366F1";

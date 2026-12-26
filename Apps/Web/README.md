@@ -57,7 +57,7 @@ Todavía no hay pruebas automatizadas para la web.
 | `/activity` | Vacía | Pendiente |
 | `/notifications` | Vacía | Pendiente |
 
-En la barra lateral, los proyectos son datos de ejemplo. El buscador y la campana del encabezado, y las opciones Cuenta, Preferencias, Soporte y Feedback, aún no tienen función.
+La barra lateral muestra hasta cinco proyectos; los demás están en `/projects`. El buscador y la campana del encabezado, y las opciones Cuenta, Preferencias, Soporte y Feedback, aún no tienen función.
 
 ## Estructura
 

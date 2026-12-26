@@ -51,7 +51,7 @@ La web se reescribió y todavía no cubre lo que la API ya ofrece. Esta fase cie
 - [x] Página `/projects` con lista, búsqueda y estado vacío.
 - [x] Crear, editar y eliminar proyectos, con nombre, descripción, color y equipo.
 - [x] Página `/projects/[id]` con resumen, lista y kanban.
-- [ ] Mostrar los proyectos reales en la barra lateral, en lugar de los de ejemplo.
+- [x] Mostrar los proyectos reales en la barra lateral, en lugar de los de ejemplo.
 
 ### Equipos
 
@@ -73,14 +73,14 @@ La web se reescribió y todavía no cubre lo que la API ya ofrece. Esta fase cie
 
 ### Correcciones pendientes
 
-- [ ] Activar los botones de crear tarea, crear proyecto y recargar del inicio.
+- [x] Activar los botones de crear tarea, crear proyecto y recargar del inicio.
 - [ ] Quitar el estatus "Validada" del filtro, o agregarlo a la API, que hoy lo rechaza.
 - [ ] Mostrar y filtrar por proyecto en la lista de tareas.
 - [ ] Destacar las tareas vencidas y las próximas a vencer.
-- [ ] Traducir el menú de proyectos de la barra lateral, que está en inglés.
+- [x] Traducir el menú de proyectos de la barra lateral.
 - [ ] Dar función a Soporte y Feedback, o retirarlos.
 - [ ] Llamar a `/api/auth/logout` al cerrar sesión.
-- [ ] Corregir el alias `utils` de `components.json`, que apunta a una ruta inexistente.
+- [x] Corregir el alias `utils` de `components.json`, que apunta a una ruta inexistente.
 
 **Terminada cuando:** dos personas pueden formar un equipo, compartir un proyecto y trabajar en sus tareas usando solo la web.
 

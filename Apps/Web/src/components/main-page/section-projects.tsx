@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CreateProjectButton from "@/components/main-page/create-project-button";
 import { ProjectResponse } from "@/lib/api/projects";
 import {
   Empty,
@@ -8,7 +9,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { FolderRemoveIcon } from "@hugeicons/core-free-icons";
 import { Spinner } from "@/components/ui/spinner";
@@ -46,7 +46,7 @@ export default function Projects({
             <EmptyDescription>Todavía no tienes ningún proyecto.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent className="flex-row justify-center gap-2">
-            <Button>Crear proyecto</Button>
+            <CreateProjectButton />
           </EmptyContent>
         </Empty>
       ) : (

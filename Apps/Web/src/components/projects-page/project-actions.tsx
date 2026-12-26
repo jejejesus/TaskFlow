@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, Edit03Icon, MoreVerticalIcon } from "@hugeicons/core-free-icons";
+import Link from "next/link";
+import { useRef, useState, type ComponentProps, type ReactElement } from "react";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { Delete02Icon, Edit03Icon, FolderIcon, MoreVerticalIcon } from "@hugeicons/core-free-icons";
 import { deleteProject } from "@/actions/projects-actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,16 +24,27 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import type { ProjectResponse } from "@/lib/api/projects";
 
-/** Menú de un proyecto. Eliminar se confirma en un Popover sobre el mismo botón. */
+/**
+ * Menú de un proyecto. Eliminar se confirma en un Popover sobre el mismo botón.
+ * `trigger` reemplaza el botón y `showView` agrega el enlace al detalle.
+ */
 export default function ProjectActions({
   project,
   onEdit,
   onDeleted,
+  trigger = <Button variant="ghost" size="icon" className="size-8" />,
+  icon = MoreVerticalIcon,
+  showView = false,
+  side,
+  align = "end",
 }: {
   project: ProjectResponse;
   onEdit: (project: ProjectResponse) => void;
   onDeleted: () => void;
-}) {
+  trigger?: ReactElement;
+  icon?: IconSvgElement;
+  showView?: boolean;
+} & Pick<ComponentProps<typeof DropdownMenuContent>, "side" | "align">) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -67,19 +79,19 @@ export default function ProjectActions({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={
-            <Button
-              ref={triggerRef}
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              aria-label={`Acciones de ${project.name}`}
-            >
-              <HugeiconsIcon icon={MoreVerticalIcon} strokeWidth={2} />
-            </Button>
-          }
-        />
-        <DropdownMenuContent align="end" className="w-auto min-w-40">
+          ref={triggerRef}
+          render={trigger}
+          aria-label={`Acciones de ${project.name}`}
+        >
+          <HugeiconsIcon icon={icon} strokeWidth={2} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side={side} align={align} className="w-auto min-w-40">
+          {showView && (
+            <DropdownMenuItem render={<Link href={`/projects/${project.id}?view=kanban`} />}>
+              <HugeiconsIcon icon={FolderIcon} />
+              Ver proyecto
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={() => onEdit(project)}>
             <HugeiconsIcon icon={Edit03Icon} />
             Editar
@@ -98,7 +110,7 @@ export default function ProjectActions({
           if (!pending) setConfirmOpen(open);
         }}
       >
-        <PopoverContent anchor={triggerRef} finalFocus={triggerRef} align="end">
+        <PopoverContent anchor={triggerRef} finalFocus={triggerRef} side={side} align={align}>
           <PopoverHeader>
             <PopoverTitle>¿Eliminar proyecto?</PopoverTitle>
             <PopoverDescription className="wrap-anywhere">

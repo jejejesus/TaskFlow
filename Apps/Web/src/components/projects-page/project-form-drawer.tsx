@@ -25,7 +25,7 @@ import {
   PROJECT_NAME_MAX_LENGTH,
   type ProjectResponse,
 } from "@/lib/api/projects";
-import { projectColors } from "@/lib/util/constants";
+import { DEFAULT_PROJECT_COLOR } from "@/lib/util/constants";
 import ProjectColorField from "./project-color-field";
 import ProjectTeamField from "./project-team-field";
 
@@ -90,7 +90,7 @@ function ProjectForm({
 }) {
   const [name, setName] = useState(project?.name ?? "");
   const [description, setDescription] = useState(project?.description ?? "");
-  const [color, setColor] = useState(project?.color ?? projectColors[0].value);
+  const [color, setColor] = useState(project?.color ?? DEFAULT_PROJECT_COLOR);
   const [teamId, setTeamId] = useState<string | null>(project?.teamId ?? null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

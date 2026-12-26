@@ -15,6 +15,8 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import type { ActionResult } from "@/lib/api/action-result";
+import type { ProjectResponse } from "@/lib/api/projects";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   CheckListIcon,
@@ -22,8 +24,6 @@ import {
   Notification01Icon,
   ChartRingIcon,
   SentIcon,
-  CropIcon,
-  MapsIcon,
   TaskDaily01Icon,
   DashboardSpeed01Icon,
   KanbanIcon,
@@ -71,29 +71,15 @@ const data = {
       icon: SentIcon,
     },
   ],
-  projects: [
-    {
-      name: "Design Engineering",
-      url: "#",
-      icon: CropIcon,
-    },
-    {
-      name: "Sales & Marketing",
-      url: "#",
-      icon: CropIcon,
-    },
-    {
-      name: "Travel",
-      url: "#",
-      icon: MapsIcon,
-    },
-  ],
 };
 export function AppSidebar({
   user,
+  projects,
   ...props
 }: ComponentProps<typeof Sidebar> & {
   user: { name: string; email: string; profilePhotoUrl?: string | null } | undefined;
+  /** `undefined` mientras se cargan. */
+  projects: ActionResult<ProjectResponse[]> | undefined;
 }) {
   return (
     <Sidebar variant="inset" collapsible="icon" {...props}>
@@ -113,7 +99,7 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />
-        <NavProjects projects={data.projects} />
+        <NavProjects projects={projects} />
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
