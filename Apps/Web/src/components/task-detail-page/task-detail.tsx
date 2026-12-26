@@ -7,14 +7,17 @@ import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
 import { toast } from "@/components/ui/toast";
 import { hasStatus, withStatus, type StatusOption } from "@/lib/api/statuses";
 import type { TaskResponse } from "@/lib/api/tasks";
-import TaskHeader from "./task-header";
+import TaskHeader, { getParentPath } from "./task-header";
 import TaskProperties from "./task-properties";
+import TaskSubtasks from "./task-subtasks";
 
 export default function TaskDetail({
   task,
+  subtasks,
   statuses,
 }: {
   task: TaskResponse;
+  subtasks: TaskResponse[];
   statuses: StatusOption[];
 }) {
   const router = useRouter();
@@ -55,7 +58,7 @@ export default function TaskDetail({
 
   function leave() {
     startTransition(() => {
-      router.replace(task.projectId ? `/projects/${task.projectId}` : "/my-tasks");
+      router.replace(getParentPath(task));
       router.refresh();
     });
   }
@@ -67,6 +70,7 @@ export default function TaskDetail({
         onEdit={() => setFormOpen(true)}
         onStatusChange={handleStatusChange}
         onDuplicated={openCopy}
+        onConverted={reload}
         onDeleted={leave}
       />
       {/* En pantallas angostas, los datos van antes para no quedar debajo de un texto largo. */}
@@ -78,18 +82,23 @@ export default function TaskDetail({
             onStatusChange={handleStatusChange}
           />
         </aside>
-        <section aria-labelledby="task-description-title" className="flex min-w-0 flex-col gap-2">
-          <h2 id="task-description-title" className="font-semibold">
-            Descripción
-          </h2>
-          {task.description ? (
-            <p className="max-w-3xl text-sm wrap-anywhere whitespace-pre-line">
-              {task.description}
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">Sin descripción</p>
+        <div className="flex min-w-0 flex-col gap-6">
+          <section aria-labelledby="task-description-title" className="flex min-w-0 flex-col gap-2">
+            <h2 id="task-description-title" className="font-semibold">
+              Descripción
+            </h2>
+            {task.description ? (
+              <p className="max-w-3xl text-sm wrap-anywhere whitespace-pre-line">
+                {task.description}
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">Sin descripción</p>
+            )}
+          </section>
+          {!task.parentTaskId && (
+            <TaskSubtasks task={task} subtasks={subtasks} onChanged={reload} />
           )}
-        </section>
+        </div>
       </div>
       <TaskFormDrawer open={formOpen} onOpenChange={setFormOpen} task={task} onSaved={reload} />
     </article>

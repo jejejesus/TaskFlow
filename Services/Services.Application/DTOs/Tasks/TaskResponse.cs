@@ -2,6 +2,8 @@
 
 namespace Services.Application.DTOs.Tasks;
 
+/// <param name="SubtaskCount">Siempre es 0 en una subtarea.</param>
+/// <param name="CompletedSubtaskCount">Subtareas con un estatus del grupo terminado.</param>
 public sealed record TaskResponse(
     Guid Id,
     string Title,
@@ -17,6 +19,10 @@ public sealed record TaskResponse(
     string? ProjectColor,
     Guid? ListId,
     string? ListName,
+    Guid? ParentTaskId,
+    string? ParentTaskTitle,
+    int SubtaskCount,
+    int CompletedSubtaskCount,
     Guid CreatedById,
     string? CreatedByName,
     IReadOnlyList<TaskAssigneeResponse> Assignees,

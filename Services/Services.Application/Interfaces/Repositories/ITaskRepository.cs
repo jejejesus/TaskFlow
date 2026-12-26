@@ -5,6 +5,16 @@ namespace Services.Application.Interfaces.Repositories;
 
 public interface ITaskRepository
 {
+    /// <summary>
+    /// Ejecuta la acción en una transacción que bloquea estas tareas y sus subtareas, para que
+    /// nadie más cambie su jerarquía mientras tanto. Las tareas se deben consultar dentro de la
+    /// acción. Si falla, no se guarda nada.
+    /// </summary>
+    Task<T> RunExclusiveAsync<T>(
+        IReadOnlyCollection<Guid> taskIds,
+        Func<Task<T>> action,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         TaskItem task,
         CancellationToken cancellationToken = default);
@@ -18,10 +28,22 @@ public interface ITaskRepository
         Guid userId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Subtareas en orden de creación.</summary>
+    Task<IReadOnlyList<TaskItem>> GetSubtasksAsync(
+        Guid parentTaskId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Avance de las tareas indicadas. Las que no tienen subtareas no aparecen.</summary>
+    Task<IReadOnlyDictionary<Guid, SubtaskCounts>> GetSubtaskCountsAsync(
+        IReadOnlyCollection<Guid> taskIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Guarda la tarea y los cambios en sus subtareas.</summary>
     Task UpdateAsync(
         TaskItem task,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Elimina la tarea y sus subtareas.</summary>
     Task DeleteAsync(
         TaskItem task,
         CancellationToken cancellationToken = default);

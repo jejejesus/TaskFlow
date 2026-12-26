@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import LocalDateTime from "@/components/local-datetime";
+import FinishTaskPopover from "@/components/my-tasks-page/finish-task-popover";
 import { StatusLabel, TaskStatusBadge } from "@/components/status-label";
 import { AssigneeAvatar } from "@/components/task-assignees";
 import TaskDueBadge from "@/components/task-due-badge";
@@ -14,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getTaskStatus, type StatusOption } from "@/lib/api/statuses";
-import type { TaskResponse } from "@/lib/api/tasks";
+import { leavesOpenSubtasks, type TaskResponse } from "@/lib/api/tasks";
 import { DEFAULT_PROJECT_COLOR, priorityLabels, priorityStyles } from "@/lib/util/constants";
 
 export default function TaskProperties({
@@ -26,6 +27,19 @@ export default function TaskProperties({
   statuses: StatusOption[];
   onStatusChange: (status: StatusOption) => void;
 }) {
+  const statusRef = useRef<HTMLButtonElement>(null);
+  const [finishStatus, setFinishStatus] = useState<StatusOption | null>(null);
+  const [finishOpen, setFinishOpen] = useState(false);
+
+  function handleStatusSelect(status: StatusOption) {
+    if (leavesOpenSubtasks(task, status.group)) {
+      setFinishStatus(status);
+      setFinishOpen(true);
+    } else {
+      onStatusChange(status);
+    }
+  }
+
   return (
     <dl className="grid h-fit gap-4 rounded-lg border p-4 text-sm sm:max-lg:grid-cols-2">
       <Property label="Estatus">
@@ -36,10 +50,10 @@ export default function TaskProperties({
             value={getTaskStatus(task).value}
             onValueChange={(value) => {
               const status = statuses.find((option) => option.value === value);
-              if (status) onStatusChange(status);
+              if (status) handleStatusSelect(status);
             }}
           >
-            <SelectTrigger aria-label="Estatus" className="w-full max-w-56">
+            <SelectTrigger ref={statusRef} aria-label="Estatus" className="w-full max-w-56">
               <SelectValue>
                 <StatusLabel name={task.statusName} color={task.statusColor} />
               </SelectValue>
@@ -55,6 +69,16 @@ export default function TaskProperties({
             </SelectContent>
           </Select>
         )}
+        <FinishTaskPopover
+          task={task}
+          open={finishOpen}
+          onOpenChange={setFinishOpen}
+          anchor={statusRef}
+          align="start"
+          onConfirmed={() => {
+            if (finishStatus) onStatusChange(finishStatus);
+          }}
+        />
       </Property>
       <Property label="Responsables">
         {task.assignees.length > 0 ? (
@@ -77,6 +101,16 @@ export default function TaskProperties({
         <LocalDateTime value={task.dueDate} />
         <TaskDueBadge task={task} />
       </Property>
+      {task.parentTaskId && (
+        <Property label="Tarea principal">
+          <Link
+            href={`/tasks/${task.parentTaskId}`}
+            className="min-w-0 wrap-anywhere hover:underline"
+          >
+            {task.parentTaskTitle}
+          </Link>
+        </Property>
+      )}
       <Property label="Proyecto">
         {task.projectId ? (
           <Badge

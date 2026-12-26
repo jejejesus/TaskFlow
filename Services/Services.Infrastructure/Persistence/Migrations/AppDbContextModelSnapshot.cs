@@ -351,6 +351,10 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ListId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ParentTaskId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Priority")
                         .HasColumnType("integer");
 
@@ -384,6 +388,8 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ListId");
+
+                    b.HasIndex("ParentTaskId");
 
                     b.HasIndex("ProjectId");
 
@@ -739,6 +745,11 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ListId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Services.Domain.Entities.TaskItem", "ParentTask")
+                        .WithMany()
+                        .HasForeignKey("ParentTaskId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Services.Domain.Entities.Project", "Project")
                         .WithMany("Tasks")
                         .HasForeignKey("ProjectId")
@@ -758,6 +769,8 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("Creator");
 
                     b.Navigation("List");
+
+                    b.Navigation("ParentTask");
 
                     b.Navigation("Project");
 

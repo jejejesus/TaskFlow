@@ -32,7 +32,9 @@ public sealed class ProjectListRepository(
         CancellationToken cancellationToken = default)
     {
         return await dbContext.Tasks
-            .Where(task => task.ProjectId == projectId && task.ListId != null)
+            .Where(task => task.ProjectId == projectId
+                && task.ListId != null
+                && task.ParentTaskId == null)
             .GroupBy(task => task.ListId!.Value)
             .Select(group => new { ListId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(

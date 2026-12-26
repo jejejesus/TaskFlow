@@ -53,6 +53,12 @@ public sealed class TaskItemConfiguration
         builder.Property(task => task.ProjectId)
             .IsConcurrencyToken();
 
+        // Lo mismo si alguien la convierte en tarea o en subtarea mientras otra persona la guarda.
+        builder.Property(task => task.ParentTaskId)
+            .IsConcurrencyToken();
+
+        builder.Ignore(task => task.OwnerId);
+
         builder.Property(task => task.CreatedAt)
             .IsRequired();
 
@@ -80,6 +86,11 @@ public sealed class TaskItemConfiguration
             .WithMany()
             .HasForeignKey(task => task.ListId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(task => task.ParentTask)
+            .WithMany()
+            .HasForeignKey(task => task.ParentTaskId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne(task => task.Creator)
             .WithMany()

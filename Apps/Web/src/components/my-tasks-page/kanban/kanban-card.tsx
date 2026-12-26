@@ -12,6 +12,7 @@ import {
 import LocalDateTime from "@/components/local-datetime";
 import ReadOnlyBadge from "@/components/read-only-badge";
 import { TaskStatusBadge } from "@/components/status-label";
+import SubtaskProgress from "@/components/subtask-progress";
 import TaskAssignees from "@/components/task-assignees";
 import TaskDueBadge from "@/components/task-due-badge";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +25,10 @@ import TaskActions from "../task-actions";
 
 const cardStyles =
   "flex flex-col gap-2 rounded-lg bg-card p-3 text-xs/relaxed text-card-foreground ring-1 ring-foreground/10";
+
+export function getCardId(taskId: string) {
+  return `kanban-task-${taskId}`;
+}
 
 export function KanbanCard({
   task,
@@ -54,6 +59,7 @@ export function KanbanCard({
   return (
     <article
       ref={setNodeRef}
+      id={getCardId(task.id)}
       aria-label={task.title}
       onMouseDown={startDrag("onMouseDown")}
       onTouchStart={startDrag("onTouchStart")}
@@ -84,6 +90,7 @@ export function KanbanCard({
                 onEdit={onEdit}
                 onStatusChange={onStatusChange}
                 onDuplicated={onChanged}
+                onConverted={onChanged}
                 onDeleted={onChanged}
               />
             </div>
@@ -167,6 +174,7 @@ function CardBody({
         <Badge className={priorityStyles[task.priority] ?? "bg-muted text-muted-foreground"}>
           {priorityLabels[task.priority] ?? "Desconocido"}
         </Badge>
+        <SubtaskProgress task={task} />
         {task.listName && (
           <p
             className="flex max-w-full min-w-0 items-center gap-1 text-muted-foreground"

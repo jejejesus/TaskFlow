@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { es } from "react-day-picker/locale";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar03Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -19,7 +19,14 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -43,10 +50,13 @@ import {
   TASK_TITLE_MAX_LENGTH,
   TaskCurrentStatus,
   TaskPriority,
+  leavesOpenSubtasks,
+  type ParentTask,
   type TaskResponse,
 } from "@/lib/api/tasks";
 import { priorityLabels } from "@/lib/util/constants";
 import AssigneesField from "./assignees-field";
+import FinishTaskPopover from "./finish-task-popover";
 import MentionInput from "./mentions/mention-input";
 import MentionTextarea from "./mentions/mention-textarea";
 
@@ -68,6 +78,7 @@ export default function TaskFormDrawer({
   task,
   defaultProject,
   defaultListId,
+  parent,
   onSaved,
 }: {
   open: boolean;
@@ -76,11 +87,15 @@ export default function TaskFormDrawer({
   defaultProject?: Pick<ProjectResponse, "id" | "name">;
   /** Lista de `defaultProject` con la que empieza una tarea nueva. */
   defaultListId?: string;
+  /** Tarea principal de una subtarea nueva. */
+  parent?: ParentTask;
   onSaved: () => void;
 }) {
   const isMobile = useIsMobile();
   const formKey = useOpenKey(open);
   const [saving, setSaving] = useState(false);
+  const shownParent = task ? getParent(task) : (parent ?? null);
+  const noun = shownParent ? "subtarea" : "tarea";
 
   return (
     <Drawer
@@ -92,11 +107,11 @@ export default function TaskFormDrawer({
     >
       <DrawerContent>
         <DrawerHeader>
-          <DrawerTitle>{task ? "Editar tarea" : "Nueva tarea"}</DrawerTitle>
+          <DrawerTitle>{task ? `Editar ${noun}` : `Nueva ${noun}`}</DrawerTitle>
           <DrawerDescription>
             {task
-              ? "Actualiza los datos de la tarea."
-              : "Completa los datos para crear una nueva tarea."}
+              ? `Actualiza los datos de la ${noun}.`
+              : `Completa los datos para crear una nueva ${noun}.`}
           </DrawerDescription>
         </DrawerHeader>
         <TaskForm
@@ -104,6 +119,7 @@ export default function TaskFormDrawer({
           task={task}
           defaultProject={defaultProject}
           defaultListId={defaultListId}
+          parent={shownParent}
           saving={saving}
           onSavingChange={setSaving}
           onSaved={() => {
@@ -120,6 +136,7 @@ function TaskForm({
   task,
   defaultProject,
   defaultListId,
+  parent,
   saving,
   onSavingChange,
   onSaved,
@@ -128,13 +145,15 @@ function TaskForm({
   defaultProject?: Pick<ProjectResponse, "id" | "name">;
   /** Lista de `defaultProject` con la que empieza una tarea nueva. */
   defaultListId?: string;
+  parent: ParentTask | null;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
   onSaved: () => void;
 }) {
-  const initialProject = task
-    ? task.projectId
-      ? { id: task.projectId, name: task.projectName ?? "Proyecto actual" }
+  const source = task ?? parent;
+  const initialProject = source
+    ? source.projectId
+      ? { id: source.projectId, name: source.projectName ?? "Proyecto actual" }
       : undefined
     : defaultProject;
   const [title, setTitle] = useState(task?.title ?? "");
@@ -158,6 +177,8 @@ function TaskForm({
   const [projectsError, setProjectsError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const [finishOpen, setFinishOpen] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -219,7 +240,7 @@ function TaskForm({
   const shownAssignees =
     assignable?.members?.filter((member) => assigneeIds.includes(member.userId)) ?? null;
 
-  async function handleSubmit(event: SubmitEvent) {
+  function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     if (saving) return;
 
@@ -229,6 +250,15 @@ function TaskForm({
       return;
     }
 
+    if (task && chosenStatus && shownStatus && leavesOpenSubtasks(task, shownStatus.group)) {
+      setFinishOpen(true);
+      return;
+    }
+
+    void save();
+  }
+
+  async function save() {
     onSavingChange(true);
     setError(null);
     try {
@@ -239,8 +269,10 @@ function TaskForm({
           description,
           priority,
           dueDate: dueDate?.toISOString() ?? null,
-          projectId: projectId === NO_PROJECT ? null : projectId,
-          listId,
+          // El proyecto y la lista de una subtarea son los de su tarea principal.
+          projectId: parent || projectId === NO_PROJECT ? null : projectId,
+          listId: parent ? null : listId,
+          parentTaskId: parent?.id ?? null,
           assigneeIds:
             chosenAssignees && shownAssignees
               ? shownAssignees.map((member) => member.userId)
@@ -253,7 +285,7 @@ function TaskForm({
         return;
       }
       toast.add({
-        title: task ? "Tarea actualizada" : "Tarea creada",
+        title: `${parent ? "Subtarea" : "Tarea"} ${task ? "actualizada" : "creada"}`,
         description: result.data.title,
         type: "success",
       });
@@ -266,11 +298,7 @@ function TaskForm({
   }
 
   return (
-    <form
-      onSubmit={(event) => void handleSubmit(event)}
-      noValidate
-      className="flex min-h-0 flex-1 flex-col"
-    >
+    <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-1">
         <FieldGroup>
           {error && (
@@ -314,59 +342,81 @@ function TaskForm({
             />
           </Field>
 
-          <Field>
-            <FieldLabel htmlFor="task-project">Proyecto</FieldLabel>
-            <Select
-              items={projectOptions}
-              value={projectId}
-              onValueChange={(value) => setProjectId(value ?? NO_PROJECT)}
-              disabled={saving}
-            >
-              <SelectTrigger id="task-project" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {projectOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      <span className="pr-6 wrap-anywhere whitespace-normal">{option.label}</span>
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            {projectsError && (
-              <FieldError>No se pudieron cargar los proyectos. {projectsError}</FieldError>
-            )}
-          </Field>
-
-          {lists !== null && lists.length > 0 && (
+          {parent ? (
             <Field>
-              <FieldLabel htmlFor="task-list">Lista</FieldLabel>
-              <Select
-                items={listOptions}
-                value={listId ?? NO_LIST}
-                onValueChange={(value) =>
-                  setChosenList({ projectId, listId: !value || value === NO_LIST ? null : value })
-                }
-                disabled={saving}
-              >
-                <SelectTrigger id="task-list" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {listOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        <span className="pr-6 wrap-anywhere whitespace-normal">{option.label}</span>
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <FieldTitle>Tarea principal</FieldTitle>
+              <p className="wrap-anywhere">{parent.title}</p>
+              <FieldDescription>
+                La subtarea está en su mismo proyecto
+                {parent.listName ? ` y en la lista "${parent.listName}"` : ""}.
+              </FieldDescription>
             </Field>
+          ) : (
+            <>
+              <Field>
+                <FieldLabel htmlFor="task-project">Proyecto</FieldLabel>
+                <Select
+                  items={projectOptions}
+                  value={projectId}
+                  onValueChange={(value) => setProjectId(value ?? NO_PROJECT)}
+                  disabled={saving}
+                >
+                  <SelectTrigger id="task-project" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {projectOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          <span className="pr-6 wrap-anywhere whitespace-normal">
+                            {option.label}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                {projectsError && (
+                  <FieldError>No se pudieron cargar los proyectos. {projectsError}</FieldError>
+                )}
+              </Field>
+
+              {lists !== null && lists.length > 0 && (
+                <Field>
+                  <FieldLabel htmlFor="task-list">Lista</FieldLabel>
+                  <Select
+                    items={listOptions}
+                    value={listId ?? NO_LIST}
+                    onValueChange={(value) =>
+                      setChosenList({
+                        projectId,
+                        listId: !value || value === NO_LIST ? null : value,
+                      })
+                    }
+                    disabled={saving}
+                  >
+                    <SelectTrigger id="task-list" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {listOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            <span className="pr-6 wrap-anywhere whitespace-normal">
+                              {option.label}
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              )}
+              {listsError && (
+                <FieldError>No se pudieron cargar las listas. {listsError}</FieldError>
+              )}
+            </>
           )}
-          {listsError && <FieldError>No se pudieron cargar las listas. {listsError}</FieldError>}
 
           {assignable?.members && shownAssignees && (
             <AssigneesField
@@ -495,11 +545,39 @@ function TaskForm({
         <DrawerClose render={<Button type="button" variant="outline" disabled={saving} />}>
           Cancelar
         </DrawerClose>
-        <Button type="submit" disabled={saving}>
+        <Button ref={submitRef} type="submit" disabled={saving}>
           {saving && <Spinner />}
-          {saving ? "Guardando..." : task ? "Guardar cambios" : "Crear tarea"}
+          {saving
+            ? "Guardando..."
+            : task
+              ? "Guardar cambios"
+              : `Crear ${parent ? "subtarea" : "tarea"}`}
         </Button>
       </DrawerFooter>
+      {task && (
+        <FinishTaskPopover
+          task={task}
+          open={finishOpen}
+          onOpenChange={setFinishOpen}
+          anchor={submitRef}
+          side="top"
+          onConfirmed={() => void save()}
+        />
+      )}
     </form>
   );
+}
+
+/** El proyecto y la lista de una subtarea son los de su tarea principal. */
+function getParent(task: TaskResponse): ParentTask | null {
+  if (!task.parentTaskId) return null;
+  const { projectId, projectName, listId, listName } = task;
+  return {
+    id: task.parentTaskId,
+    title: task.parentTaskTitle ?? "",
+    projectId,
+    projectName,
+    listId,
+    listName,
+  };
 }

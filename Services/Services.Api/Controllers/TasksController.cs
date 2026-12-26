@@ -101,6 +101,31 @@ public sealed class TasksController(
         }
     }
 
+    [HttpGet("{id:guid}/subtasks")]
+    public async Task<ActionResult<IReadOnlyList<TaskResponse>>> GetSubtasks(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var subtasks = await taskService.GetSubtasksAsync(
+                GetCurrentUserId(),
+                id,
+                cancellationToken
+            );
+
+            return Ok(subtasks);
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = "La tarea no existe." });
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<TaskResponse>> Update(
         Guid id,

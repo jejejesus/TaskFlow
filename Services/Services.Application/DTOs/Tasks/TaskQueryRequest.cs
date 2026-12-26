@@ -28,6 +28,12 @@ public sealed record TaskQueryRequest
     /// <summary>Solo las tareas sin lista.</summary>
     public bool WithoutList { get; init; }
 
+    /// <summary>Agrega las subtareas, que normalmente no aparecen.</summary>
+    public bool IncludeSubtasks { get; init; }
+
+    /// <summary>Solo las tareas sin proyecto. No sirve al consultar las de un proyecto.</summary>
+    public bool WithoutProject { get; init; }
+
     public string? Search { get; init; }
 
     public string SortBy { get; init; } = "createdAt";

@@ -3,6 +3,10 @@
 namespace Services.Application.DTOs.Tasks;
 
 /// <param name="ListId">Lista del proyecto. Sin ella, la tarea queda sin lista.</param>
+/// <param name="ParentTaskId">
+/// Tarea principal. Sin ella, la tarea no es una subtarea. Con ella, el proyecto y la lista son los
+/// suyos y no hace falta enviarlos.
+/// </param>
 public sealed record CreateTaskRequest(
     string Title,
     string? Description,
@@ -12,4 +16,5 @@ public sealed record CreateTaskRequest(
     TaskCurrentStatus? Status = null,
     Guid? StatusId = null,
     IReadOnlyList<Guid>? AssigneeIds = null,
-    Guid? ListId = null);
+    Guid? ListId = null,
+    Guid? ParentTaskId = null);

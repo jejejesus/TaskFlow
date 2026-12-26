@@ -110,7 +110,8 @@ public sealed class ProjectRepository(
     {
         return await dbContext.Tasks
             .AsNoTracking()
-            .Where(task => task.ProjectId == projectId)
+            // Las subtareas no se cuentan, para no sumar dos veces el mismo trabajo.
+            .Where(task => task.ProjectId == projectId && task.ParentTaskId == null)
             .GroupBy(task => task.Status)
             .Select(group => new
             {
