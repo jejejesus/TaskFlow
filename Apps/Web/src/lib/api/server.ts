@@ -13,6 +13,8 @@ import {
 import {
   buildNotificationsQuery,
   type GetNotificationsQuery,
+  type NotificationPreferences,
+  type NotificationPreferencesResponse,
   type NotificationResponse,
 } from "./notifications";
 import { buildAuditQuery, type AuditLogResponse, type GetAuditLogsQuery } from "./audit";
@@ -247,5 +249,14 @@ export const serverNotifications = {
   },
   remove(id: string) {
     return serverApiFetch<void>(`/notifications/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+  preferences() {
+    return serverApiFetch<NotificationPreferencesResponse>("/notifications/preferences");
+  },
+  updatePreferences(request: NotificationPreferences) {
+    return serverApiFetch<NotificationPreferencesResponse>("/notifications/preferences", {
+      method: "PUT",
+      body: JSON.stringify(request),
+    });
   },
 };

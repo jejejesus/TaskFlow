@@ -190,8 +190,25 @@ export async function registerAction(
   return { success: true };
 }
 
+const LOGOUT_TIMEOUT_MS = 3000;
+
 export async function logoutAction(): Promise<void> {
   const cookieStore = await cookies();
+  const token = cookieStore.get("auth_token")?.value;
+
+  if (token) {
+    try {
+      await fetchServerApi(getApiEndpoint("logout"), {
+        method: "POST",
+        headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(LOGOUT_TIMEOUT_MS),
+      });
+    } catch (error) {
+      // La sesión local se cierra aunque la API falle o no responda.
+      console.error("Error en logoutAction:", error);
+    }
+  }
+
   cookieStore.delete("auth_token");
   redirect("/login");
 }

@@ -4,7 +4,7 @@ namespace Services.Application.DTOs.Users;
 /// PATCH: actualización parcial. Los campos ausentes no se modifican;
 /// phoneNumber/profilePhotoUrl/secondSurname enviados como null se borran;
 /// name/firstSurname reconstruyen el nombre completo junto con los valores actuales;
-/// newPassword (alias: password) opcional; si se envía, currentPassword se verifica cuando se proporciona.
+/// newPassword (alias: password) opcional; si se envía, currentPassword es obligatorio y se verifica.
 /// </summary>
 public sealed record PatchUserRequest
 {

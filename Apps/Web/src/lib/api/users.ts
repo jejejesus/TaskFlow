@@ -1,23 +1,9 @@
 import "server-only";
 
+import type { ChangePasswordRequest, UpdateProfileRequest, UserResponse } from "./account";
 import { serverApiFetch } from "./server";
 
-// ============================================
-// Tipos / DTOs
-// ============================================
-
-export interface UserResponse {
-  id: string;
-  name: string | null;
-  firstSurname: string | null;
-  secondSurname: string | null;
-  fullName: string | null;
-  email: string;
-  phoneNumber: string | null;
-  profilePhotoUrl: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
+export type { UserResponse } from "./account";
 
 export const getUser = {
   /** Perfil del usuario autenticado (GET /api/users/me). */
@@ -26,5 +12,12 @@ export const getUser = {
   },
   get(id: string): Promise<UserResponse> {
     return serverApiFetch<UserResponse>(`/users/${encodeURIComponent(id)}`);
+  },
+  /** Cambia solo los campos enviados (PATCH /api/users/me). */
+  update(request: UpdateProfileRequest | ChangePasswordRequest): Promise<UserResponse> {
+    return serverApiFetch<UserResponse>("/users/me", {
+      method: "PATCH",
+      body: JSON.stringify(request),
+    });
   },
 };

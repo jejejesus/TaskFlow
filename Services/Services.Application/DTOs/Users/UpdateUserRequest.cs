@@ -5,7 +5,7 @@ namespace Services.Application.DTOs.Users;
 /// email/name/firstSurname se conservan si no se envían; si se envían, se validan y reemplazan;
 /// los campos de nombre enviados reconstruyen el nombre completo (name y firstSurname juntos);
 /// phoneNumber/profilePhotoUrl se conservan si no se envían; se borran si se envían como null;
-/// newPassword (alias: password) opcional; si se envía, currentPassword se verifica cuando se proporciona.
+/// newPassword (alias: password) opcional; si se envía, currentPassword es obligatorio y se verifica.
 /// </summary>
 public sealed record UpdateUserRequest
 {
