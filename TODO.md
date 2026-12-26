@@ -99,7 +99,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 
 ### Datos de la tarea
 
-- [ ] Uno o varios responsables. Hoy solo se guarda quién creó la tarea.
+- [x] Uno o varios responsables, aparte de quien creó la tarea.
 - [ ] Fecha de inicio, además de la fecha límite.
 - [x] Estatus configurables por proyecto, agrupados en pendiente, activo y terminado.
 - [ ] Fecha real de inicio y de término, para calcular métricas.

@@ -71,6 +71,11 @@ export function canEditTeamContent(team: TeamResponse): boolean {
   return team.currentUserRole !== TeamRole.Viewer;
 }
 
+/** La API solo acepta como responsables a quienes pueden modificar las tareas. */
+export function canBeAssigned(member: TeamMemberResponse): boolean {
+  return member.role !== TeamRole.Viewer;
+}
+
 /** Equipo predeterminado de un proyecto nuevo; null si se creará como personal. */
 export function getNewProjectTeam(workspace: Workspace): TeamResponse | null {
   return workspace.current && canEditTeamContent(workspace.current) ? workspace.current : null;

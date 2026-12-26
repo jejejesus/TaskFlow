@@ -24,6 +24,7 @@ const INITIAL_QUERY: TaskListQuery = {
 
 export default function TasksList({
   projectId,
+  showAssignee,
   canCreate,
   active,
   reloadKey,
@@ -32,6 +33,7 @@ export default function TasksList({
   onChanged,
 }: {
   projectId?: string;
+  showAssignee: boolean;
   canCreate: boolean;
   active: boolean;
   reloadKey: number;
@@ -49,7 +51,8 @@ export default function TasksList({
     query.ProjectId !== undefined ||
     query.Status !== undefined ||
     query.StatusId !== undefined ||
-    query.Priority !== undefined;
+    query.Priority !== undefined ||
+    query.Assignee !== undefined;
 
   useEffect(() => {
     if (!active) return;
@@ -111,6 +114,7 @@ export default function TasksList({
         <QueryTasks
           queryParams={query}
           projectId={projectId}
+          showAssignee={showAssignee}
           reloadKey={reloadKey}
           onQueryChange={handleQueryChange}
         />
@@ -130,6 +134,7 @@ export default function TasksList({
                 Status: undefined,
                 StatusId: undefined,
                 Priority: undefined,
+                Assignee: undefined,
                 Page: 1,
               })
             }

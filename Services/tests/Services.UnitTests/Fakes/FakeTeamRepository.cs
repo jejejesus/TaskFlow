@@ -129,17 +129,23 @@ public sealed class FakeTeamRepository : ITeamRepository
         return Task.CompletedTask;
     }
 
-    public Task UpdateMembershipAsync(
+    /// <summary>Tareas asignadas a cada persona, para saber de cuántas se le quita.</summary>
+    public Dictionary<Guid, int> AssignedTasks { get; } = new();
+
+    public Task<int> UpdateMembershipAsync(
         TeamMembership membership,
         CancellationToken cancellationToken = default)
-        => Task.CompletedTask;
+        => Task.FromResult(
+            membership.CanBeAssigned
+                ? 0
+                : AssignedTasks.GetValueOrDefault(membership.UserId));
 
-    public Task DeleteMembershipAsync(
+    public Task<int> DeleteMembershipAsync(
         TeamMembership membership,
         CancellationToken cancellationToken = default)
     {
         Memberships.Remove(membership);
-        return Task.CompletedTask;
+        return Task.FromResult(AssignedTasks.GetValueOrDefault(membership.UserId));
     }
 
     public Task AddInvitationAsync(

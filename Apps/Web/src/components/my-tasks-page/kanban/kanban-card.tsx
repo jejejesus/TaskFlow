@@ -8,6 +8,7 @@ import { Calendar05Icon, DragDropVerticalIcon } from "@hugeicons/core-free-icons
 import LocalDateTime from "@/components/local-datetime";
 import ReadOnlyBadge from "@/components/read-only-badge";
 import { TaskStatusBadge } from "@/components/status-label";
+import TaskAssignees from "@/components/task-assignees";
 import TaskDueBadge from "@/components/task-due-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -170,6 +171,9 @@ function CardBody({
         )}
         <TaskDueBadge task={task} />
         {task.readOnly && <ReadOnlyBadge />}
+        <div className="ml-auto">
+          <TaskAssignees assignees={task.assignees} />
+        </div>
       </div>
     </>
   );

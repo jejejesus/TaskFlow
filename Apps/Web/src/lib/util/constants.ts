@@ -115,6 +115,7 @@ export const activityTypeLabels: Record<ActivityEventType, string> = {
   [ActivityEventType.TaskCreated]: "Tarea creada",
   [ActivityEventType.TaskUpdated]: "Tarea actualizada",
   [ActivityEventType.TaskStatusChanged]: "Estatus cambiado",
+  [ActivityEventType.TaskAssigneesChanged]: "Responsables cambiados",
   [ActivityEventType.TaskDeleted]: "Tarea eliminada",
   [ActivityEventType.MentionCreated]: "Mención creada",
 };

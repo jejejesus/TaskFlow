@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import LocalDateTime from "@/components/local-datetime";
 import { StatusLabel, TaskStatusBadge } from "@/components/status-label";
+import { AssigneeAvatar } from "@/components/task-assignees";
 import TaskDueBadge from "@/components/task-due-badge";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -53,6 +54,20 @@ export default function TaskProperties({
               </SelectGroup>
             </SelectContent>
           </Select>
+        )}
+      </Property>
+      <Property label="Responsables">
+        {task.assignees.length > 0 ? (
+          <ul className="flex min-w-0 flex-col gap-1.5">
+            {task.assignees.map((assignee) => (
+              <li key={assignee.userId} className="flex min-w-0 items-center gap-2">
+                <AssigneeAvatar assignee={assignee} />
+                <span className="min-w-0 wrap-anywhere">{assignee.name}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          "Sin asignar"
         )}
       </Property>
       <Property label="Prioridad">

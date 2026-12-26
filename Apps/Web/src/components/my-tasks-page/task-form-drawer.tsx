@@ -32,6 +32,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useProjectAssignees } from "@/hooks/use-project-assignees";
 import { useOpenKey } from "@/hooks/use-open-key";
 import { useStatusOptions } from "@/hooks/use-status-options";
 import { findEquivalentStatus, getTaskStatus, type StatusOption } from "@/lib/api/statuses";
@@ -44,6 +45,7 @@ import {
   type TaskResponse,
 } from "@/lib/api/tasks";
 import { priorityLabels } from "@/lib/util/constants";
+import AssigneesField from "./assignees-field";
 import MentionInput from "./mentions/mention-input";
 import MentionTextarea from "./mentions/mention-textarea";
 
@@ -132,6 +134,8 @@ function TaskForm({
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? TaskPriority.Medium);
   // Sin una elección, se muestra el que asignará la API y no se envía ninguno.
   const [chosenStatus, setChosenStatus] = useState<StatusOption | null>(null);
+  // Sin una elección, se muestran los actuales y no se envía ninguno.
+  const [chosenAssignees, setChosenAssignees] = useState<string[] | null>(null);
   const [dueDate, setDueDate] = useState<Date | undefined>(
     task?.dueDate ? new Date(task.dueDate) : undefined,
   );
@@ -183,6 +187,14 @@ function TaskForm({
         (task ? getTaskStatus(task) : { value: "", name: "", group: TaskCurrentStatus.Todo }),
     );
 
+  const { data: assignable, error: assigneesError } = useProjectAssignees(
+    projectId === NO_PROJECT ? null : projectId,
+  );
+  const assigneeIds = chosenAssignees ?? task?.assignees.map((assignee) => assignee.userId) ?? [];
+  // Al cambiar de proyecto solo quedan quienes también son asignables en el nuevo.
+  const shownAssignees =
+    assignable?.members?.filter((member) => assigneeIds.includes(member.userId)) ?? null;
+
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     if (saving) return;
@@ -204,6 +216,10 @@ function TaskForm({
           priority,
           dueDate: dueDate?.toISOString() ?? null,
           projectId: projectId === NO_PROJECT ? null : projectId,
+          assigneeIds:
+            chosenAssignees && shownAssignees
+              ? shownAssignees.map((member) => member.userId)
+              : undefined,
         },
         chosenStatus && shownStatus ? shownStatus.value : null,
       );
@@ -298,6 +314,21 @@ function TaskForm({
               <FieldError>No se pudieron cargar los proyectos. {projectsError}</FieldError>
             )}
           </Field>
+
+          {assignable?.members && shownAssignees && (
+            <AssigneesField
+              members={assignable.members}
+              currentUserId={assignable.currentUserId}
+              value={shownAssignees}
+              onValueChange={(members) =>
+                setChosenAssignees(members.map((member) => member.userId))
+              }
+              disabled={saving}
+            />
+          )}
+          {assigneesError && (
+            <FieldError>No se pudieron cargar los integrantes. {assigneesError}</FieldError>
+          )}
 
           <Field>
             <FieldLabel htmlFor="task-status">Estatus</FieldLabel>

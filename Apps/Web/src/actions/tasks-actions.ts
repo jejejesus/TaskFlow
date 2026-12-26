@@ -9,15 +9,19 @@ import {
   markReadOnlyTasks,
 } from "@/lib/api/workspace";
 import type { ProjectResponse } from "@/lib/api/projects";
+import { getUser } from "@/lib/api/users";
 import { toStatusRequest } from "@/lib/api/statuses";
 import {
+  ASSIGNED_TO_ME,
   parseTaskQuery,
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
   TaskPriority,
+  UNASSIGNED,
   type CreateTaskRequest,
   type GetTasksQuery,
   type PagedResponse,
+  type TaskListQuery,
   type TaskResponse,
 } from "@/lib/api/tasks";
 
@@ -27,12 +31,21 @@ const INVALID_PROJECT = { ok: false, error: "El proyecto no es válido." } as co
 
 /** Lista las tareas del usuario, o las de un proyecto, sin depender de los search params. */
 export async function listMyTasks(
-  input: GetTasksQuery,
+  input: TaskListQuery,
   projectId?: string,
 ): Promise<ListMyTasksResult> {
   if (projectId !== undefined && !isGuid(projectId)) return INVALID_PROJECT;
+  const assignee = input?.Assignee;
+  if (
+    assignee !== undefined &&
+    assignee !== ASSIGNED_TO_ME &&
+    assignee !== UNASSIGNED &&
+    !isGuid(assignee)
+  ) {
+    return { ok: false, error: "El responsable no es válido." };
+  }
 
-  const query = parseTaskQuery({
+  const filters = parseTaskQuery({
     Page: input?.Page !== undefined ? String(input.Page) : undefined,
     PageSize: input?.PageSize !== undefined ? String(input.PageSize) : undefined,
     Status: input?.Status !== undefined ? String(input.Status) : undefined,
@@ -47,6 +60,16 @@ export async function listMyTasks(
   });
 
   return toResult(async () => {
+    const query: GetTasksQuery = {
+      ...filters,
+      AssigneeId:
+        assignee === ASSIGNED_TO_ME
+          ? (await getUser.me()).id
+          : assignee === UNASSIGNED
+            ? undefined
+            : assignee,
+      Unassigned: assignee === UNASSIGNED,
+    };
     const [page, readOnlyProjects] = await Promise.all([
       projectId ? serverTasks.forProject(projectId, query) : serverTasks.list(query),
       getReadOnlyProjectIds(),
@@ -96,6 +119,8 @@ export async function saveTask(
   const dueDate = input?.dueDate ?? null;
   const projectId = input?.projectId ?? null;
 
+  const assigneeIds = input?.assigneeIds;
+
   const status = statusValue === null ? undefined : toStatusRequest(statusValue);
 
   if (!title) return { ok: false, error: "El título de la tarea es obligatorio." };
@@ -107,6 +132,8 @@ export async function saveTask(
     !(input.priority in TaskPriority) ||
     (dueDate !== null && (typeof dueDate !== "string" || Number.isNaN(Date.parse(dueDate)))) ||
     (projectId !== null && !isGuid(projectId)) ||
+    (assigneeIds !== undefined &&
+      !(Array.isArray(assigneeIds) && assigneeIds.every((userId) => isGuid(userId)))) ||
     status === null
   ) {
     return { ok: false, error: "Los datos de la tarea no son válidos." };
@@ -118,6 +145,7 @@ export async function saveTask(
     priority: input.priority,
     dueDate,
     projectId,
+    assigneeIds,
     ...status,
   };
   return toResult(() => (id ? serverTasks.update(id, request) : serverTasks.create(request)));

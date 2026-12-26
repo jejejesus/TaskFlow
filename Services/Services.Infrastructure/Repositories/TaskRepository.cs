@@ -3,6 +3,7 @@ using Npgsql;
 using Services.Application.DTOs.Tasks;
 using Services.Application.Interfaces.Repositories;
 using Services.Domain.Entities;
+using Services.Domain.Enums;
 using Services.Infrastructure.Persistence;
 using System.ComponentModel.DataAnnotations;
 
@@ -18,13 +19,14 @@ public sealed class TaskRepository(
     {
         await dbContext.Tasks.AddAsync(task, cancellationToken);
 
-        await SaveTaskAsync(cancellationToken);
+        await SaveTaskAsync(task, cancellationToken);
         await dbContext.Entry(task)
             .Reference(item => item.Project)
             .LoadAsync(cancellationToken);
         await dbContext.Entry(task)
             .Reference(item => item.Creator)
             .LoadAsync(cancellationToken);
+        await LoadAssignedUsersAsync(task, cancellationToken);
     }
 
     public async Task<IReadOnlyList<TaskItem>> GetAllByUserIdAsync(
@@ -36,6 +38,8 @@ public sealed class TaskRepository(
             .Include(task => task.Project)
             .Include(task => task.ProjectStatus)
             .Include(task => task.Creator)
+            .Include(task => task.Assignees)
+            .ThenInclude(assignee => assignee.User)
             .Where(task => (task.ProjectId == null
                     && task.UserId == userId)
                 || (task.ProjectId != null
@@ -61,6 +65,8 @@ public sealed class TaskRepository(
             .Include(task => task.Project)
             .Include(task => task.ProjectStatus)
             .Include(task => task.Creator)
+            .Include(task => task.Assignees)
+            .ThenInclude(assignee => assignee.User)
             .FirstOrDefaultAsync(
                 task => task.Id == taskId
                     && ((task.ProjectId == null
@@ -91,7 +97,8 @@ public sealed class TaskRepository(
             await project.LoadAsync(cancellationToken);
         }
 
-        await SaveTaskAsync(cancellationToken);
+        await SaveTaskAsync(task, cancellationToken);
+        await LoadAssignedUsersAsync(task, cancellationToken);
     }
 
     public async Task DeleteAsync(
@@ -142,11 +149,98 @@ public sealed class TaskRepository(
             .ToListAsync(cancellationToken);
     }
 
-    private async Task SaveTaskAsync(CancellationToken cancellationToken)
+    private async Task LoadAssignedUsersAsync(
+        TaskItem task,
+        CancellationToken cancellationToken)
     {
+        var userIds = task.Assignees
+            .Where(assignee => assignee.User is null)
+            .Select(assignee => assignee.UserId)
+            .ToList();
+
+        if (userIds.Count > 0)
+        {
+            // EF Core los relaciona con sus asignaciones.
+            await dbContext.Users
+                .Where(user => userIds.Contains(user.Id))
+                .LoadAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Bloquea las membresías de los responsables hasta guardar la tarea, para que nadie salga del
+    /// equipo ni pase a Viewer mientras tanto y quede asignado sin tener acceso.
+    /// </summary>
+    private async Task LockAssigneeMembershipsAsync(
+        TaskItem task,
+        CancellationToken cancellationToken)
+    {
+        var teamId = task.ProjectId is Guid projectId
+            ? await GetProjectTeamIdAsync(projectId, cancellationToken)
+            : null;
+
+        if (teamId is null || task.Assignees.Count == 0)
+        {
+            return;
+        }
+
+        var userIds = task.Assignees
+            .Select(assignee => assignee.UserId)
+            .ToArray();
+        var viewer = (int)TeamRole.Viewer;
+
+        var memberships = await dbContext.TeamMemberships
+            .FromSql(
+                $"""
+                SELECT * FROM "TeamMemberships"
+                WHERE "TeamId" = {teamId} AND "UserId" = ANY ({userIds}) AND "Role" <> {viewer}
+                ORDER BY "Id"
+                FOR SHARE
+                """)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        if (memberships.Count != userIds.Length)
+        {
+            throw new ValidationException(
+                "Una de las personas asignadas ya no puede tener tareas en el equipo. Recarga la página.");
+        }
+    }
+
+    private async Task SaveTaskAsync(
+        TaskItem task,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database
+            .BeginTransactionAsync(cancellationToken);
+
+        var assigneesMayChange = dbContext.Entry(task)
+                .Property(item => item.ProjectId).IsModified
+            || dbContext.ChangeTracker.Entries<TaskAssignee>()
+                .Any(entry => entry.State == EntityState.Added);
+
+        if (assigneesMayChange)
+        {
+            await LockAssigneeMembershipsAsync(task, cancellationToken);
+        }
+
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (
+            exception is DbUpdateConcurrencyException
+            || exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: "PK_TaskAssignees"
+            })
+        {
+            // Alguien más quitó o agregó al mismo responsable, o eliminó la tarea.
+            throw new ValidationException(
+                "La tarea cambió mientras la guardabas. Recarga la página.",
+                exception);
         }
         catch (DbUpdateException exception) when (
             exception.InnerException is PostgresException
@@ -162,6 +256,21 @@ public sealed class TaskRepository(
         }
     }
 
+    private static IQueryable<TaskItem> FilterByAssignee(
+        IQueryable<TaskItem> tasks,
+        TaskQueryRequest query)
+    {
+        if (query.Unassigned)
+        {
+            return tasks.Where(task => !task.Assignees.Any());
+        }
+
+        return query.AssigneeId is Guid userId
+            ? tasks.Where(task => task.Assignees.Any(
+                assignee => assignee.UserId == userId))
+            : tasks;
+    }
+
     public async Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(
         Guid userId,
         TaskQueryRequest query,
@@ -172,6 +281,8 @@ public sealed class TaskRepository(
             .Include(task => task.Project)
             .Include(task => task.ProjectStatus)
             .Include(task => task.Creator)
+            .Include(task => task.Assignees)
+            .ThenInclude(assignee => assignee.User)
             .Where(task => (task.ProjectId == null
                     && task.UserId == userId)
                 || (task.ProjectId != null
@@ -206,6 +317,8 @@ public sealed class TaskRepository(
                 task => task.Priority == query.Priority.Value
             );
         }
+
+        tasks = FilterByAssignee(tasks, query);
 
         // Búsqueda por título.
         if (!string.IsNullOrWhiteSpace(query.Search))
@@ -271,6 +384,8 @@ public sealed class TaskRepository(
             .Include(task => task.Project)
             .Include(task => task.ProjectStatus)
             .Include(task => task.Creator)
+            .Include(task => task.Assignees)
+            .ThenInclude(assignee => assignee.User)
             .Where(task => task.ProjectId == projectId);
 
         // Filtro por grupo.
@@ -296,6 +411,8 @@ public sealed class TaskRepository(
                 task => task.Priority == query.Priority.Value
             );
         }
+
+        tasks = FilterByAssignee(tasks, query);
 
         // Búsqueda por título.
         if (!string.IsNullOrWhiteSpace(query.Search))

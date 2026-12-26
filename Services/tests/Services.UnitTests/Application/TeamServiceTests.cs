@@ -297,4 +297,34 @@ public class TeamServiceTests
         Assert.Single(invitations);
         Assert.Equal(team.Id, invitations[0].TeamId);
     }
+
+    [Theory]
+    [InlineData(0, "Eliminó a Luis Apellido del equipo.", "Cambió el rol de Luis Apellido a Viewer.")]
+    [InlineData(1, "Eliminó a Luis Apellido del equipo y de 1 tarea.", "Quitó a Luis Apellido de 1 tarea y cambió su rol a Viewer.")]
+    [InlineData(3, "Eliminó a Luis Apellido del equipo y de 3 tareas.", "Quitó a Luis Apellido de 3 tareas y cambió su rol a Viewer.")]
+    public async Task Losing_access_records_the_unassigned_tasks(
+        int tasks,
+        string removedMessage,
+        string roleMessage)
+    {
+        var activity = new FakeActivityRepository();
+        var sut = new TeamService(
+            _teamRepository,
+            _userRepository,
+            new ActivityService(activity, _teamRepository));
+        var team = await sut.CreateAsync(_ownerId, Request());
+        var member = AddUser("luis@example.com", "Luis");
+        var membership = TeamMembership.Create(team.Id, member.Id, TeamRole.Member);
+        typeof(TeamMembership).GetProperty(nameof(TeamMembership.User))!
+            .SetValue(membership, member);
+        await _teamRepository.AddMembershipAsync(membership);
+        _teamRepository.AssignedTasks[member.Id] = tasks;
+
+        await sut.UpdateMemberRoleAsync(
+            _ownerId, team.Id, member.Id, new UpdateTeamMemberRoleRequest(TeamRole.Viewer));
+        await sut.RemoveMemberAsync(_ownerId, team.Id, member.Id);
+
+        Assert.Contains(activity.Events, item => item.Message == roleMessage);
+        Assert.Contains(activity.Events, item => item.Message == removedMessage);
+    }
 }

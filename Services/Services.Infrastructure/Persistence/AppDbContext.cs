@@ -9,6 +9,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
 
+    public DbSet<TaskAssignee> TaskAssignees => Set<TaskAssignee>();
+
     public DbSet<Project> Projects => Set<Project>();
 
     public DbSet<ProjectStatus> ProjectStatuses => Set<ProjectStatus>();
@@ -37,6 +39,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfiguration(new TaskItemConfiguration());
+        modelBuilder.ApplyConfiguration(new TaskAssigneeConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectStatusConfiguration());
         modelBuilder.ApplyConfiguration(new UserConfiguration());

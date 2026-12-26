@@ -94,6 +94,7 @@ export default function TaskActions({
           priority: task.priority,
           dueDate: task.dueDate,
           projectId: task.projectId,
+          assigneeIds: task.assignees.map((assignee) => assignee.userId),
         });
         if (!result.ok) {
           setError(result.error);

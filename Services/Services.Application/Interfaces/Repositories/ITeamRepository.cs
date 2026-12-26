@@ -46,11 +46,18 @@ public interface ITeamRepository
         TeamMembership membership,
         CancellationToken cancellationToken = default);
 
-    Task UpdateMembershipAsync(
+    /// <summary>
+    /// Si el rol ya no permite tener tareas, también quita a la persona de las del equipo.
+    /// Devuelve de cuántas.
+    /// </summary>
+    Task<int> UpdateMembershipAsync(
         TeamMembership membership,
         CancellationToken cancellationToken = default);
 
-    Task DeleteMembershipAsync(
+    /// <summary>
+    /// También quita a la persona de las tareas del equipo. Devuelve de cuántas.
+    /// </summary>
+    Task<int> DeleteMembershipAsync(
         TeamMembership membership,
         CancellationToken cancellationToken = default);
 

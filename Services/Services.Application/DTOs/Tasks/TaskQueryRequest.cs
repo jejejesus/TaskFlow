@@ -16,6 +16,12 @@ public sealed record TaskQueryRequest
 
     public TaskPriority? Priority { get; init; }
 
+    /// <summary>Persona responsable. No se combina con <see cref="Unassigned"/>.</summary>
+    public Guid? AssigneeId { get; init; }
+
+    /// <summary>Solo las tareas sin responsables.</summary>
+    public bool Unassigned { get; init; }
+
     public string? Search { get; init; }
 
     public string SortBy { get; init; } = "createdAt";
