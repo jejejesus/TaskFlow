@@ -23,7 +23,9 @@ import {
   Wrench01Icon,
   LogoutIcon,
 } from "@hugeicons/core-free-icons";
+import Link from "next/link";
 import { logoutAction } from "@/actions/auth-actions";
+import { getInitials } from "@/lib/util/initials";
 import { Skeleton } from "../ui/skeleton";
 
 export function NavUser({
@@ -31,15 +33,7 @@ export function NavUser({
 }: {
   user: { name: string; email: string; profilePhotoUrl?: string | null } | undefined;
 }) {
-  const { isMobile } = useSidebar();
-  const initials =
-    user?.name
-      .split(/[\s._-]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => Array.from(part)[0])
-      .join("")
-      .toUpperCase() || "U";
+  const { isMobile, setOpenMobile } = useSidebar();
 
   return (
     <SidebarMenu>
@@ -54,7 +48,7 @@ export function NavUser({
                   {user.profilePhotoUrl ? (
                     <AvatarImage src={user.profilePhotoUrl} alt={user.name} />
                   ) : null}
-                  <AvatarFallback>{initials}</AvatarFallback>
+                  <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">{user.name}</span>
@@ -89,11 +83,17 @@ export function NavUser({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                render={<Link href="/account" />}
+                onClick={() => setOpenMobile(false)}
+              >
                 <HugeiconsIcon icon={UserCircleIcon} strokeWidth={2} />
                 Cuenta
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                render={<Link href="/account?tab=preferences" />}
+                onClick={() => setOpenMobile(false)}
+              >
                 <HugeiconsIcon icon={Wrench01Icon} strokeWidth={2} />
                 Preferencias
               </DropdownMenuItem>

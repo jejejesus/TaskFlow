@@ -26,7 +26,7 @@ export default function ProjectHeader({
       </Link>
       <div className="flex items-start gap-3">
         <span
-          className="mt-1.5 size-5 shrink-0 rounded-md"
+          className="mt-1.5 size-5 shrink-0 rounded-full"
           style={{ backgroundColor: project.color }}
         />
         <h1 className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere">
