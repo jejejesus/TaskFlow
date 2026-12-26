@@ -9,10 +9,12 @@ import type { ProjectResponse } from "@/lib/api/projects";
 export default function ProjectHeader({
   project,
   onEdit,
+  onConfigureStatuses,
   onDeleted,
 }: {
   project: ProjectResponse;
   onEdit: () => void;
+  onConfigureStatuses: () => void;
   onDeleted: () => void;
 }) {
   return (
@@ -32,7 +34,12 @@ export default function ProjectHeader({
         <h1 className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere">
           {project.name}
         </h1>
-        <ProjectActions project={project} onEdit={onEdit} onDeleted={onDeleted} />
+        <ProjectActions
+          project={project}
+          onEdit={onEdit}
+          onConfigureStatuses={project.canConfigure ? onConfigureStatuses : undefined}
+          onDeleted={onDeleted}
+        />
       </div>
       <p className="max-w-3xl text-sm wrap-anywhere whitespace-pre-line text-muted-foreground">
         {project.description || "Sin descripción"}

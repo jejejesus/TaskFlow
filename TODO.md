@@ -9,7 +9,7 @@ La suite tiene siete módulos. Así está TaskFlow frente a cada uno:
 | Módulo de ClickUp | Qué debe resolver en TaskFlow                                                 | Hoy                               | Fase |
 | ----------------- | ----------------------------------------------------------------------------- | --------------------------------- | ---- |
 | Tasks             | Tareas completas: responsables, subtareas, campos, dependencias y comentarios | Básico                            | 2    |
-| Board             | Tablero configurable por proyecto                                             | Básico: tres columnas fijas       | 3    |
+| Board             | Tablero configurable por proyecto                                             | Básico: columnas por estatus      | 3    |
 | Views             | Varias formas de ver las mismas tareas, guardadas y compartidas               | Básico: lista y kanban personales | 3    |
 | Sprints           | Planear iteraciones y medir la velocidad                                      | No existe                         | 4    |
 | Gantt             | Cronograma con dependencias y ruta crítica                                    | No existe                         | 5    |
@@ -101,7 +101,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 
 - [ ] Uno o varios responsables. Hoy solo se guarda quién creó la tarea.
 - [ ] Fecha de inicio, además de la fecha límite.
-- [ ] Estatus configurables por proyecto, agrupados en pendiente, activo y terminado.
+- [x] Estatus configurables por proyecto, agrupados en pendiente, activo y terminado.
 - [ ] Fecha real de inicio y de término, para calcular métricas.
 - [ ] Etiquetas.
 - [ ] Tipos de tarea: tarea, error, historia, épica e hito.

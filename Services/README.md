@@ -106,6 +106,7 @@ Las tareas y los proyectos personales solo los ve su dueño. Cuando un proyecto 
 | --- | --- | --- | --- |
 | Ver proyectos y tareas del equipo | Sí | Sí | Sí |
 | Crear, editar y eliminar proyectos y tareas | Sí | Sí | No |
+| Configurar los estatus de los proyectos | Sí | No | No |
 | Administrar el equipo, integrantes e invitaciones | Sí | No | No |
 | Consultar la auditoría | Sí | No | No |
 
@@ -134,7 +135,7 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `GET` | `/api/tasks` | Listar las tareas accesibles |
 | `GET` | `/api/tasks/{id}` | Consultar una tarea, con quién la creó |
 | `PUT` | `/api/tasks/{id}` | Actualizar una tarea o moverla de proyecto |
-| `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus |
+| `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus, con `statusId` o con el grupo en `status` |
 | `DELETE` | `/api/tasks/{id}` | Eliminar una tarea |
 | `GET` | `/api/tasks/{taskId}/mentions` | Listar las menciones de una tarea |
 
@@ -149,6 +150,10 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `DELETE` | `/api/projects/{id}` | Eliminar un proyecto sin tareas |
 | `GET` | `/api/projects/{id}/tasks` | Listar las tareas del proyecto |
 | `GET` | `/api/projects/{id}/summary` | Consultar totales y avance |
+| `GET` | `/api/projects/{id}/statuses` | Listar los estatus del proyecto y cuántas tareas tienen |
+| `POST` | `/api/projects/{id}/statuses` | Crear un estatus |
+| `PUT` | `/api/projects/{id}/statuses/{statusId}` | Cambiar nombre, color o posición |
+| `DELETE` | `/api/projects/{id}/statuses/{statusId}` | Eliminar un estatus; `moveTo` indica cuál recibe sus tareas |
 
 ### Equipos
 
@@ -194,11 +199,22 @@ Los contratos completos de cada petición y respuesta están en Scalar.
 | --- | --- | --- |
 | `Page` | Desde 1 | 1 |
 | `PageSize` | De 1 a 100 | 10 |
-| `Status` | `1` Todo, `2` InProgress, `3` Done | Todos |
+| `Status` | Grupo del estatus: `1` pendiente, `2` activo, `3` terminado | Todos |
+| `StatusId` | Identificador de un estatus del proyecto | Todos |
 | `Priority` | `1` Low, `2` Medium, `3` High, `4` Urgent | Todas |
 | `Search` | Texto del título, hasta 200 caracteres | Ninguno |
 | `SortBy` | `createdAt`, `title`, `dueDate`, `priority`, `status` | `createdAt` |
 | `SortDirection` | `asc`, `desc` | `desc` |
+
+### Estatus
+
+Cada proyecto define hasta 20 estatus y empieza con Pendiente, En progreso y Completada. Cada uno pertenece a un grupo fijo: pendiente, activo o terminado. El resumen y el avance usan el grupo.
+
+- El proyecto siempre conserva al menos un estatus pendiente y uno terminado. El grupo de un estatus no cambia después de crearlo.
+- Para eliminar un estatus con tareas hay que indicar `moveTo`; sin él, la API responde `409`.
+- Al crear o editar una tarea, `statusId` elige un estatus y `status`, el primero de un grupo. Sin ellos, una tarea nueva empieza en el primer estatus pendiente.
+- Al mover una tarea de proyecto sin indicar su estatus, pasa al del mismo nombre dentro de su grupo, al primero del grupo o, si el grupo está vacío, al primero pendiente.
+- Las tareas sin proyecto no tienen `statusId` y usan los tres grupos.
 
 ### Actualización del perfil
 

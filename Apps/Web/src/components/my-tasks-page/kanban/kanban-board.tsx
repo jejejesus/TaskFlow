@@ -11,12 +11,12 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import { taskBoardStatuses, type TaskCurrentStatus, type TaskResponse } from "@/lib/api/tasks";
+import { hasStatus, type StatusOption } from "@/lib/api/statuses";
+import type { TaskResponse } from "@/lib/api/tasks";
 import { KanbanCard, KanbanCardOverlay } from "./kanban-card";
 import KanbanColumn from "./kanban-column";
 import {
   detectColumn,
-  findColumnStatus,
   getAnnouncements,
   moveBetweenColumns,
   screenReaderInstructions,
@@ -24,13 +24,18 @@ import {
 
 export default function KanbanBoard({
   tasks,
+  columns,
+  showStatus,
   onEdit,
   onStatusChange,
   onChanged,
 }: {
   tasks: TaskResponse[];
+  /** Estatus del proyecto, o los tres grupos si hay tareas de varios. */
+  columns: StatusOption[];
+  showStatus: boolean;
   onEdit: (task: TaskResponse) => void;
-  onStatusChange: (task: TaskResponse, status: TaskCurrentStatus) => void;
+  onStatusChange: (task: TaskResponse, status: StatusOption) => void;
   onChanged: () => void;
 }) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -44,7 +49,7 @@ export default function KanbanBoard({
   function handleDragEnd({ active, over }: DragEndEvent) {
     setDraggedId(null);
     const task = tasks.find((item) => item.id === active.id);
-    const status = findColumnStatus(over?.id);
+    const status = columns.find((column) => column.value === over?.id);
     if (task && status) onStatusChange(task, status);
   }
 
@@ -56,18 +61,19 @@ export default function KanbanBoard({
       onDragStart={({ active }) => setDraggedId(String(active.id))}
       onDragEnd={handleDragEnd}
       onDragCancel={() => setDraggedId(null)}
-      accessibility={{ announcements: getAnnouncements(tasks), screenReaderInstructions }}
+      accessibility={{ announcements: getAnnouncements(tasks, columns), screenReaderInstructions }}
     >
-      <div className="grid flex-1 grid-cols-1 gap-4 pt-2 md:grid-cols-3">
-        {taskBoardStatuses.map((status) => {
-          const columnTasks = tasks.filter((task) => task.status === status);
+      <div className="grid flex-1 grid-cols-1 gap-4 pt-2 md:auto-cols-[minmax(16rem,1fr)] md:grid-flow-col md:grid-cols-none">
+        {columns.map((status) => {
+          const columnTasks = tasks.filter((task) => findColumn(task, columns) === status);
 
           return (
-            <KanbanColumn key={status} status={status} count={columnTasks.length}>
+            <KanbanColumn key={status.value} status={status} count={columnTasks.length}>
               {columnTasks.map((task) => (
                 <KanbanCard
                   key={task.id}
                   task={task}
+                  showStatus={showStatus}
                   onEdit={onEdit}
                   onStatusChange={onStatusChange}
                   onChanged={onChanged}
@@ -78,8 +84,17 @@ export default function KanbanBoard({
         })}
       </div>
       <DragOverlay dropAnimation={null}>
-        {dragged && <KanbanCardOverlay task={dragged} />}
+        {dragged && <KanbanCardOverlay task={dragged} showStatus={showStatus} />}
       </DragOverlay>
     </DndContext>
+  );
+}
+
+/** Si el estatus se acaba de eliminar, la tarea se muestra en su grupo hasta recargar. */
+function findColumn(task: TaskResponse, columns: StatusOption[]) {
+  return (
+    columns.find((column) => hasStatus(task, column)) ??
+    columns.find((column) => column.group === task.status) ??
+    columns[0]
   );
 }

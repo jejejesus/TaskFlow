@@ -7,10 +7,12 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar05Icon, DragDropVerticalIcon } from "@hugeicons/core-free-icons";
 import LocalDateTime from "@/components/local-datetime";
 import ReadOnlyBadge from "@/components/read-only-badge";
+import { TaskStatusBadge } from "@/components/status-label";
 import TaskDueBadge from "@/components/task-due-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { TaskCurrentStatus, TaskResponse } from "@/lib/api/tasks";
+import type { StatusOption } from "@/lib/api/statuses";
+import type { TaskResponse } from "@/lib/api/tasks";
 import { priorityLabels, priorityStyles } from "@/lib/util/constants";
 import { cn } from "@/lib/util/utils";
 import TaskActions from "../task-actions";
@@ -20,13 +22,15 @@ const cardStyles =
 
 export function KanbanCard({
   task,
+  showStatus,
   onEdit,
   onStatusChange,
   onChanged,
 }: {
   task: TaskResponse;
+  showStatus: boolean;
   onEdit: (task: TaskResponse) => void;
-  onStatusChange: (task: TaskResponse, status: TaskCurrentStatus) => void;
+  onStatusChange: (task: TaskResponse, status: StatusOption) => void;
   onChanged: () => void;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
@@ -57,6 +61,7 @@ export function KanbanCard({
     >
       <CardBody
         task={task}
+        showStatus={showStatus}
         handle={
           !task.readOnly && (
             <DragHandle
@@ -85,10 +90,16 @@ export function KanbanCard({
 }
 
 /** Copia de la tarjeta que sigue al puntero mientras se arrastra. */
-export function KanbanCardOverlay({ task }: { task: TaskResponse }) {
+export function KanbanCardOverlay({
+  task,
+  showStatus,
+}: {
+  task: TaskResponse;
+  showStatus: boolean;
+}) {
   return (
     <article className={cn(cardStyles, "cursor-grabbing shadow-lg")}>
-      <CardBody task={task} handle={<DragHandle />} />
+      <CardBody task={task} showStatus={showStatus} handle={<DragHandle />} />
     </article>
   );
 }
@@ -103,10 +114,13 @@ function DragHandle(props: React.ComponentProps<typeof Button>) {
 
 function CardBody({
   task,
+  showStatus,
   handle,
   actions,
 }: {
   task: TaskResponse;
+  /** Hace falta cuando la columna es un grupo, que reúne varios estatus. */
+  showStatus: boolean;
   handle: React.ReactNode;
   actions?: React.ReactNode;
 }) {
@@ -144,6 +158,7 @@ function CardBody({
         <p className="line-clamp-3 wrap-anywhere text-muted-foreground">{task.description}</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
+        {showStatus && <TaskStatusBadge task={task} />}
         <Badge className={priorityStyles[task.priority] ?? "bg-muted text-muted-foreground"}>
           {priorityLabels[task.priority] ?? "Desconocido"}
         </Badge>

@@ -5,6 +5,7 @@ import { es } from "react-day-picker/locale";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar03Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { listProjectsForTask, saveTask } from "@/actions/tasks-actions";
+import { StatusLabel } from "@/components/status-label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -32,10 +33,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useOpenKey } from "@/hooks/use-open-key";
+import { useStatusOptions } from "@/hooks/use-status-options";
+import { findEquivalentStatus, getTaskStatus, type StatusOption } from "@/lib/api/statuses";
 import type { ProjectResponse } from "@/lib/api/projects";
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
+  TaskCurrentStatus,
   TaskPriority,
   type TaskResponse,
 } from "@/lib/api/tasks";
@@ -126,6 +130,8 @@ function TaskForm({
   const [description, setDescription] = useState(task?.description ?? "");
   const [projectId, setProjectId] = useState(initialProject?.id ?? NO_PROJECT);
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? TaskPriority.Medium);
+  // Sin una elección, se muestra el que asignará la API y no se envía ninguno.
+  const [chosenStatus, setChosenStatus] = useState<StatusOption | null>(null);
   const [dueDate, setDueDate] = useState<Date | undefined>(
     task?.dueDate ? new Date(task.dueDate) : undefined,
   );
@@ -166,6 +172,17 @@ function TaskForm({
   // Solo se puede mencionar en las tareas de un proyecto de equipo.
   const teamId = projects?.find((project) => project.id === projectId)?.teamId ?? null;
 
+  const { options: statusOptions, error: statusError } = useStatusOptions(
+    projectId === NO_PROJECT ? null : projectId,
+  );
+  const shownStatus =
+    statusOptions &&
+    findEquivalentStatus(
+      statusOptions,
+      chosenStatus ??
+        (task ? getTaskStatus(task) : { value: "", name: "", group: TaskCurrentStatus.Todo }),
+    );
+
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     if (saving) return;
@@ -179,13 +196,17 @@ function TaskForm({
     onSavingChange(true);
     setError(null);
     try {
-      const result = await saveTask(task?.id ?? null, {
-        title,
-        description,
-        priority,
-        dueDate: dueDate?.toISOString() ?? null,
-        projectId: projectId === NO_PROJECT ? null : projectId,
-      });
+      const result = await saveTask(
+        task?.id ?? null,
+        {
+          title,
+          description,
+          priority,
+          dueDate: dueDate?.toISOString() ?? null,
+          projectId: projectId === NO_PROJECT ? null : projectId,
+        },
+        chosenStatus && shownStatus ? shownStatus.value : null,
+      );
       if (!result.ok) {
         setError(result.error);
         return;
@@ -275,6 +296,43 @@ function TaskForm({
             </Select>
             {projectsError && (
               <FieldError>No se pudieron cargar los proyectos. {projectsError}</FieldError>
+            )}
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="task-status">Estatus</FieldLabel>
+            <Select
+              value={shownStatus?.value ?? null}
+              onValueChange={(value) => {
+                // Al cambiar de proyecto, el Select avisa null porque sus opciones desaparecen.
+                const status = statusOptions?.find((option) => option.value === value);
+                if (status) setChosenStatus(status);
+              }}
+              disabled={saving || !shownStatus}
+            >
+              <SelectTrigger id="task-status" className="w-full">
+                <SelectValue>
+                  {shownStatus ? (
+                    <StatusLabel {...shownStatus} />
+                  ) : statusError ? (
+                    "No disponible"
+                  ) : (
+                    "Cargando estatus..."
+                  )}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {statusOptions?.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      <StatusLabel {...option} />
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            {statusError && (
+              <FieldError>No se pudieron cargar los estatus. {statusError}</FieldError>
             )}
           </Field>
 

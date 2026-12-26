@@ -44,6 +44,20 @@ public sealed class FakeTaskRepository : ITaskRepository
     public Task<Guid?> GetProjectTeamIdAsync(Guid projectId, CancellationToken cancellationToken = default)
         => Task.FromResult(ProjectTeamId);
 
+    /// <summary>Estatus por proyecto. Si no se configuran, el proyecto tiene los iniciales.</summary>
+    public Dictionary<Guid, IReadOnlyList<ProjectStatus>> ProjectStatuses { get; } = new();
+
+    public Task<IReadOnlyList<ProjectStatus>> GetProjectStatusesAsync(Guid projectId, CancellationToken cancellationToken = default)
+    {
+        if (!ProjectStatuses.TryGetValue(projectId, out var statuses))
+        {
+            statuses = ProjectStatus.CreateDefaults(projectId);
+            ProjectStatuses[projectId] = statuses;
+        }
+
+        return Task.FromResult(statuses);
+    }
+
     public Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(Guid userId, TaskQueryRequest query, CancellationToken cancellationToken = default)
         => Task.FromResult<(IReadOnlyList<TaskItem>, int)>((Tasks.Where(t => t.UserId == userId).ToList(), Tasks.Count(t => t.UserId == userId)));
 

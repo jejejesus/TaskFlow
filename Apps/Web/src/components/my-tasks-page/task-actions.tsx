@@ -23,6 +23,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { StatusLabel } from "@/components/status-label";
 import {
   Popover,
   PopoverContent,
@@ -32,13 +33,9 @@ import {
 } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
-import {
-  TASK_TITLE_MAX_LENGTH,
-  taskBoardStatuses,
-  type TaskCurrentStatus,
-  type TaskResponse,
-} from "@/lib/api/tasks";
-import { statusLabels } from "@/lib/util/constants";
+import { useStatusOptions } from "@/hooks/use-status-options";
+import { getTaskStatus, type StatusOption } from "@/lib/api/statuses";
+import { TASK_TITLE_MAX_LENGTH, type TaskResponse } from "@/lib/api/tasks";
 
 type Confirmation = "duplicate" | "delete";
 
@@ -54,7 +51,7 @@ export default function TaskActions({
 }: {
   task: TaskResponse;
   onEdit: (task: TaskResponse) => void;
-  onStatusChange: (task: TaskResponse, status: TaskCurrentStatus) => void;
+  onStatusChange: (task: TaskResponse, status: StatusOption) => void;
   onDuplicated: (copy: TaskResponse) => void;
   onDeleted: () => void;
 }) {
@@ -138,17 +135,8 @@ export default function TaskActions({
               <HugeiconsIcon icon={ArrowDataTransferHorizontalIcon} />
               Cambiar estatus
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <DropdownMenuRadioGroup
-                value={task.status}
-                onValueChange={(status: TaskCurrentStatus) => onStatusChange(task, status)}
-              >
-                {taskBoardStatuses.map((status) => (
-                  <DropdownMenuRadioItem key={status} value={status} closeOnClick>
-                    {statusLabels[status]}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
+            <DropdownMenuSubContent className="max-w-64">
+              <StatusMenu task={task} onStatusChange={onStatusChange} />
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuItem onClick={() => askConfirmation("duplicate")}>
@@ -199,5 +187,51 @@ export default function TaskActions({
         </PopoverContent>
       </Popover>
     </>
+  );
+}
+
+/** Se monta al abrir el submenú, y entonces pide los estatus del proyecto. */
+function StatusMenu({
+  task,
+  onStatusChange,
+}: {
+  task: TaskResponse;
+  onStatusChange: (task: TaskResponse, status: StatusOption) => void;
+}) {
+  const { options, error } = useStatusOptions(task.projectId);
+
+  if (error) {
+    return (
+      <p role="alert" className="px-2 py-1.5 text-xs text-destructive">
+        No se pudieron cargar los estatus. {error}
+      </p>
+    );
+  }
+  if (!options) {
+    return (
+      <p
+        role="status"
+        className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground"
+      >
+        <Spinner />
+        Cargando estatus...
+      </p>
+    );
+  }
+
+  return (
+    <DropdownMenuRadioGroup
+      value={getTaskStatus(task).value}
+      onValueChange={(value: string) => {
+        const status = options.find((option) => option.value === value);
+        if (status) onStatusChange(task, status);
+      }}
+    >
+      {options.map((option) => (
+        <DropdownMenuRadioItem key={option.value} value={option.value} closeOnClick>
+          <StatusLabel {...option} />
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
   );
 }

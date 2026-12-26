@@ -16,9 +16,12 @@ import { cn } from "@/lib/util/utils";
 /** Kanban y lista de las tareas del usuario o, si se indica `project`, solo las de ese proyecto. */
 export default function ViewTasks({
   project,
+  refreshKey = 0,
   onTasksChanged,
 }: {
   project?: Pick<ProjectResponse, "id" | "name" | "readOnly">;
+  /** Al incrementarse, también se vuelven a pedir las tareas. */
+  refreshKey?: number;
   onTasksChanged?: () => void;
 }) {
   const searchParams = useSearchParams();
@@ -62,7 +65,7 @@ export default function ViewTasks({
   const viewProps = {
     canCreate,
     projectId: project?.id,
-    reloadKey,
+    reloadKey: reloadKey + refreshKey,
     onCreate: () => openForm(null),
     onEdit: openForm,
     onChanged: reload,

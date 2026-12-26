@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import LocalDateTime from "@/components/local-datetime";
+import { StatusLabel, TaskStatusBadge } from "@/components/status-label";
 import TaskDueBadge from "@/components/task-due-badge";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,46 +12,42 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { taskBoardStatuses, type TaskCurrentStatus, type TaskResponse } from "@/lib/api/tasks";
-import {
-  DEFAULT_PROJECT_COLOR,
-  priorityLabels,
-  priorityStyles,
-  statusLabels,
-  statusStyles,
-} from "@/lib/util/constants";
-
-const statusOptions = taskBoardStatuses.map((status) => ({
-  value: status,
-  label: statusLabels[status],
-}));
+import { getTaskStatus, type StatusOption } from "@/lib/api/statuses";
+import type { TaskResponse } from "@/lib/api/tasks";
+import { DEFAULT_PROJECT_COLOR, priorityLabels, priorityStyles } from "@/lib/util/constants";
 
 export default function TaskProperties({
   task,
+  statuses,
   onStatusChange,
 }: {
   task: TaskResponse;
-  onStatusChange: (status: TaskCurrentStatus) => void;
+  statuses: StatusOption[];
+  onStatusChange: (status: StatusOption) => void;
 }) {
   return (
     <dl className="grid h-fit gap-4 rounded-lg border p-4 text-sm sm:max-lg:grid-cols-2">
       <Property label="Estatus">
         {task.readOnly ? (
-          <Badge className={statusStyles[task.status]}>{statusLabels[task.status]}</Badge>
+          <TaskStatusBadge task={task} />
         ) : (
           <Select
-            items={statusOptions}
-            value={task.status}
-            onValueChange={(status) => status !== null && onStatusChange(status)}
+            value={getTaskStatus(task).value}
+            onValueChange={(value) => {
+              const status = statuses.find((option) => option.value === value);
+              if (status) onStatusChange(status);
+            }}
           >
             <SelectTrigger aria-label="Estatus" className="w-full max-w-56">
-              <SelectValue />
+              <SelectValue>
+                <StatusLabel name={task.statusName} color={task.statusColor} />
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {statusOptions.map(({ value, label }) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
+                {statuses.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    <StatusLabel {...option} />
                   </SelectItem>
                 ))}
               </SelectGroup>

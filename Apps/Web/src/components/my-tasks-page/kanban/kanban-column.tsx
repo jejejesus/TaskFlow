@@ -2,8 +2,8 @@
 
 import { useDroppable } from "@dnd-kit/core";
 import { Badge } from "@/components/ui/badge";
-import type { TaskCurrentStatus } from "@/lib/api/tasks";
-import { statusLabels } from "@/lib/util/constants";
+import { StatusLabel } from "@/components/status-label";
+import type { StatusOption } from "@/lib/api/statuses";
 import { cn } from "@/lib/util/utils";
 
 export default function KanbanColumn({
@@ -11,23 +11,25 @@ export default function KanbanColumn({
   count,
   children,
 }: {
-  status: TaskCurrentStatus;
+  status: StatusOption;
   count: number;
   children: React.ReactNode;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: status });
+  const { setNodeRef, isOver } = useDroppable({ id: status.value });
 
   return (
     <section
       ref={setNodeRef}
-      aria-label={statusLabels[status]}
+      aria-label={status.name}
       className={cn(
         "flex min-h-40 min-w-0 flex-col gap-3 rounded-lg border bg-muted/40 p-3 transition-colors",
         isOver && "border-primary bg-primary/5",
       )}
     >
       <header className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">{statusLabels[status]}</h2>
+        <h2 className="min-w-0 text-sm font-medium" title={status.name}>
+          <StatusLabel {...status} />
+        </h2>
         <Badge variant="secondary" aria-label={`${count} tareas`}>
           {count}
         </Badge>

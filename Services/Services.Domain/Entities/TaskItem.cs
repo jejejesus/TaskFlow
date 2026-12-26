@@ -8,7 +8,15 @@ public sealed class TaskItem
     public Guid Id { get; private set; }
     public TaskTitle Title { get; private set; } = null!;
     public TaskDescription? Description { get; private set; }
+
+    /// <summary>Grupo del estatus. Siempre coincide con el de <see cref="ProjectStatus"/>.</summary>
     public TaskCurrentStatus Status { get; private set; }
+
+    /// <summary>Estatus del proyecto. Es null en las tareas sin proyecto.</summary>
+    public Guid? StatusId { get; private set; }
+
+    public ProjectStatus? ProjectStatus { get; private set; }
+
     public TaskPriority Priority { get; private set; }
     public DateTimeOffset? DueDate { get; private set; }
     public Guid UserId { get; private set; }
@@ -59,7 +67,9 @@ public sealed class TaskItem
         TaskDescription? description = null,
         TaskPriority priority = TaskPriority.Medium,
         DateTimeOffset? dueDate = null,
-        Guid? projectId = null)
+        Guid? projectId = null,
+        ProjectStatus? projectStatus = null,
+        TaskCurrentStatus group = TaskCurrentStatus.Todo)
     {
         ArgumentNullException.ThrowIfNull(title);
 
@@ -70,13 +80,24 @@ public sealed class TaskItem
                 "La prioridad no es válida.");
         }
 
-        return new TaskItem(
+        var task = new TaskItem(
             userId,
             title,
             description,
             priority,
             dueDate,
             projectId);
+
+        if (projectStatus is null)
+        {
+            task.SetGroup(group);
+        }
+        else
+        {
+            task.SetStatus(projectStatus);
+        }
+
+        return task;
     }
 
     public void UpdateDetails(
@@ -102,25 +123,66 @@ public sealed class TaskItem
         Touch();
     }
 
-    public void ChangeStatus(TaskCurrentStatus status)
+    public void ChangeStatus(TaskCurrentStatus group)
     {
-        if (!Enum.IsDefined(status))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(status),
-                "El estado no es válido.");
-        }
-
-        Status = status;
+        SetGroup(group);
 
         Touch();
     }
 
-    public void AssignToProject(Guid? projectId)
+    public void ChangeStatus(ProjectStatus status)
+    {
+        SetStatus(status);
+
+        Touch();
+    }
+
+    /// <summary>Cambia el proyecto y el estatus a la vez, para que nunca queden de proyectos distintos.</summary>
+    public void AssignToProject(Guid? projectId, ProjectStatus? status = null)
     {
         ProjectId = projectId;
 
+        if (status is null)
+        {
+            StatusId = null;
+            ProjectStatus = null;
+        }
+        else
+        {
+            SetStatus(status);
+        }
+
         Touch();
+    }
+
+    private void SetGroup(TaskCurrentStatus group)
+    {
+        if (!Enum.IsDefined(group))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(group),
+                "El estado no es válido.");
+        }
+
+        Status = group;
+        StatusId = null;
+        ProjectStatus = null;
+    }
+
+    private void SetStatus(ProjectStatus status)
+    {
+        ArgumentNullException.ThrowIfNull(status);
+
+        if (status.ProjectId != ProjectId)
+        {
+            throw new ArgumentException(
+                "El estatus no pertenece al proyecto de la tarea.",
+                nameof(status));
+        }
+
+        Status = status.Group;
+        StatusId = status.Id;
+        ProjectStatus = status;
     }
 
     private void Touch()

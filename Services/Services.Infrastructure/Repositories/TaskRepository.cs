@@ -1,8 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Services.Application.DTOs.Tasks;
 using Services.Application.Interfaces.Repositories;
 using Services.Domain.Entities;
 using Services.Infrastructure.Persistence;
+using System.ComponentModel.DataAnnotations;
 
 namespace Services.Infrastructure.Repositories;
 
@@ -16,7 +18,7 @@ public sealed class TaskRepository(
     {
         await dbContext.Tasks.AddAsync(task, cancellationToken);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await SaveTaskAsync(cancellationToken);
         await dbContext.Entry(task)
             .Reference(item => item.Project)
             .LoadAsync(cancellationToken);
@@ -32,6 +34,7 @@ public sealed class TaskRepository(
         return await dbContext.Tasks
             .AsNoTracking()
             .Include(task => task.Project)
+            .Include(task => task.ProjectStatus)
             .Include(task => task.Creator)
             .Where(task => (task.ProjectId == null
                     && task.UserId == userId)
@@ -56,6 +59,7 @@ public sealed class TaskRepository(
     {
         return await dbContext.Tasks
             .Include(task => task.Project)
+            .Include(task => task.ProjectStatus)
             .Include(task => task.Creator)
             .FirstOrDefaultAsync(
                 task => task.Id == taskId
@@ -87,7 +91,7 @@ public sealed class TaskRepository(
             await project.LoadAsync(cancellationToken);
         }
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await SaveTaskAsync(cancellationToken);
     }
 
     public async Task DeleteAsync(
@@ -127,6 +131,37 @@ public sealed class TaskRepository(
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ProjectStatus>> GetProjectStatusesAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.ProjectStatuses
+            .Where(status => status.ProjectId == projectId)
+            .OrderBy(status => status.Group)
+            .ThenBy(status => status.Position)
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task SaveTaskAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.ForeignKeyViolation,
+                ConstraintName: "FK_Tasks_ProjectStatuses_StatusId"
+            })
+        {
+            // Un administrador eliminó el estatus mientras se guardaba la tarea.
+            throw new ValidationException(
+                "El estatus elegido ya no existe. Recarga la página.",
+                exception);
+        }
+    }
+
     public async Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(
         Guid userId,
         TaskQueryRequest query,
@@ -135,6 +170,7 @@ public sealed class TaskRepository(
         IQueryable<TaskItem> tasks = dbContext.Tasks
             .AsNoTracking()
             .Include(task => task.Project)
+            .Include(task => task.ProjectStatus)
             .Include(task => task.Creator)
             .Where(task => (task.ProjectId == null
                     && task.UserId == userId)
@@ -147,11 +183,19 @@ public sealed class TaskRepository(
                         membership => membership.TeamId == task.Project!.TeamId
                             && membership.UserId == userId)));
 
-        // Filtro por estado.
+        // Filtro por grupo.
         if (query.Status.HasValue)
         {
             tasks = tasks.Where(
                 task => task.Status == query.Status.Value
+            );
+        }
+
+        // Filtro por estatus del proyecto.
+        if (query.StatusId.HasValue)
+        {
+            tasks = tasks.Where(
+                task => task.StatusId == query.StatusId.Value
             );
         }
 
@@ -195,7 +239,9 @@ public sealed class TaskRepository(
 
             "status" => query.SortDirection == "asc"
                 ? tasks.OrderBy(task => task.Status)
-                : tasks.OrderByDescending(task => task.Status),
+                    .ThenBy(task => task.ProjectStatus!.Position)
+                : tasks.OrderByDescending(task => task.Status)
+                    .ThenByDescending(task => task.ProjectStatus!.Position),
 
             _ => query.SortDirection == "asc"
                 ? tasks.OrderBy(task => task.CreatedAt)
@@ -223,14 +269,23 @@ public sealed class TaskRepository(
         IQueryable<TaskItem> tasks = dbContext.Tasks
             .AsNoTracking()
             .Include(task => task.Project)
+            .Include(task => task.ProjectStatus)
             .Include(task => task.Creator)
             .Where(task => task.ProjectId == projectId);
 
-        // Filtro por estado.
+        // Filtro por grupo.
         if (query.Status.HasValue)
         {
             tasks = tasks.Where(
                 task => task.Status == query.Status.Value
+            );
+        }
+
+        // Filtro por estatus del proyecto.
+        if (query.StatusId.HasValue)
+        {
+            tasks = tasks.Where(
+                task => task.StatusId == query.StatusId.Value
             );
         }
 
@@ -274,7 +329,9 @@ public sealed class TaskRepository(
 
             "status" => query.SortDirection == "asc"
                 ? tasks.OrderBy(task => task.Status)
-                : tasks.OrderByDescending(task => task.Status),
+                    .ThenBy(task => task.ProjectStatus!.Position)
+                : tasks.OrderByDescending(task => task.Status)
+                    .ThenByDescending(task => task.ProjectStatus!.Position),
 
             _ => query.SortDirection == "asc"
                 ? tasks.OrderBy(task => task.CreatedAt)

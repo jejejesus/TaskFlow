@@ -1,3 +1,5 @@
+import { isGuid } from "./action-result";
+
 export type { PagedResponse } from "./helper";
 export { ApiError } from "./helper";
 
@@ -5,13 +7,14 @@ export { ApiError } from "./helper";
 // Tipos / DTOs
 // ============================================
 
+/** Grupo al que pertenece cada estatus: pendiente, activo o terminado. */
 export enum TaskCurrentStatus {
   Todo = 1,
   InProgress = 2,
   Done = 3,
 }
 
-/** Estatus que acepta la API, en el orden del tablero y del filtro. */
+/** Grupos que acepta la API, en orden. */
 export const taskBoardStatuses: TaskCurrentStatus[] = [
   TaskCurrentStatus.Todo,
   TaskCurrentStatus.InProgress,
@@ -40,7 +43,12 @@ export interface TaskResponse {
   id: string;
   title: string;
   description: string | null;
+  /** Grupo del estatus. */
   status: TaskCurrentStatus;
+  /** Estatus del proyecto; null en las tareas sin proyecto. */
+  statusId: string | null;
+  statusName: string;
+  statusColor: string;
   priority: TaskPriority;
   dueDate: string | null;
   projectId: string | null;
@@ -61,6 +69,9 @@ export interface CreateTaskRequest {
   priority: TaskPriority;
   dueDate: string | null;
   projectId: string | null;
+  /** Grupo o estatus del proyecto. Sin ellos, la API elige el que corresponde. */
+  status?: TaskCurrentStatus;
+  statusId?: string;
 }
 
 export interface UpdateTaskRequest {
@@ -69,16 +80,21 @@ export interface UpdateTaskRequest {
   priority: TaskPriority;
   dueDate: string | null;
   projectId: string | null;
+  /** Grupo o estatus del proyecto. Sin ellos, la API elige el que corresponde. */
+  status?: TaskCurrentStatus;
+  statusId?: string;
 }
 
-export interface ChangeTaskStatusRequest {
-  status: TaskCurrentStatus;
-}
+/** Lleva solo uno: un estatus del proyecto o un grupo. */
+export type ChangeTaskStatusRequest = { statusId: string } | { status: TaskCurrentStatus };
 
 export interface GetTasksQuery {
   Page?: number;
   PageSize?: number;
+  /** Grupo del estatus. */
   Status?: TaskCurrentStatus;
+  /** Estatus de un proyecto. */
+  StatusId?: string;
   Priority?: TaskPriority;
   Search?: string;
   SortBy?: TaskAllowedSortFields;
@@ -95,6 +111,7 @@ export function buildTaskQuery(query: GetTasksQuery = {}): string {
   if (query.Page !== undefined) params.set("Page", String(query.Page));
   if (query.PageSize !== undefined) params.set("PageSize", String(query.PageSize));
   if (query.Status !== undefined) params.set("Status", String(query.Status));
+  if (query.StatusId) params.set("StatusId", query.StatusId);
   if (query.Priority !== undefined) params.set("Priority", String(query.Priority));
   if (query.Search) params.set("Search", query.Search);
   if (query.SortBy) params.set("SortBy", query.SortBy);
@@ -113,12 +130,14 @@ export function parseTaskQuery(params: TaskSearchParams): GetTasksQuery {
   };
   const oneOf = <T>(values: T[], value: unknown) => values.find((item) => item === value);
 
+  const statusId = text("StatusId");
   const page = Number(text("Page"));
 
   return {
     Page: Number.isInteger(page) && page > 0 ? page : 1,
     PageSize: 10,
     Status: oneOf(taskBoardStatuses, Number(text("Status"))),
+    StatusId: isGuid(statusId) ? statusId : undefined,
     Priority: oneOf(Object.values(TaskPriority) as TaskPriority[], Number(text("Priority"))),
     Search: text("Search"),
     SortBy:

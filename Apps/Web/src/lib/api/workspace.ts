@@ -6,7 +6,7 @@ import { toResult, type ActionResult } from "./action-result";
 import type { ProjectResponse } from "./projects";
 import { serverProjects, serverTeams } from "./server";
 import type { TaskResponse } from "./tasks";
-import { canEditTeamContent, type TeamResponse, type Workspace } from "./teams";
+import { canEditTeamContent, TeamRole, type TeamResponse, type Workspace } from "./teams";
 
 /** Guarda el id del equipo elegido; no existe en el espacio personal. */
 export const WORKSPACE_COOKIE = "workspace";
@@ -42,9 +42,13 @@ export function markReadOnlyProjects(
   const readOnlyTeams = new Set(
     teams.filter((team) => !canEditTeamContent(team)).map((team) => team.id),
   );
+  const adminTeams = new Set(
+    teams.filter((team) => team.currentUserRole === TeamRole.Admin).map((team) => team.id),
+  );
   return projects.map((project) => ({
     ...project,
     readOnly: project.teamId !== null && readOnlyTeams.has(project.teamId),
+    canConfigure: project.teamId === null || adminTeams.has(project.teamId),
   }));
 }
 

@@ -21,6 +21,9 @@ public sealed class Project
     public ICollection<TaskItem> Tasks { get; private set; } =
         new List<TaskItem>();
 
+    public ICollection<ProjectStatus> Statuses { get; private set; } =
+        new List<ProjectStatus>();
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -52,6 +55,7 @@ public sealed class Project
         TeamId = teamId == Guid.Empty ? null : teamId;
         CreatedAt = DateTimeOffset.UtcNow;
         UpdatedAt = CreatedAt;
+        Statuses = ProjectStatus.CreateDefaults(Id).ToList();
     }
 
     public static Project Create(

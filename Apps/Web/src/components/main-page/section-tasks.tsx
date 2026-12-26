@@ -1,11 +1,10 @@
 import Link from "next/link";
 import CreateTaskButton from "@/components/main-page/create-task-button";
 import RefreshButton from "@/components/main-page/refresh-button";
-import { Badge } from "@/components/ui/badge";
 import LocalDateTime from "@/components/local-datetime";
+import { TaskStatusBadge } from "@/components/status-label";
 import TaskDueBadge from "@/components/task-due-badge";
 import { TaskResponse } from "@/lib/api/tasks";
-import { statusLabels, statusStyles } from "@/lib/util/constants";
 import {
   Empty,
   EmptyContent,
@@ -80,9 +79,7 @@ export default function Tasks({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <TaskDueBadge task={task} />
-                <Badge className={statusStyles[task.status] ?? "bg-muted text-muted-foreground"}>
-                  {statusLabels[task.status] ?? "Desconocido"}
-                </Badge>
+                <TaskStatusBadge task={task} />
               </div>
             </li>
           ))}

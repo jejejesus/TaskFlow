@@ -68,6 +68,11 @@ public sealed class TaskItemConfiguration
             .HasForeignKey(task => task.ProjectId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        builder.HasOne(task => task.ProjectStatus)
+            .WithMany()
+            .HasForeignKey(task => task.StatusId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasOne(task => task.Creator)
             .WithMany()
             .HasForeignKey(task => task.UserId)

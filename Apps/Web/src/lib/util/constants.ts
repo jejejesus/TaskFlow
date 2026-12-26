@@ -5,16 +5,17 @@ import { TaskAllowedSortFields, TaskCurrentStatus, TaskPriority } from "../api/t
 import { TeamInvitationStatus, TeamRole } from "../api/teams";
 import type { DueStatus } from "./due-date";
 
+/** Para traducir los registros de actividad anteriores a los estatus por proyecto. */
 export const statusLabels: Record<number, string> = {
   [TaskCurrentStatus.Todo]: "Pendiente",
   [TaskCurrentStatus.InProgress]: "En progreso",
   [TaskCurrentStatus.Done]: "Completada",
 };
 
-export const statusStyles: Record<number, string> = {
-  [TaskCurrentStatus.Todo]: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  [TaskCurrentStatus.InProgress]: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
-  [TaskCurrentStatus.Done]: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+export const statusGroupLabels: Record<TaskCurrentStatus, string> = {
+  [TaskCurrentStatus.Todo]: "Pendientes",
+  [TaskCurrentStatus.InProgress]: "Activos",
+  [TaskCurrentStatus.Done]: "Terminados",
 };
 
 export const priorityLabels: Record<number, string> = {
@@ -54,7 +55,7 @@ export const teamRoleLabels: Record<TeamRole, string> = {
 };
 
 export const teamRoleDescriptions: Record<TeamRole, string> = {
-  [TeamRole.Admin]: "Gestiona el equipo, sus integrantes, proyectos y tareas.",
+  [TeamRole.Admin]: "Gestiona el equipo, sus integrantes, proyectos, estatus y tareas.",
   [TeamRole.Member]: "Crea y edita los proyectos y tareas del equipo.",
   [TeamRole.Viewer]: "Solo puede ver los proyectos y tareas del equipo.",
 };
