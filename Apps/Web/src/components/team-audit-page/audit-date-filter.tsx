@@ -35,7 +35,7 @@ export default function AuditDateFilter({
   const end = to ? new Date(to) : undefined;
 
   return (
-    <Field className="w-full max-w-72">
+    <Field className="w-full max-md:col-span-2 md:max-w-72">
       <FieldLabel htmlFor="audit-dates">Fechas</FieldLabel>
       <ButtonGroup>
         <Popover>

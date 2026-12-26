@@ -9,11 +9,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/util/utils";
 import { Badge } from "@/components/ui/badge";
 import LocalDateTime from "@/components/local-datetime";
 import TaskDueBadge from "@/components/task-due-badge";
 import type { TaskCurrentStatus, TaskResponse } from "@/lib/api/tasks";
 import ReadOnlyBadge from "@/components/read-only-badge";
+import { stackedTable } from "@/lib/util/stacked-table";
 import TaskActions from "./task-actions";
 
 export default function TableTasks({
@@ -28,8 +30,8 @@ export default function TableTasks({
   onChanged: () => void;
 }) {
   return (
-    <Table>
-      <TableHeader>
+    <Table className={stackedTable.table}>
+      <TableHeader className={stackedTable.header}>
         <TableRow>
           <TableHead>Tarea</TableHead>
           <TableHead>Proyecto</TableHead>
@@ -39,13 +41,26 @@ export default function TableTasks({
           <TableHead className="text-right">Acciones</TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody>
+      <TableBody className={stackedTable.body}>
         {tasks.map((task) => (
-          <TableRow key={task.id}>
-            <TableCell className="w-2/5 max-w-0 min-w-48 truncate font-medium" title={task.title}>
+          <TableRow key={task.id} className={stackedTable.row}>
+            <TableCell
+              className={cn(
+                "w-2/5 max-w-0 min-w-48 truncate font-medium max-md:text-sm",
+                stackedTable.main,
+              )}
+              title={task.title}
+            >
               {task.title}
             </TableCell>
-            <TableCell className="w-1/4 max-w-0 min-w-36" title={task.projectName ?? undefined}>
+            <TableCell
+              className={cn(
+                "w-1/4 max-w-0 min-w-36 max-md:w-auto max-md:max-w-full max-md:min-w-0",
+                stackedTable.detail,
+                !task.projectName && "max-md:hidden",
+              )}
+              title={task.projectName ?? undefined}
+            >
               {task.projectName && (
                 <Badge variant="outline" className="max-w-full">
                   <span
@@ -56,23 +71,25 @@ export default function TableTasks({
                 </Badge>
               )}
             </TableCell>
-            <TableCell>
+            <TableCell className={stackedTable.detail}>
               <Badge className={statusStyles[task.status] ?? "bg-muted text-muted-foreground"}>
                 {statusLabels[task.status] ?? "Desconocido"}
               </Badge>
             </TableCell>
-            <TableCell>
+            <TableCell className={stackedTable.detail}>
               <Badge className={priorityStyles[task.priority] ?? "bg-muted text-muted-foreground"}>
                 {priorityLabels[task.priority] ?? "Desconocido"}
               </Badge>
             </TableCell>
-            <TableCell>
+            <TableCell className={stackedTable.detail}>
               <div className="flex items-center gap-2">
                 <LocalDateTime value={task.dueDate} />
                 <TaskDueBadge task={task} />
               </div>
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell
+              className={cn("text-right", task.readOnly ? stackedTable.detail : stackedTable.cell)}
+            >
               {task.readOnly ? (
                 <ReadOnlyBadge />
               ) : (

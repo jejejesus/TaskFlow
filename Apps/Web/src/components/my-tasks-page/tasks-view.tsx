@@ -72,13 +72,13 @@ export default function ViewTasks({
     <Tabs
       value={view}
       onValueChange={handleViewChange}
-      className={cn("flex min-h-0 flex-1 flex-col", !project && "-mt-7.5")}
+      className={cn("flex min-h-0 flex-1 flex-col", project ? undefined : "max-sm:mt-2 sm:-mt-7.5")}
     >
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {canCreate && (
           <Button onClick={() => openForm(null)}>
             <HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
-            <span className="max-sm:sr-only">Crear tarea</span>
+            Crear tarea
           </Button>
         )}
         <TabsList>

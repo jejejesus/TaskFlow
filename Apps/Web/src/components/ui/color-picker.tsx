@@ -656,7 +656,7 @@ function ColorPickerInput({
       aria-label={`Color en ${format.toUpperCase()}`}
       spellCheck={false}
       autoComplete='off'
-      className={cn('font-mono text-sm', className)}
+      className={cn('font-mono md:text-sm', className)}
       value={draft ?? formatColor(color, format)}
       onChange={event => {
         setDraft(event.target.value)

@@ -21,7 +21,7 @@ export default function LatestNotificationsPanel({
 }) {
   return (
     <>
-      <div className="flex min-h-7 items-center justify-between gap-2">
+      <div className="flex min-h-7 items-center flex-wrap justify-between gap-2">
         <PopoverTitle>Notificaciones</PopoverTitle>
         {latest?.ok && latest.data.unread > 0 && (
           <MarkAllReadButton disabled={false} onMarked={onReload} />

@@ -10,11 +10,13 @@ import {
 } from "@/components/ui/table";
 import type { AuditLogResponse } from "@/lib/api/audit";
 import { auditActionLabels } from "@/lib/util/constants";
+import { stackedTable } from "@/lib/util/stacked-table";
+import { cn } from "@/lib/util/utils";
 
 export default function AuditTable({ entries }: { entries: AuditLogResponse[] }) {
   return (
-    <Table>
-      <TableHeader>
+    <Table className={stackedTable.table}>
+      <TableHeader className={stackedTable.header}>
         <TableRow>
           <TableHead>Fecha</TableHead>
           <TableHead>Persona</TableHead>
@@ -22,17 +24,24 @@ export default function AuditTable({ entries }: { entries: AuditLogResponse[] })
           <TableHead>Descripción</TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody>
+      <TableBody className={stackedTable.body}>
         {entries.map((entry) => (
-          <TableRow key={entry.id}>
-            <TableCell className="text-muted-foreground">
+          <TableRow key={entry.id} className={stackedTable.row}>
+            <TableCell className={cn("text-muted-foreground max-md:order-2", stackedTable.cell)}>
               <LocalDateTime value={entry.createdAt} withTime />
             </TableCell>
-            <TableCell className="font-medium">{entry.actorName ?? "Usuario"}</TableCell>
-            <TableCell>
+            <TableCell className={cn("font-medium", stackedTable.full)}>
+              {entry.actorName ?? "Usuario"}
+            </TableCell>
+            <TableCell className={cn("max-md:order-2", stackedTable.cell)}>
               <Badge variant="outline">{auditActionLabels[entry.action] ?? "Otra"}</Badge>
             </TableCell>
-            <TableCell className="min-w-64 wrap-anywhere whitespace-normal">
+            <TableCell
+              className={cn(
+                "min-w-64 wrap-anywhere whitespace-normal max-md:order-1",
+                stackedTable.full,
+              )}
+            >
               {entry.description}
             </TableCell>
           </TableRow>

@@ -44,7 +44,7 @@ export function WorkspaceSwitcher({
   /** `undefined` mientras se carga. */
   workspace: ActionResult<Workspace> | undefined;
 }) {
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -134,7 +134,7 @@ export function WorkspaceSwitcher({
               )}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem render={<Link href="/teams" />}>
+            <DropdownMenuItem render={<Link href="/teams" />} onClick={() => setOpenMobile(false)}>
               <HugeiconsIcon icon={Settings01Icon} />
               Gestionar equipos
             </DropdownMenuItem>

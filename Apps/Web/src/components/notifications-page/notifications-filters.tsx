@@ -27,7 +27,7 @@ export default function NotificationsFilters({
   onChange: (filters: Pick<GetNotificationsQuery, "Type" | "IsRead">) => void;
 }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+    <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 max-md:basis-full md:flex md:flex-wrap">
       <FilterSelect
         id="notifications-type"
         label="Tipo"

@@ -1,5 +1,6 @@
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TeamRole, type TeamMemberResponse, type TeamResponse } from "@/lib/api/teams";
+import { stackedTable } from "@/lib/util/stacked-table";
 import TeamMemberRow from "./team-member-row";
 
 export default function TeamMembers({
@@ -23,8 +24,8 @@ export default function TeamMembers({
       <h2 id="team-members-title" className="text-lg font-semibold">
         Integrantes
       </h2>
-      <Table>
-        <TableHeader>
+      <Table className={stackedTable.table}>
+        <TableHeader className={stackedTable.header}>
           <TableRow>
             <TableHead>Integrante</TableHead>
             <TableHead>Rol</TableHead>
@@ -36,7 +37,7 @@ export default function TeamMembers({
             )}
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className={stackedTable.body}>
           {members.map((member) => {
             const isCurrentUser = member.userId === currentUserId;
             return (

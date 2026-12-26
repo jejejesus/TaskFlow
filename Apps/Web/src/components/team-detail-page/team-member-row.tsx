@@ -4,6 +4,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import type { TeamMemberResponse } from "@/lib/api/teams";
+import { stackedTable } from "@/lib/util/stacked-table";
+import { cn } from "@/lib/util/utils";
 import MemberRoleField from "./member-role-field";
 import RemoveMemberButton from "./remove-member-button";
 
@@ -29,15 +31,15 @@ export default function TeamMemberRow({
   const editable = canManage && !isOwner;
 
   return (
-    <TableRow>
-      <TableCell>
+    <TableRow className={stackedTable.row}>
+      <TableCell className={editable ? stackedTable.main : stackedTable.full}>
         <div className="flex items-center gap-2">
           <Avatar>
             {member.profilePhotoUrl && <AvatarImage src={member.profilePhotoUrl} alt="" />}
             <AvatarFallback>{Array.from(name)[0]?.toUpperCase()}</AvatarFallback>
           </Avatar>
-          <div className="grid">
-            <span className="flex items-center gap-1.5 font-medium">
+          <div className="grid min-w-0">
+            <span className="flex items-center gap-1.5 font-medium max-md:flex-wrap">
               {name}
               {isCurrentUser && <span className="font-normal text-muted-foreground">(tú)</span>}
               {isOwner && <Badge variant="outline">Propietario</Badge>}
@@ -46,7 +48,7 @@ export default function TeamMemberRow({
           </div>
         </div>
       </TableCell>
-      <TableCell>
+      <TableCell className={stackedTable.detail}>
         {editable ? (
           <MemberRoleField
             teamId={teamId}
@@ -59,11 +61,12 @@ export default function TeamMemberRow({
           <TeamRoleBadge role={member.role} />
         )}
       </TableCell>
-      <TableCell className="text-muted-foreground">
+      <TableCell className={cn("text-muted-foreground", stackedTable.detail)}>
+        <span className="md:hidden">Se unió el </span>
         <LocalDateTime value={member.joinedAt} />
       </TableCell>
       {canManage && (
-        <TableCell className="text-right">
+        <TableCell className={cn("text-right", stackedTable.cell, !editable && "max-md:hidden")}>
           {editable && (
             <RemoveMemberButton
               teamId={teamId}

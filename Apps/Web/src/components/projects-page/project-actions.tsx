@@ -36,6 +36,7 @@ export default function ProjectActions({
   trigger = <Button variant="ghost" size="icon" className="size-8" />,
   icon = MoreVerticalIcon,
   showView = false,
+  onView,
   side,
   align = "end",
 }: {
@@ -45,6 +46,7 @@ export default function ProjectActions({
   trigger?: ReactElement;
   icon?: IconSvgElement;
   showView?: boolean;
+  onView?: () => void;
 } & Pick<ComponentProps<typeof DropdownMenuContent>, "side" | "align">) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -90,7 +92,10 @@ export default function ProjectActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent side={side} align={align} className="w-auto min-w-40">
           {showView && (
-            <DropdownMenuItem render={<Link href={`/projects/${project.id}?view=kanban`} />}>
+            <DropdownMenuItem
+              render={<Link href={`/projects/${project.id}?view=kanban`} />}
+              onClick={onView}
+            >
               <HugeiconsIcon icon={FolderIcon} />
               Ver proyecto
             </DropdownMenuItem>
