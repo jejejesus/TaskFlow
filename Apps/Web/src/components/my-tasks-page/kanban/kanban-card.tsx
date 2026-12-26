@@ -110,17 +110,22 @@ function CardBody({
 }) {
   return (
     <>
-      <div className="flex items-center gap-1">
+      {/* En móvil, el proyecto baja a su propio renglón para dejarle espacio al título. */}
+      <div className="flex items-center gap-1 max-md:flex-wrap">
         {handle}
 
         <h3
-          className="line-clamp-2 min-w-0 flex-1 text-sm font-medium wrap-anywhere"
+          className="line-clamp-2 min-w-0 flex-1 text-sm font-medium wrap-anywhere max-md:basis-[calc(100%-5rem)]"
           title={task.title}
         >
           {task.title}
         </h3>
         {task.projectName && (
-          <Badge variant="outline" className="max-w-2/5 shrink" title={task.projectName}>
+          <Badge
+            variant="outline"
+            className="max-w-2/5 shrink max-md:order-last max-md:max-w-full"
+            title={task.projectName}
+          >
             <span
               className="size-2 shrink-0 rounded-full bg-muted-foreground"
               style={task.projectColor ? { backgroundColor: task.projectColor } : undefined}

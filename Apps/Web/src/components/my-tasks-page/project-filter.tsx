@@ -41,7 +41,7 @@ export default function ProjectFilter({
   }
 
   return (
-    <Field className="w-full max-w-48">
+    <Field className="w-full min-w-0 max-md:col-span-2 md:max-w-48">
       <FieldLabel htmlFor="project-filter">Proyecto</FieldLabel>
       <Select
         value={value ?? ALL_VALUE}

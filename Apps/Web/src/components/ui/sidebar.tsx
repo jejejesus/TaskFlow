@@ -156,7 +156,10 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const { state, openMobile, setOpenMobile } = useSidebar();
+  // No se usa el del contexto: la barra puede hidratarse después que el proveedor, cuando ese valor
+  // ya cambió, y entonces no coincidiría con el HTML del servidor.
+  const isMobile = useIsMobile();
 
   if (collapsible === "none") {
     return (

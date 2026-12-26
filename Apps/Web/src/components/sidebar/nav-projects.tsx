@@ -32,7 +32,7 @@ export function NavProjects({
   projects: ActionResult<ProjectResponse[]> | undefined;
   workspace: ActionResult<Workspace> | undefined;
 }) {
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [formOpen, setFormOpen] = useState(false);
@@ -78,7 +78,10 @@ export function NavProjects({
         ) : (
           projects.data.slice(0, MAX_PROJECTS).map((project) => (
             <SidebarMenuItem key={project.id}>
-              <SidebarMenuButton render={<Link href={`/projects/${project.id}?view=kanban`} />}>
+              <SidebarMenuButton
+                render={<Link href={`/projects/${project.id}?view=kanban`} />}
+                onClick={() => setOpenMobile(false)}
+              >
                 <HugeiconsIcon icon={FolderIcon} strokeWidth={2} color={project.color} />
                 <span title={project.name}>{project.name}</span>
               </SidebarMenuButton>
@@ -89,6 +92,7 @@ export function NavProjects({
                 trigger={<SidebarMenuAction showOnHover className="aria-expanded:bg-muted" />}
                 icon={MoreHorizontalCircle01Icon}
                 showView
+                onView={() => setOpenMobile(false)}
                 side={isMobile ? "bottom" : "right"}
                 align={isMobile ? "end" : "start"}
               />
@@ -96,7 +100,10 @@ export function NavProjects({
           ))
         )}
         <SidebarMenuItem>
-          <SidebarMenuButton render={<Link href="/projects" />}>
+          <SidebarMenuButton
+            render={<Link href="/projects" />}
+            onClick={() => setOpenMobile(false)}
+          >
             <HugeiconsIcon icon={MoreHorizontalCircle01Icon} strokeWidth={2} />
             <span>Otros</span>
           </SidebarMenuButton>

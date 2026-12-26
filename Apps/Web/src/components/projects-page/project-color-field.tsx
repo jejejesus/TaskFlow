@@ -27,7 +27,11 @@ export default function ProjectColorField({
           {value.toUpperCase()}
         </PopoverTrigger>
         {/* Sin esto, arrastrar dentro del selector también desliza y cierra el Drawer. */}
-        <PopoverContent align="start" className="w-80 p-4" data-base-ui-swipe-ignore="">
+        <PopoverContent
+          align="start"
+          className="w-80 max-w-(--available-width) p-4"
+          data-base-ui-swipe-ignore=""
+        >
           <ProjectColorPicker value={value} onChange={onChange} />
         </PopoverContent>
       </Popover>

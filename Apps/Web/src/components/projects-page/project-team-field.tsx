@@ -79,7 +79,7 @@ export default function ProjectTeamField({
           <SelectGroup>
             {options.map((option) => (
               <SelectItem key={option.value} value={option.value}>
-                {option.label}
+                <span className="pr-6 wrap-anywhere whitespace-normal">{option.label}</span>
               </SelectItem>
             ))}
           </SelectGroup>

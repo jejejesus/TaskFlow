@@ -52,7 +52,7 @@ export default function ActivityFilters({
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap">
       <FilterSelect
         id="activity-team"
         label="Equipo"

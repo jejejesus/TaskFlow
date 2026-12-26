@@ -28,7 +28,7 @@ export default function FilterSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field className="w-full max-w-56">
+    <Field className="w-full min-w-0 md:max-w-56">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select items={options} value={value} onValueChange={(next) => onChange(next ?? ALL)}>
         <SelectTrigger id={id} className="w-full">

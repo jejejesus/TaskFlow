@@ -70,8 +70,8 @@ export function QueryTasks({
   const sortByValue = queryParams.SortBy ?? TaskAllowedSortFields.CreatedAt;
 
   return (
-    <div className="flex flex-wrap ml-1 gap-2">
-      <Field className="w-full max-w-72">
+    <div className="grid grid-cols-2 gap-2 md:ml-1 md:flex md:flex-wrap">
+      <Field className="w-full max-md:col-span-2 md:max-w-72">
         <FieldLabel>Buscar</FieldLabel>
         <ButtonGroup>
           <Input
@@ -96,7 +96,7 @@ export function QueryTasks({
         />
       )}
 
-      <Field className="w-full max-w-48">
+      <Field className="w-full min-w-0 md:max-w-48">
         <FieldLabel>Estatus</FieldLabel>
         <ButtonGroup>
           <Select
@@ -129,7 +129,7 @@ export function QueryTasks({
         </ButtonGroup>
       </Field>
 
-      <Field className="w-full max-w-48">
+      <Field className="w-full min-w-0 md:max-w-48">
         <FieldLabel>Prioridad</FieldLabel>
         <ButtonGroup>
           <Select
@@ -162,7 +162,7 @@ export function QueryTasks({
         </ButtonGroup>
       </Field>
 
-      <Field className="w-full max-w-60">
+      <Field className="w-full min-w-0 max-md:col-span-2 md:max-w-60">
         <FieldLabel>Ordenar por</FieldLabel>
         <ButtonGroup>
           <Select
@@ -171,7 +171,7 @@ export function QueryTasks({
               onQueryChange({ SortBy: value as TaskAllowedSortFields, Page: 1 });
             }}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="w-full min-w-0">
               <SelectValue placeholder="Fecha de creación" className="text-black">
                 {(value: string) => taskSortFieldLabels[value]}
               </SelectValue>

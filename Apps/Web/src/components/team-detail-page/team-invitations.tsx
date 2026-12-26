@@ -6,6 +6,7 @@ import { UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { TeamInvitationResponse } from "@/lib/api/teams";
+import { stackedTable } from "@/lib/util/stacked-table";
 import InviteDrawer from "./invite-drawer";
 import TeamInvitationRow from "./team-invitation-row";
 
@@ -35,8 +36,8 @@ export default function TeamInvitations({
       {invitations.length === 0 ? (
         <p className="text-sm text-muted-foreground">Este equipo no tiene invitaciones.</p>
       ) : (
-        <Table>
-          <TableHeader>
+        <Table className={stackedTable.table}>
+          <TableHeader className={stackedTable.header}>
             <TableRow>
               <TableHead>Correo</TableHead>
               <TableHead>Rol</TableHead>
@@ -47,7 +48,7 @@ export default function TeamInvitations({
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody className={stackedTable.body}>
             {invitations.map((invitation) => (
               <TeamInvitationRow
                 key={invitation.id}
