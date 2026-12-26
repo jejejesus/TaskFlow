@@ -9,16 +9,15 @@ import {
   markReadOnlyTasks,
 } from "@/lib/api/workspace";
 import type { ProjectResponse } from "@/lib/api/projects";
+import { toStatusRequest } from "@/lib/api/statuses";
 import {
   parseTaskQuery,
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
   TaskPriority,
-  taskBoardStatuses,
   type CreateTaskRequest,
   type GetTasksQuery,
   type PagedResponse,
-  type TaskCurrentStatus,
   type TaskResponse,
 } from "@/lib/api/tasks";
 
@@ -37,6 +36,7 @@ export async function listMyTasks(
     Page: input?.Page !== undefined ? String(input.Page) : undefined,
     PageSize: input?.PageSize !== undefined ? String(input.PageSize) : undefined,
     Status: input?.Status !== undefined ? String(input.Status) : undefined,
+    StatusId: input?.StatusId,
     Priority: input?.Priority !== undefined ? String(input.Priority) : undefined,
     Search: typeof input?.Search === "string" ? input.Search : undefined,
     SortBy: typeof input?.SortBy === "string" ? input.SortBy : undefined,
@@ -82,15 +82,21 @@ export async function listProjectsForTask(): Promise<ActionResult<ProjectRespons
   });
 }
 
-/** Crea la tarea si `id` es null; de lo contrario, la actualiza. */
+/**
+ * Crea la tarea si `id` es null; de lo contrario, la actualiza. `statusValue` es el valor de una
+ * `StatusOption`; sin él, la API elige el estatus.
+ */
 export async function saveTask(
   id: string | null,
-  input: CreateTaskRequest,
+  input: Omit<CreateTaskRequest, "status" | "statusId">,
+  statusValue: string | null = null,
 ): Promise<ActionResult<TaskResponse>> {
   const title = typeof input?.title === "string" ? input.title.trim() : "";
   const description = typeof input?.description === "string" ? input.description.trim() : "";
   const dueDate = input?.dueDate ?? null;
   const projectId = input?.projectId ?? null;
+
+  const status = statusValue === null ? undefined : toStatusRequest(statusValue);
 
   if (!title) return { ok: false, error: "El título de la tarea es obligatorio." };
   if (
@@ -100,7 +106,8 @@ export async function saveTask(
     typeof input.priority !== "number" ||
     !(input.priority in TaskPriority) ||
     (dueDate !== null && (typeof dueDate !== "string" || Number.isNaN(Date.parse(dueDate)))) ||
-    (projectId !== null && !isGuid(projectId))
+    (projectId !== null && !isGuid(projectId)) ||
+    status === null
   ) {
     return { ok: false, error: "Los datos de la tarea no son válidos." };
   }
@@ -111,18 +118,21 @@ export async function saveTask(
     priority: input.priority,
     dueDate,
     projectId,
+    ...status,
   };
   return toResult(() => (id ? serverTasks.update(id, request) : serverTasks.create(request)));
 }
 
+/** `value` es el valor de una `StatusOption`: un estatus del proyecto o un grupo. */
 export async function changeTaskStatus(
   id: string,
-  status: TaskCurrentStatus,
+  value: string,
 ): Promise<ActionResult<TaskResponse>> {
-  if (!isGuid(id) || !taskBoardStatuses.includes(status)) {
+  const request = toStatusRequest(value);
+  if (!isGuid(id) || !request) {
     return { ok: false, error: "El estatus de la tarea no es válido." };
   }
-  return toResult(() => serverTasks.changeStatus(id, { status }));
+  return toResult(() => serverTasks.changeStatus(id, request));
 }
 
 export async function deleteTask(id: string): Promise<ActionResult<void>> {

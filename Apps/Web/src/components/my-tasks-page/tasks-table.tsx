@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { statusLabels, priorityLabels, statusStyles, priorityStyles } from "@/lib/util/constants";
+import { priorityLabels, priorityStyles } from "@/lib/util/constants";
 import {
   Table,
   TableBody,
@@ -13,8 +13,10 @@ import {
 import { cn } from "@/lib/util/utils";
 import { Badge } from "@/components/ui/badge";
 import LocalDateTime from "@/components/local-datetime";
+import { TaskStatusBadge } from "@/components/status-label";
 import TaskDueBadge from "@/components/task-due-badge";
-import type { TaskCurrentStatus, TaskResponse } from "@/lib/api/tasks";
+import type { StatusOption } from "@/lib/api/statuses";
+import type { TaskResponse } from "@/lib/api/tasks";
 import ReadOnlyBadge from "@/components/read-only-badge";
 import { stackedTable } from "@/lib/util/stacked-table";
 import TaskActions from "./task-actions";
@@ -27,7 +29,7 @@ export default function TableTasks({
 }: {
   tasks: TaskResponse[];
   onEdit: (task: TaskResponse) => void;
-  onStatusChange: (task: TaskResponse, status: TaskCurrentStatus) => void;
+  onStatusChange: (task: TaskResponse, status: StatusOption) => void;
   onChanged: () => void;
 }) {
   return (
@@ -75,9 +77,7 @@ export default function TableTasks({
               )}
             </TableCell>
             <TableCell className={stackedTable.detail}>
-              <Badge className={statusStyles[task.status] ?? "bg-muted text-muted-foreground"}>
-                {statusLabels[task.status] ?? "Desconocido"}
-              </Badge>
+              <TaskStatusBadge task={task} />
             </TableCell>
             <TableCell className={stackedTable.detail}>
               <Badge className={priorityStyles[task.priority] ?? "bg-muted text-muted-foreground"}>

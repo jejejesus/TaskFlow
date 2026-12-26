@@ -1,13 +1,23 @@
 "use client";
 
 import { useEffect, useOptimistic, useState, useTransition } from "react";
+import { listProjectStatuses } from "@/actions/statuses-actions";
 import { changeTaskStatus, listAllMyTasks } from "@/actions/tasks-actions";
 import { toast } from "@/components/ui/toast";
-import type { TaskCurrentStatus, TaskResponse } from "@/lib/api/tasks";
+import {
+  groupStatusOptions,
+  hasStatus,
+  toStatusOption,
+  withStatus,
+  type StatusOption,
+} from "@/lib/api/statuses";
+import type { TaskResponse } from "@/lib/api/tasks";
 import KanbanBoard from "./kanban/kanban-board";
 import { TasksEmpty, TasksError, TasksLoading } from "./tasks-states";
 
-type StatusChange = { id: string; status: TaskCurrentStatus };
+const CONNECTION_ERROR = "No se pudo conectar con el servidor.";
+
+type StatusChange = { id: string; status: StatusOption };
 
 export default function TasksKanban({
   projectId,
@@ -29,11 +39,15 @@ export default function TasksKanban({
   onStatusSaved?: () => void;
 }) {
   const [tasks, setTasks] = useState<TaskResponse[] | null>(null);
+  const [columns, setColumns] = useState<StatusOption[]>(groupStatusOptions);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   // La tarjeta cambia de columna al soltarla y regresa sola si la API rechaza el cambio.
-  const [shownTasks, moveTask] = useOptimistic(tasks, (current, change: StatusChange) =>
-    current ? replaceTask(current, change) : current,
+  const [shownTasks, moveTask] = useOptimistic(
+    tasks,
+    (current, change: StatusChange) =>
+      current?.map((task) => (task.id === change.id ? withStatus(task, change.status) : task)) ??
+      null,
   );
 
   useEffect(() => {
@@ -41,15 +55,21 @@ export default function TasksKanban({
     let ignore = false;
 
     startTransition(async () => {
-      const result = await listAllMyTasks(projectId).catch(() => null);
+      const [result, statuses] = await Promise.all([
+        listAllMyTasks(projectId).catch(() => null),
+        projectId ? listProjectStatuses(projectId).catch(() => null) : null,
+      ]);
       if (ignore) return;
 
       startTransition(() => {
-        if (result?.ok) {
-          setTasks(result.data);
-          setError(null);
+        if (!result?.ok) {
+          setError(result?.error ?? CONNECTION_ERROR);
+        } else if (projectId && !statuses?.ok) {
+          setError(statuses?.error ?? CONNECTION_ERROR);
         } else {
-          setError(result?.error ?? "No se pudo conectar con el servidor.");
+          setTasks(result.data);
+          setColumns(statuses?.ok ? statuses.data.map(toStatusOption) : groupStatusOptions);
+          setError(null);
         }
       });
     });
@@ -59,12 +79,12 @@ export default function TasksKanban({
     };
   }, [active, projectId, reloadKey]);
 
-  function handleStatusChange(task: TaskResponse, status: TaskCurrentStatus) {
-    if (task.status === status) return;
+  function handleStatusChange(task: TaskResponse, status: StatusOption) {
+    if (hasStatus(task, status)) return;
 
     startTransition(async () => {
       moveTask({ id: task.id, status });
-      const result = await changeTaskStatus(task.id, status).catch(() => null);
+      const result = await changeTaskStatus(task.id, status.value).catch(() => null);
 
       if (result?.ok) {
         startTransition(() => {
@@ -74,7 +94,7 @@ export default function TasksKanban({
       } else {
         toast.add({
           title: "No se pudo cambiar el estatus",
-          description: result?.error ?? "No se pudo conectar con el servidor.",
+          description: result?.error ?? CONNECTION_ERROR,
           type: "error",
           priority: "high",
         });
@@ -93,6 +113,8 @@ export default function TasksKanban({
       ) : (
         <KanbanBoard
           tasks={shownTasks}
+          columns={columns}
+          showStatus={projectId === undefined}
           onEdit={onEdit}
           onStatusChange={handleStatusChange}
           onChanged={onChanged}

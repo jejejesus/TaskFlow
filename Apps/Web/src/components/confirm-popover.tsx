@@ -16,7 +16,10 @@ import type { ActionResult } from "@/lib/api/action-result";
 type ConfirmFormProps = {
   title: string;
   description: ReactNode;
+  /** Datos que hacen falta para confirmar. */
+  children?: ReactNode;
   confirmLabel: string;
+  confirmDisabled?: boolean;
   variant?: ComponentProps<typeof Button>["variant"];
   onConfirm: () => Promise<ActionResult<unknown>>;
   /** Se llama cuando la acción terminó bien, después de cerrar. */
@@ -62,7 +65,9 @@ export default function ConfirmPopover({
 function ConfirmForm({
   title,
   description,
+  children,
   confirmLabel,
+  confirmDisabled = false,
   variant = "destructive",
   onConfirm,
   onConfirmed,
@@ -101,6 +106,7 @@ function ConfirmForm({
         <PopoverTitle>{title}</PopoverTitle>
         <PopoverDescription className="wrap-anywhere">{description}</PopoverDescription>
       </PopoverHeader>
+      {children}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -110,7 +116,11 @@ function ConfirmForm({
         <Button variant="outline" disabled={pending} onClick={onClose}>
           Cancelar
         </Button>
-        <Button variant={variant} disabled={pending} onClick={() => void handleConfirm()}>
+        <Button
+          variant={variant}
+          disabled={pending || confirmDisabled}
+          onClick={() => void handleConfirm()}
+        >
           {pending && <Spinner />}
           {confirmLabel}
         </Button>

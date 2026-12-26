@@ -7,4 +7,6 @@ public sealed record CreateTaskRequest(
     string? Description,
     TaskPriority Priority,
     DateTimeOffset? DueDate,
-    Guid? ProjectId);
+    Guid? ProjectId,
+    TaskCurrentStatus? Status = null,
+    Guid? StatusId = null);

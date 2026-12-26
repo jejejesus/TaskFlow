@@ -45,13 +45,21 @@ public sealed class TaskService(
             cancellationToken
         );
 
+        var statuses = await GetStatusesAsync(
+            request.ProjectId,
+            cancellationToken);
+        var group = request.Status ?? TaskCurrentStatus.Todo;
+        var status = ResolveStatus(statuses, request.StatusId, group);
+
         var task = TaskItem.Create(
             userId: userId,
             title: title,
             description: description,
             priority: request.Priority,
             dueDate: request.DueDate,
-            projectId: request.ProjectId
+            projectId: request.ProjectId,
+            projectStatus: status,
+            group: group
         );
 
         await taskRepository.AddAsync(task, cancellationToken);
@@ -152,6 +160,14 @@ public sealed class TaskService(
             cancellationToken
         );
 
+        var statuses = await GetStatusesAsync(
+            request.ProjectId,
+            cancellationToken);
+        var group = request.Status ?? task.Status;
+        var status = request.StatusId is null && request.Status is null
+            ? FindEquivalentStatus(statuses, task)
+            : ResolveStatus(statuses, request.StatusId, group, task.StatusId);
+
         task.UpdateDetails(
             title,
             description,
@@ -159,7 +175,12 @@ public sealed class TaskService(
             request.DueDate
         );
 
-        task.AssignToProject(request.ProjectId);
+        var previousStatusId = task.StatusId;
+        var previousGroup = task.Status;
+
+        task.AssignToProject(request.ProjectId, status);
+
+        SetStatus(task, status, group);
 
         await taskRepository.UpdateAsync(task, cancellationToken);
 
@@ -175,6 +196,18 @@ public sealed class TaskService(
             task.ProjectId,
             task.Id,
             cancellationToken);
+
+        if (task.StatusId != previousStatusId || task.Status != previousGroup)
+        {
+            await RecordActivityAsync(
+                userId,
+                ActivityEventType.TaskStatusChanged,
+                DescribeStatusChange(task),
+                teamIdAfterUpdate,
+                task.ProjectId,
+                task.Id,
+                cancellationToken);
+        }
 
         await RecordAuditAsync(
             userId,
@@ -216,7 +249,21 @@ public sealed class TaskService(
             cancellationToken
         );
 
-        task.ChangeStatus(request.Status);
+        if (request.Status is null == request.StatusId is null)
+        {
+            throw new ValidationException(
+                "Indica el estatus del proyecto o su grupo, pero no ambos.");
+        }
+
+        var statuses = await GetStatusesAsync(
+            task.ProjectId,
+            cancellationToken);
+        var group = request.Status ?? task.Status;
+
+        SetStatus(
+            task,
+            ResolveStatus(statuses, request.StatusId, group, task.StatusId),
+            group);
 
         await taskRepository.UpdateAsync(task, cancellationToken);
 
@@ -225,7 +272,7 @@ public sealed class TaskService(
         await RecordActivityAsync(
             userId,
             ActivityEventType.TaskStatusChanged,
-            $"Cambió el estado de la tarea '{task.Title.Value}' a {task.Status}.",
+            DescribeStatusChange(task),
             teamIdAfterStatusChange,
             task.ProjectId,
             task.Id,
@@ -235,7 +282,7 @@ public sealed class TaskService(
             userId,
             AuditAction.TaskUpdated,
             "Task",
-            $"Cambió el estado de la tarea '{task.Title.Value}' a {task.Status}.",
+            DescribeStatusChange(task),
             task.Id,
             teamIdAfterStatusChange,
             cancellationToken);
@@ -405,6 +452,104 @@ public sealed class TaskService(
             cancellationToken);
     }
 
+    /// <summary>Sin proyecto no hay estatus configurables, solo los tres grupos.</summary>
+    private async Task<IReadOnlyList<ProjectStatus>?> GetStatusesAsync(
+        Guid? projectId,
+        CancellationToken cancellationToken)
+    {
+        return projectId is Guid id
+            ? await taskRepository.GetProjectStatusesAsync(id, cancellationToken)
+            : null;
+    }
+
+    /// <summary>
+    /// Busca el estatus por su identificador o, sin él, por su grupo. Devuelve null si la tarea
+    /// no tiene proyecto. Si <paramref name="currentStatusId"/> ya es del grupo, se conserva.
+    /// </summary>
+    private static ProjectStatus? ResolveStatus(
+        IReadOnlyList<ProjectStatus>? statuses,
+        Guid? statusId,
+        TaskCurrentStatus group,
+        Guid? currentStatusId = null)
+    {
+        if (!Enum.IsDefined(group))
+        {
+            throw new ValidationException(
+                "El grupo de estatus indicado no es válido.");
+        }
+
+        if (statusId is not null)
+        {
+            return statuses?.FirstOrDefault(status => status.Id == statusId)
+                ?? throw new ValidationException(
+                    "El estatus no pertenece al proyecto de la tarea.");
+        }
+
+        if (statuses is null)
+        {
+            return null;
+        }
+
+        var candidates = statuses
+            .Where(status => status.Group == group)
+            .ToList();
+
+        return candidates.FirstOrDefault(status => status.Id == currentStatusId)
+            ?? candidates.FirstOrDefault()
+            ?? throw new ValidationException(
+                "El proyecto de la tarea no tiene estatus en ese grupo.");
+    }
+
+    /// <summary>
+    /// Conserva el estatus si la tarea sigue en su proyecto. Si cambia, usa el del mismo grupo y
+    /// nombre, luego el primero del grupo y, si el grupo está vacío, el primero pendiente.
+    /// </summary>
+    private static ProjectStatus? FindEquivalentStatus(
+        IReadOnlyList<ProjectStatus>? statuses,
+        TaskItem task)
+    {
+        if (statuses is null)
+        {
+            return null;
+        }
+
+        var name = ProjectStatus.NormalizeName(GetStatusName(task));
+        var candidates = statuses
+            .Where(status => status.Group == task.Status)
+            .ToList();
+
+        return candidates.FirstOrDefault(status => status.Id == task.StatusId)
+            ?? candidates.FirstOrDefault(status => status.NormalizedName == name)
+            ?? candidates.FirstOrDefault()
+            ?? ResolveStatus(statuses, null, TaskCurrentStatus.Todo);
+    }
+
+    private static void SetStatus(
+        TaskItem task,
+        ProjectStatus? status,
+        TaskCurrentStatus group)
+    {
+        if (status is null)
+        {
+            task.ChangeStatus(group);
+        }
+        else
+        {
+            task.ChangeStatus(status);
+        }
+    }
+
+    private static string GetStatusName(TaskItem task)
+    {
+        return task.ProjectStatus?.Name
+            ?? ProjectStatus.DefaultName(task.Status);
+    }
+
+    private static string DescribeStatusChange(TaskItem task)
+    {
+        return $"Cambió el estado de la tarea '{task.Title.Value}' a '{GetStatusName(task)}'.";
+    }
+
     private async Task EnsureCanContributeToTeamAsync(
         Guid? teamId,
         Guid userId,
@@ -544,7 +689,7 @@ public sealed class TaskService(
             && !Enum.IsDefined(query.Status.Value))
         {
             throw new ValidationException(
-                "El estado indicado no es válido.");
+                "El grupo de estatus indicado no es válido.");
         }
 
         if (query.Priority.HasValue
@@ -673,6 +818,10 @@ public sealed class TaskService(
             Title: task.Title.Value,
             Description: task.Description?.Value,
             Status: task.Status,
+            StatusId: task.StatusId,
+            StatusName: GetStatusName(task),
+            StatusColor: task.ProjectStatus?.Color
+                ?? ProjectStatus.DefaultColor(task.Status),
             Priority: task.Priority,
             DueDate: task.DueDate,
             ProjectId: task.ProjectId,

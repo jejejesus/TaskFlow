@@ -5,7 +5,8 @@ import TaskDetail from "@/components/task-detail-page/task-detail";
 import TaskNotFound from "@/components/task-detail-page/task-not-found";
 import { getErrorMessage, isGuid } from "@/lib/api/action-result";
 import { ApiError } from "@/lib/api/helper";
-import { serverTasks } from "@/lib/api/server";
+import { serverStatuses, serverTasks } from "@/lib/api/server";
+import { groupStatusOptions, toStatusOption } from "@/lib/api/statuses";
 import { getReadOnlyProjectIds, markReadOnlyTasks } from "@/lib/api/workspace";
 
 async function TaskData({ params }: { params: Promise<{ id: string }> }) {
@@ -18,7 +19,10 @@ async function TaskData({ params }: { params: Promise<{ id: string }> }) {
       getReadOnlyProjectIds(),
     ]);
     const [shownTask] = markReadOnlyTasks([task], readOnlyProjects);
-    return <TaskDetail key={id} task={shownTask} />;
+    const statuses = task.projectId
+      ? (await serverStatuses.list(task.projectId)).map(toStatusOption)
+      : groupStatusOptions;
+    return <TaskDetail key={id} task={shownTask} statuses={statuses} />;
   } catch (error) {
     // La API responde 404 tanto si no existe como si la persona no tiene acceso.
     if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {

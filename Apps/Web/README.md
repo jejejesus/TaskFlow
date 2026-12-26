@@ -50,11 +50,11 @@ Todavía no hay pruebas automatizadas para la web.
 | --- | --- | --- |
 | `/login`, `/register` | Lista | Acceso y creación de cuenta |
 | `/` | Parcial | Resumen, tareas recientes y proyectos. Los botones para crear aún no funcionan |
-| `/my-tasks?view=kanban` | Lista | Tablero por estatus, con arrastre mediante puntero o teclado |
+| `/my-tasks?view=kanban` | Lista | Tablero por grupo de estatus, con arrastre mediante puntero o teclado |
 | `/my-tasks?view=list` | Lista | Tabla con búsqueda, filtros por proyecto, estatus y prioridad, orden y paginación |
 | `/tasks/[id]` | Lista | Datos de una tarea, con enlace para compartir, edición, cambio de estatus, duplicado y eliminación |
 | `/projects` | Lista | Tarjetas con búsqueda, creación, edición y eliminación |
-| `/projects/[id]?view=kanban` | Lista | Resumen del proyecto y sus tareas en kanban o lista |
+| `/projects/[id]?view=kanban` | Lista | Resumen del proyecto y sus tareas en kanban, con una columna por estatus, o lista. Quien administra puede configurar los estatus |
 | `/teams` | Lista | Equipos propios, con creación, edición y eliminación, e invitaciones recibidas |
 | `/teams/[id]` | Lista | Proyectos, integrantes y roles; los administradores también gestionan las invitaciones |
 | `/teams/[id]/audit` | Lista | Auditoría del equipo con filtros y paginación, solo para administradores |
@@ -81,7 +81,7 @@ src/
 │   ├── my-tasks-page/    # Lista, kanban y formulario de tareas
 │   ├── notifications-page/ # Lista y filtros de notificaciones
 │   ├── notifications-popover/ # Notificaciones recientes que abre la campana
-│   ├── project-detail-page/ # Encabezado y resumen de un proyecto
+│   ├── project-detail-page/ # Encabezado, resumen y estatus de un proyecto
 │   ├── projects-page/    # Tarjetas y formulario de proyectos
 │   ├── team-audit-page/  # Tabla y filtros de la auditoría
 │   ├── team-detail-page/ # Proyectos, integrantes e invitaciones de un equipo
@@ -107,7 +107,8 @@ src/
 
 - Lee [AGENTS.md](AGENTS.md) antes de cambiar código: esta versión de Next.js tiene diferencias importantes con las anteriores.
 - Los textos de la interfaz van en español.
-- Los estados de tarea y prioridad se definen en `src/lib/api/tasks.ts`, y sus etiquetas y colores en `src/lib/util/constants.ts`.
+- Las prioridades se definen en `src/lib/api/tasks.ts`, y sus etiquetas y colores en `src/lib/util/constants.ts`.
+- Los nombres y colores de los estatus vienen de la API. `src/lib/api/statuses.ts` reúne las reglas para elegirlos, y `TaskStatusBadge` los muestra.
 
 ## Licencia
 

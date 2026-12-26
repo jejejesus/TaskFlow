@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useRef, useState, type ComponentProps, type ReactElement } from "react";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { Delete02Icon, Edit03Icon, FolderIcon, MoreVerticalIcon } from "@hugeicons/core-free-icons";
+import {
+  Delete02Icon,
+  Edit03Icon,
+  FolderIcon,
+  KanbanIcon,
+  MoreVerticalIcon,
+} from "@hugeicons/core-free-icons";
 import { deleteProject } from "@/actions/projects-actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +38,7 @@ import type { ProjectResponse } from "@/lib/api/projects";
 export default function ProjectActions({
   project,
   onEdit,
+  onConfigureStatuses,
   onDeleted,
   trigger = <Button variant="ghost" size="icon" className="size-8" />,
   icon = MoreVerticalIcon,
@@ -42,6 +49,8 @@ export default function ProjectActions({
 }: {
   project: ProjectResponse;
   onEdit: (project: ProjectResponse) => void;
+  /** Sin él, no se ofrece configurar los estatus. */
+  onConfigureStatuses?: () => void;
   onDeleted: () => void;
   trigger?: ReactElement;
   icon?: IconSvgElement;
@@ -106,6 +115,12 @@ export default function ProjectActions({
                 <HugeiconsIcon icon={Edit03Icon} />
                 Editar
               </DropdownMenuItem>
+              {onConfigureStatuses && (
+                <DropdownMenuItem onClick={onConfigureStatuses}>
+                  <HugeiconsIcon icon={KanbanIcon} />
+                  Configurar estatus
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onClick={askConfirmation}>
                 <HugeiconsIcon icon={Delete02Icon} />

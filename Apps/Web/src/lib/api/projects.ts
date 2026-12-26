@@ -20,6 +20,8 @@ export interface ProjectResponse {
   updatedAt: string;
   /** Lo agrega la web cuando el rol en el equipo no permite modificar el proyecto. */
   readOnly?: boolean;
+  /** Lo agrega la web: solo un administrador del equipo, o el dueño si es personal. */
+  canConfigure?: boolean;
 }
 
 export interface CreateProjectRequest {

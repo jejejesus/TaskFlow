@@ -4,7 +4,8 @@ import { ArrowLeft01Icon, Edit03Icon } from "@hugeicons/core-free-icons";
 import TaskActions from "@/components/my-tasks-page/task-actions";
 import ReadOnlyBadge from "@/components/read-only-badge";
 import { Button } from "@/components/ui/button";
-import type { TaskCurrentStatus, TaskResponse } from "@/lib/api/tasks";
+import type { StatusOption } from "@/lib/api/statuses";
+import type { TaskResponse } from "@/lib/api/tasks";
 import CopyLinkButton from "./copy-link-button";
 
 export default function TaskHeader({
@@ -16,7 +17,7 @@ export default function TaskHeader({
 }: {
   task: TaskResponse;
   onEdit: () => void;
-  onStatusChange: (status: TaskCurrentStatus) => void;
+  onStatusChange: (status: StatusOption) => void;
   onDuplicated: (copy: TaskResponse) => void;
   onDeleted: () => void;
 }) {

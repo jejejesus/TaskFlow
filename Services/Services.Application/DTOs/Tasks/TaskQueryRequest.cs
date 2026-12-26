@@ -8,7 +8,11 @@ public sealed record TaskQueryRequest
 
     public int PageSize { get; init; } = 10;
 
+    /// <summary>Grupo del estatus.</summary>
     public TaskCurrentStatus? Status { get; init; }
+
+    /// <summary>Estatus de un proyecto.</summary>
+    public Guid? StatusId { get; init; }
 
     public TaskPriority? Priority { get; init; }
 

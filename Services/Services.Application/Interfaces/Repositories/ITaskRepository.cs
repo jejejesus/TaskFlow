@@ -35,6 +35,11 @@ public interface ITaskRepository
         Guid projectId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Estatus del proyecto, por grupo y posición.</summary>
+    Task<IReadOnlyList<ProjectStatus>> GetProjectStatusesAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default);
+
     Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(
         Guid userId,
         TaskQueryRequest query,

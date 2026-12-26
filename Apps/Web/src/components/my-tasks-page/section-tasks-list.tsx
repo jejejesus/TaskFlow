@@ -4,14 +4,13 @@ import { useEffect, useState, useTransition } from "react";
 import { changeTaskStatus, listMyTasks } from "@/actions/tasks-actions";
 import PageNavigation from "@/components/page-navigation";
 import { toast } from "@/components/ui/toast";
+import { hasStatus, type StatusOption } from "@/lib/api/statuses";
 import {
   TaskAllowedSortFields,
   type PagedResponse,
-  type TaskCurrentStatus,
   type TaskListQuery,
   type TaskResponse,
 } from "@/lib/api/tasks";
-import { statusLabels } from "@/lib/util/constants";
 import { QueryTasks } from "./tasks-query";
 import { TasksEmpty, TasksError, TasksLoading, TasksNoResults } from "./tasks-states";
 import TableTasks from "./tasks-table";
@@ -49,6 +48,7 @@ export default function TasksList({
     Boolean(query.Search) ||
     query.ProjectId !== undefined ||
     query.Status !== undefined ||
+    query.StatusId !== undefined ||
     query.Priority !== undefined;
 
   useEffect(() => {
@@ -84,14 +84,14 @@ export default function TasksList({
     setQuery((current) => ({ ...current, ...updates }));
   }
 
-  async function handleStatusChange(task: TaskResponse, status: TaskCurrentStatus) {
-    if (task.status === status) return;
+  async function handleStatusChange(task: TaskResponse, status: StatusOption) {
+    if (hasStatus(task, status)) return;
 
-    const response = await changeTaskStatus(task.id, status).catch(() => null);
+    const response = await changeTaskStatus(task.id, status.value).catch(() => null);
     if (response?.ok) {
       toast.add({
         title: "Estatus actualizado",
-        description: `${task.title}: ${statusLabels[status]}`,
+        description: `${task.title}: ${status.name}`,
         type: "success",
       });
       onChanged();
@@ -110,7 +110,8 @@ export default function TasksList({
       <div className="shrink-0">
         <QueryTasks
           queryParams={query}
-          showProjectFilter={projectId === undefined}
+          projectId={projectId}
+          reloadKey={reloadKey}
           onQueryChange={handleQueryChange}
         />
       </div>
@@ -127,6 +128,7 @@ export default function TasksList({
                 Search: undefined,
                 ProjectId: undefined,
                 Status: undefined,
+                StatusId: undefined,
                 Priority: undefined,
                 Page: 1,
               })
