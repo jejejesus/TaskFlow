@@ -26,7 +26,8 @@ import type { ProjectResponse } from "@/lib/api/projects";
 
 /**
  * Menú de un proyecto. Eliminar se confirma en un Popover sobre el mismo botón.
- * `trigger` reemplaza el botón y `showView` agrega el enlace al detalle.
+ * `trigger` reemplaza el botón y `showView` agrega el enlace al detalle. En un proyecto de solo
+ * lectura únicamente queda ese enlace.
  */
 export default function ProjectActions({
   project,
@@ -75,6 +76,8 @@ export default function ProjectActions({
     }
   }
 
+  if (project.readOnly && !showView) return null;
+
   return (
     <>
       <DropdownMenu>
@@ -92,15 +95,19 @@ export default function ProjectActions({
               Ver proyecto
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onClick={() => onEdit(project)}>
-            <HugeiconsIcon icon={Edit03Icon} />
-            Editar
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={askConfirmation}>
-            <HugeiconsIcon icon={Delete02Icon} />
-            Eliminar
-          </DropdownMenuItem>
+          {!project.readOnly && (
+            <>
+              <DropdownMenuItem onClick={() => onEdit(project)}>
+                <HugeiconsIcon icon={Edit03Icon} />
+                Editar
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={askConfirmation}>
+                <HugeiconsIcon icon={Delete02Icon} />
+                Eliminar
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 

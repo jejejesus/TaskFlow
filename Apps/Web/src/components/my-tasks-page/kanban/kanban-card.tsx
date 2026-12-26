@@ -5,6 +5,7 @@ import { useDraggable } from "@dnd-kit/core";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar05Icon, DragDropVerticalIcon } from "@hugeicons/core-free-icons";
 import LocalDateTime from "@/components/local-datetime";
+import ReadOnlyBadge from "@/components/read-only-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { TaskCurrentStatus, TaskResponse } from "@/lib/api/tasks";
@@ -28,6 +29,7 @@ export function KanbanCard({
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
     id: task.id,
+    disabled: task.readOnly,
   });
 
   // El menú y el Popover viven en portales, pero sus eventos de React llegan hasta la tarjeta.
@@ -45,26 +47,34 @@ export function KanbanCard({
       onMouseDown={startDrag("onMouseDown")}
       onTouchStart={startDrag("onTouchStart")}
       onKeyDown={startDrag("onKeyDown")}
-      className={cn(cardStyles, "cursor-grab touch-manipulation", isDragging && "opacity-40")}
+      className={cn(
+        cardStyles,
+        !task.readOnly && "cursor-grab touch-manipulation",
+        isDragging && "opacity-40",
+      )}
     >
       <CardBody
         task={task}
         handle={
-          <DragHandle
-            ref={setActivatorNodeRef}
-            {...attributes}
-            aria-label={`Mover ${task.title}`}
-          />
+          !task.readOnly && (
+            <DragHandle
+              ref={setActivatorNodeRef}
+              {...attributes}
+              aria-label={`Mover ${task.title}`}
+            />
+          )
         }
         actions={
-          <div data-no-drag className="-my-1 -mr-1">
-            <TaskActions
-              task={task}
-              onEdit={onEdit}
-              onStatusChange={onStatusChange}
-              onChanged={onChanged}
-            />
-          </div>
+          !task.readOnly && (
+            <div data-no-drag className="-my-1 -mr-1">
+              <TaskActions
+                task={task}
+                onEdit={onEdit}
+                onStatusChange={onStatusChange}
+                onChanged={onChanged}
+              />
+            </div>
+          )
         }
       />
     </article>
@@ -127,6 +137,7 @@ function CardBody({
             <LocalDateTime value={task.dueDate} />
           </p>
         )}
+        {task.readOnly && <ReadOnlyBadge />}
       </div>
     </>
   );

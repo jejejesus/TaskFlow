@@ -1,6 +1,7 @@
 import Link from "next/link";
 import CreateProjectButton from "@/components/main-page/create-project-button";
 import { ProjectResponse } from "@/lib/api/projects";
+import type { TeamResponse } from "@/lib/api/teams";
 import {
   Empty,
   EmptyContent,
@@ -15,9 +16,11 @@ import { Spinner } from "@/components/ui/spinner";
 
 export default function Projects({
   projects,
+  newProjectTeam = null,
   loading = false,
 }: {
   projects: ProjectResponse[];
+  newProjectTeam?: TeamResponse | null;
   loading?: boolean;
 }) {
   return (
@@ -46,7 +49,7 @@ export default function Projects({
             <EmptyDescription>Todavía no tienes ningún proyecto.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent className="flex-row justify-center gap-2">
-            <CreateProjectButton />
+            <CreateProjectButton defaultTeam={newProjectTeam} />
           </EmptyContent>
         </Empty>
       ) : (

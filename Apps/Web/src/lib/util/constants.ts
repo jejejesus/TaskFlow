@@ -1,4 +1,6 @@
+import { AuditAction } from "../api/audit";
 import { TaskAllowedSortFields, TaskCurrentStatus, TaskPriority } from "../api/tasks";
+import { TeamInvitationStatus, TeamRole } from "../api/teams";
 
 export const statusLabels: Record<number, string> = {
   [TaskCurrentStatus.Todo]: "Pendiente",
@@ -38,3 +40,53 @@ export const taskSortFieldLabels: Record<string, string> = {
 
 /** Igual que el predeterminado de la API. */
 export const DEFAULT_PROJECT_COLOR = "#6366F1";
+
+export const teamRoleLabels: Record<TeamRole, string> = {
+  [TeamRole.Admin]: "Administrador",
+  [TeamRole.Member]: "Miembro",
+  [TeamRole.Viewer]: "Lector",
+};
+
+export const teamRoleDescriptions: Record<TeamRole, string> = {
+  [TeamRole.Admin]: "Gestiona el equipo, sus integrantes, proyectos y tareas.",
+  [TeamRole.Member]: "Crea y edita los proyectos y tareas del equipo.",
+  [TeamRole.Viewer]: "Solo puede ver los proyectos y tareas del equipo.",
+};
+
+export const teamRoleOptions = [TeamRole.Admin, TeamRole.Member, TeamRole.Viewer].map((role) => ({
+  value: role,
+  label: teamRoleLabels[role],
+}));
+
+export const invitationStatusLabels: Record<TeamInvitationStatus, string> = {
+  [TeamInvitationStatus.Pending]: "Pendiente",
+  [TeamInvitationStatus.Accepted]: "Aceptada",
+  [TeamInvitationStatus.Rejected]: "Rechazada",
+  [TeamInvitationStatus.Expired]: "Vencida",
+};
+
+export const invitationStatusStyles: Record<TeamInvitationStatus, string> = {
+  [TeamInvitationStatus.Pending]: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  [TeamInvitationStatus.Accepted]: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  [TeamInvitationStatus.Rejected]: "bg-red-500/10 text-red-700 dark:text-red-400",
+  [TeamInvitationStatus.Expired]: "bg-muted text-muted-foreground",
+};
+
+export const auditActionLabels: Record<AuditAction, string> = {
+  [AuditAction.TeamCreated]: "Equipo creado",
+  [AuditAction.TeamUpdated]: "Equipo actualizado",
+  [AuditAction.TeamDeleted]: "Equipo eliminado",
+  [AuditAction.MemberInvited]: "Invitación creada",
+  [AuditAction.MemberInvitationAccepted]: "Invitación aceptada",
+  [AuditAction.MemberInvitationRejected]: "Invitación rechazada",
+  [AuditAction.MemberInvitationRevoked]: "Invitación revocada",
+  [AuditAction.MemberRemoved]: "Integrante quitado",
+  [AuditAction.MemberRoleChanged]: "Rol cambiado",
+  [AuditAction.ProjectCreated]: "Proyecto creado",
+  [AuditAction.ProjectUpdated]: "Proyecto actualizado",
+  [AuditAction.ProjectDeleted]: "Proyecto eliminado",
+  [AuditAction.TaskCreated]: "Tarea creada",
+  [AuditAction.TaskUpdated]: "Tarea actualizada",
+  [AuditAction.TaskDeleted]: "Tarea eliminada",
+  [AuditAction.NotificationPreferencesUpdated]: "Preferencias de notificaciones actualizadas",
+};

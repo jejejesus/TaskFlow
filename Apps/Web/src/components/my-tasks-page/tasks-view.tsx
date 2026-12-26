@@ -18,7 +18,7 @@ export default function ViewTasks({
   project,
   onTasksChanged,
 }: {
-  project?: Pick<ProjectResponse, "id" | "name">;
+  project?: Pick<ProjectResponse, "id" | "name" | "readOnly">;
   onTasksChanged?: () => void;
 }) {
   const searchParams = useSearchParams();
@@ -58,7 +58,9 @@ export default function ViewTasks({
     onTasksChanged?.();
   }
 
+  const canCreate = !project?.readOnly;
   const viewProps = {
+    canCreate,
     projectId: project?.id,
     reloadKey,
     onCreate: () => openForm(null),
@@ -73,10 +75,12 @@ export default function ViewTasks({
       className={cn("flex min-h-0 flex-1 flex-col", !project && "-mt-7.5")}
     >
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <Button onClick={() => openForm(null)}>
-          <HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
-          <span className="max-sm:sr-only">Crear tarea</span>
-        </Button>
+        {canCreate && (
+          <Button onClick={() => openForm(null)}>
+            <HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
+            <span className="max-sm:sr-only">Crear tarea</span>
+          </Button>
+        )}
         <TabsList>
           <TabsTrigger value="kanban">
             <HugeiconsIcon icon={KanbanIcon} />

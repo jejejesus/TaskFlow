@@ -16,9 +16,10 @@ La API va por delante de la web. Esta tabla resume qué se puede usar hoy:
 | Resumen de inicio | Se arma con las consultas existentes | Disponible |
 | Proyectos | Disponible | Disponible; el equipo solo se elige al crearlos |
 | Perfil de usuario | Disponible | Solo se muestra en la barra lateral |
-| Equipos, roles e invitaciones | Disponible | Pendiente |
+| Equipos, roles e invitaciones | Disponible | Disponible; las acciones se adaptan al rol |
 | Actividad y notificaciones | Disponible | Páginas creadas, sin contenido |
-| Menciones y auditoría | Disponible | Pendiente |
+| Auditoría del equipo | Disponible | Disponible para administradores |
+| Menciones | Disponible | Pendiente |
 | Gantt, metas, sprints y dashboards configurables | Pendiente | Pendiente |
 
 El plan completo está en [TODO.md](TODO.md).

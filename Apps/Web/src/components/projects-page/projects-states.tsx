@@ -24,7 +24,14 @@ export function ProjectsLoading({ label = "Cargando proyectos..." }: { label?: s
   );
 }
 
-export function ProjectsEmpty({ onCreate }: { onCreate: () => void }) {
+/** Sin `onCreate`, la persona solo puede ver los proyectos. */
+export function ProjectsEmpty({
+  teamName,
+  onCreate,
+}: {
+  teamName?: string;
+  onCreate?: () => void;
+}) {
   return (
     <Empty>
       <EmptyHeader>
@@ -33,12 +40,16 @@ export function ProjectsEmpty({ onCreate }: { onCreate: () => void }) {
         </EmptyMedia>
         <EmptyTitle>Sin proyectos</EmptyTitle>
         <EmptyDescription>
-          Todavía no tienes ningún proyecto, inicia creando uno nuevo.
+          {teamName
+            ? `${teamName} todavía no tiene proyectos.`
+            : "Todavía no tienes ningún proyecto personal, inicia creando uno nuevo."}
         </EmptyDescription>
       </EmptyHeader>
-      <EmptyContent>
-        <Button onClick={onCreate}>Crear proyecto</Button>
-      </EmptyContent>
+      {onCreate && (
+        <EmptyContent>
+          <Button onClick={onCreate}>Crear proyecto</Button>
+        </EmptyContent>
+      )}
     </Empty>
   );
 }

@@ -55,12 +55,12 @@ La web se reescribió y todavía no cubre lo que la API ya ofrece. Esta fase cie
 
 ### Equipos
 
-- [ ] Páginas de equipos: crear, editar, eliminar y ver integrantes.
-- [ ] Invitar por correo, revocar, aceptar y rechazar invitaciones.
-- [ ] Cambiar roles y quitar integrantes.
-- [ ] Selector de equipo o espacio personal en la barra lateral.
-- [ ] Ocultar o deshabilitar las acciones que el rol no permite.
-- [ ] Vista de auditoría para administradores.
+- [x] Páginas de equipos: crear, editar, eliminar y ver integrantes.
+- [x] Invitar por correo, revocar, aceptar y rechazar invitaciones.
+- [x] Cambiar roles y quitar integrantes.
+- [x] Selector de equipo o espacio personal en la barra lateral.
+- [x] Ocultar o deshabilitar las acciones que el rol no permite.
+- [x] Vista de auditoría para administradores.
 
 ### Cuenta, actividad y notificaciones
 

@@ -54,16 +54,19 @@ Todavía no hay pruebas automatizadas para la web.
 | `/my-tasks?view=list` | Lista | Tabla con búsqueda, filtros, orden y paginación |
 | `/projects` | Lista | Tarjetas con búsqueda, creación, edición y eliminación |
 | `/projects/[id]?view=kanban` | Lista | Resumen del proyecto y sus tareas en kanban o lista |
+| `/teams` | Lista | Equipos propios, con creación, edición y eliminación, e invitaciones recibidas |
+| `/teams/[id]` | Lista | Proyectos, integrantes y roles; los administradores también gestionan las invitaciones |
+| `/teams/[id]/audit` | Lista | Auditoría del equipo con filtros y paginación, solo para administradores |
 | `/activity` | Vacía | Pendiente |
 | `/notifications` | Vacía | Pendiente |
 
-La barra lateral muestra hasta cinco proyectos; los demás están en `/projects`. El buscador y la campana del encabezado, y las opciones Cuenta, Preferencias, Soporte y Feedback, aún no tienen función.
+El selector de la barra lateral elige el espacio personal o un equipo, y se guarda en la cookie `workspace`. La barra lateral y `/projects` muestran solo los proyectos de ese espacio; la barra muestra hasta cinco. El inicio y `/my-tasks` reúnen todos los espacios. El buscador y la campana del encabezado, y las opciones Cuenta, Preferencias, Soporte y Feedback, aún no tienen función.
 
 ## Estructura
 
 ```text
 src/
-├── actions/              # Server Actions: autenticación, proyectos y tareas
+├── actions/              # Server Actions: autenticación, equipos, espacios, proyectos y tareas
 ├── app/
 │   ├── (auth)/           # Acceso y registro
 │   └── (protected)/      # Páginas que requieren sesión
@@ -73,6 +76,9 @@ src/
 │   ├── my-tasks-page/    # Lista, kanban y formulario de tareas
 │   ├── project-detail-page/ # Encabezado y resumen de un proyecto
 │   ├── projects-page/    # Tarjetas y formulario de proyectos
+│   ├── team-audit-page/  # Tabla y filtros de la auditoría
+│   ├── team-detail-page/ # Proyectos, integrantes e invitaciones de un equipo
+│   ├── teams-page/       # Tarjetas, formulario e invitaciones recibidas
 │   ├── sidebar/          # Navegación lateral
 │   └── ui/               # Componentes base (shadcn sobre Base UI)
 ├── hooks/
@@ -87,6 +93,7 @@ src/
 - El navegador no llama a la API. Las páginas y las Server Actions lo hacen desde el servidor con `serverApiFetch`, en `src/lib/api/server.ts`.
 - El JWT se guarda en la cookie `auth_token`, que es `httpOnly`, por lo que el código del navegador no puede leerla.
 - `src/proxy.ts` solo comprueba que la cookie exista. La API es la que valida el token y los permisos.
+- La API no indica qué puede modificar cada persona. `src/lib/api/workspace.ts` lo deduce del rol en el equipo y marca proyectos y tareas con `readOnly`.
 - Los errores de la API se convierten en `ApiError`, con el mensaje que recibió el servidor.
 
 ## Convenciones

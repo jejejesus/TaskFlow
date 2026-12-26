@@ -9,13 +9,13 @@ import {
   type ProjectResponse,
 } from "@/lib/api/projects";
 import { serverProjects, serverTeams } from "@/lib/api/server";
-import { TeamRole, type TeamResponse } from "@/lib/api/teams";
+import { canEditTeamContent, type TeamResponse } from "@/lib/api/teams";
 
 /** Equipos donde el usuario puede crear proyectos; el rol Viewer es de solo lectura. */
 export async function listTeamsForNewProject(): Promise<ActionResult<TeamResponse[]>> {
   return toResult(async () => {
     const teams = await serverTeams.list();
-    return teams.filter((team) => team.currentUserRole !== TeamRole.Viewer);
+    return teams.filter(canEditTeamContent);
   });
 }
 

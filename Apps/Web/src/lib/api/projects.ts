@@ -18,6 +18,8 @@ export interface ProjectResponse {
   teamName: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Lo agrega la web cuando el rol en el equipo no permite modificar el proyecto. */
+  readOnly?: boolean;
 }
 
 export interface CreateProjectRequest {

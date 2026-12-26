@@ -49,6 +49,8 @@ export interface TaskResponse {
   projectColor: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Lo agrega la web cuando el rol en el equipo no permite modificar la tarea. */
+  readOnly?: boolean;
 }
 
 export interface CreateTaskRequest {
