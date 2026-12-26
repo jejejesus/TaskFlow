@@ -2,19 +2,18 @@ import { AuditAction } from "../api/audit";
 import { NotificationType } from "../api/notifications";
 import { TaskAllowedSortFields, TaskCurrentStatus, TaskPriority } from "../api/tasks";
 import { TeamInvitationStatus, TeamRole } from "../api/teams";
+import type { DueStatus } from "./due-date";
 
 export const statusLabels: Record<number, string> = {
   [TaskCurrentStatus.Todo]: "Pendiente",
   [TaskCurrentStatus.InProgress]: "En progreso",
   [TaskCurrentStatus.Done]: "Completada",
-  [TaskCurrentStatus.Validated]: "Validada",
 };
 
 export const statusStyles: Record<number, string> = {
   [TaskCurrentStatus.Todo]: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
   [TaskCurrentStatus.InProgress]: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
   [TaskCurrentStatus.Done]: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  [TaskCurrentStatus.Validated]: "bg-muted text-muted-foreground",
 };
 
 export const priorityLabels: Record<number, string> = {
@@ -29,6 +28,11 @@ export const priorityStyles: Record<number, string> = {
   [TaskPriority.Medium]: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
   [TaskPriority.High]: "bg-orange-500/10 text-orange-700 dark:text-orange-400",
   [TaskPriority.Urgent]: "bg-red-500/10 text-red-700 dark:text-white-400",
+};
+
+export const dueStatusStyles: Record<DueStatus["type"], string> = {
+  overdue: "bg-red-500/10 text-red-700 dark:text-red-400",
+  soon: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
 };
 
 export const taskSortFieldLabels: Record<string, string> = {

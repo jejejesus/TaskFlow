@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import LocalDateTime from "@/components/local-datetime";
+import TaskDueBadge from "@/components/task-due-badge";
 import type { TaskCurrentStatus, TaskResponse } from "@/lib/api/tasks";
 import ReadOnlyBadge from "@/components/read-only-badge";
 import TaskActions from "./task-actions";
@@ -41,10 +42,10 @@ export default function TableTasks({
       <TableBody>
         {tasks.map((task) => (
           <TableRow key={task.id}>
-            <TableCell className="max-w-96 truncate font-medium" title={task.title}>
+            <TableCell className="w-2/5 max-w-0 min-w-48 truncate font-medium" title={task.title}>
               {task.title}
             </TableCell>
-            <TableCell className="max-w-96" title={task.projectName ?? ""}>
+            <TableCell className="w-1/4 max-w-0 min-w-36" title={task.projectName ?? undefined}>
               {task.projectName && (
                 <Badge variant="outline" className="max-w-full">
                   <span
@@ -66,7 +67,10 @@ export default function TableTasks({
               </Badge>
             </TableCell>
             <TableCell>
-              <LocalDateTime value={task.dueDate} />
+              <div className="flex items-center gap-2">
+                <LocalDateTime value={task.dueDate} />
+                <TaskDueBadge task={task} />
+              </div>
             </TableCell>
             <TableCell className="text-right">
               {task.readOnly ? (

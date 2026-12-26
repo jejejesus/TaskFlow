@@ -68,6 +68,11 @@ export async function listAllMyTasks(projectId?: string): Promise<ActionResult<T
   });
 }
 
+/** Todos los proyectos del usuario, incluidos los que solo puede ver. */
+export async function listProjectsForFilter(): Promise<ActionResult<ProjectResponse[]>> {
+  return toResult(() => serverProjects.list());
+}
+
 /** Proyectos donde el usuario puede crear o mover tareas. */
 export async function listProjectsForTask(): Promise<ActionResult<ProjectResponse[]>> {
   return toResult(async () => {

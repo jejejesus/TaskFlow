@@ -6,9 +6,9 @@ import PageNavigation from "@/components/page-navigation";
 import { toast } from "@/components/ui/toast";
 import {
   TaskAllowedSortFields,
-  type GetTasksQuery,
   type PagedResponse,
   type TaskCurrentStatus,
+  type TaskListQuery,
   type TaskResponse,
 } from "@/lib/api/tasks";
 import { statusLabels } from "@/lib/util/constants";
@@ -16,7 +16,7 @@ import { QueryTasks } from "./tasks-query";
 import { TasksEmpty, TasksError, TasksLoading, TasksNoResults } from "./tasks-states";
 import TableTasks from "./tasks-table";
 
-const INITIAL_QUERY: GetTasksQuery = {
+const INITIAL_QUERY: TaskListQuery = {
   Page: 1,
   PageSize: 10,
   SortBy: TaskAllowedSortFields.CreatedAt,
@@ -40,20 +40,23 @@ export default function TasksList({
   onEdit: (task: TaskResponse) => void;
   onChanged: () => void;
 }) {
-  const [query, setQuery] = useState<GetTasksQuery>(INITIAL_QUERY);
+  const [query, setQuery] = useState<TaskListQuery>(INITIAL_QUERY);
   const [result, setResult] = useState<PagedResponse<TaskResponse> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const hasFilters =
-    Boolean(query.Search) || query.Status !== undefined || query.Priority !== undefined;
+    Boolean(query.Search) ||
+    query.ProjectId !== undefined ||
+    query.Status !== undefined ||
+    query.Priority !== undefined;
 
   useEffect(() => {
     if (!active) return;
     let ignore = false;
 
     startTransition(async () => {
-      const response = await listMyTasks(query, projectId).catch(() => null);
+      const response = await listMyTasks(query, projectId ?? query.ProjectId).catch(() => null);
 
       if (ignore) return;
 
@@ -77,7 +80,7 @@ export default function TasksList({
     };
   }, [active, projectId, query, reloadKey]);
 
-  function handleQueryChange(updates: Partial<GetTasksQuery>) {
+  function handleQueryChange(updates: Partial<TaskListQuery>) {
     setQuery((current) => ({ ...current, ...updates }));
   }
 
@@ -105,7 +108,11 @@ export default function TasksList({
   return (
     <section className="flex h-full min-h-0 flex-col gap-2" aria-busy={isPending}>
       <div className="shrink-0">
-        <QueryTasks queryParams={query} onQueryChange={handleQueryChange} />
+        <QueryTasks
+          queryParams={query}
+          showProjectFilter={projectId === undefined}
+          onQueryChange={handleQueryChange}
+        />
       </div>
 
       {error ? (
@@ -118,6 +125,7 @@ export default function TasksList({
             onClear={() =>
               handleQueryChange({
                 Search: undefined,
+                ProjectId: undefined,
                 Status: undefined,
                 Priority: undefined,
                 Page: 1,

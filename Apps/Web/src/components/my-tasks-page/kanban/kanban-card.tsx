@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar05Icon, DragDropVerticalIcon } from "@hugeicons/core-free-icons";
 import LocalDateTime from "@/components/local-datetime";
 import ReadOnlyBadge from "@/components/read-only-badge";
+import TaskDueBadge from "@/components/task-due-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { TaskCurrentStatus, TaskResponse } from "@/lib/api/tasks";
@@ -112,9 +113,14 @@ function CardBody({
       <div className="flex items-center gap-1">
         {handle}
 
-        <h3 className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{task.title}</h3>
+        <h3
+          className="line-clamp-2 min-w-0 flex-1 text-sm font-medium wrap-anywhere"
+          title={task.title}
+        >
+          {task.title}
+        </h3>
         {task.projectName && (
-          <Badge variant="outline" className="max-w-full">
+          <Badge variant="outline" className="max-w-2/5 shrink" title={task.projectName}>
             <span
               className="size-2 shrink-0 rounded-full bg-muted-foreground"
               style={task.projectColor ? { backgroundColor: task.projectColor } : undefined}
@@ -137,6 +143,7 @@ function CardBody({
             <LocalDateTime value={task.dueDate} />
           </p>
         )}
+        <TaskDueBadge task={task} />
         {task.readOnly && <ReadOnlyBadge />}
       </div>
     </>
