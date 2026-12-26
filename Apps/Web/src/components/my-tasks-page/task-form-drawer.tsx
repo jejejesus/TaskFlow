@@ -19,7 +19,6 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -30,7 +29,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useOpenKey } from "@/hooks/use-open-key";
@@ -42,6 +40,8 @@ import {
   type TaskResponse,
 } from "@/lib/api/tasks";
 import { priorityLabels } from "@/lib/util/constants";
+import MentionInput from "./mentions/mention-input";
+import MentionTextarea from "./mentions/mention-textarea";
 
 const NO_PROJECT = "none";
 
@@ -163,6 +163,9 @@ function TaskForm({
     projectOptions.push({ value: initialProject.id, label: initialProject.name });
   }
 
+  // Solo se puede mencionar en las tareas de un proyecto de equipo.
+  const teamId = projects?.find((project) => project.id === projectId)?.teamId ?? null;
+
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     if (saving) return;
@@ -219,13 +222,14 @@ function TaskForm({
             <FieldLabel htmlFor="task-title">
               Título <span className="text-destructive">*</span>
             </FieldLabel>
-            <Input
+            <MentionInput
               id="task-title"
               value={title}
-              onChange={(event) => {
-                setTitle(event.target.value);
+              onValueChange={(value) => {
+                setTitle(value);
                 setTitleError(null);
               }}
+              teamId={teamId}
               maxLength={TASK_TITLE_MAX_LENGTH}
               required
               aria-invalid={titleError ? true : undefined}
@@ -237,10 +241,11 @@ function TaskForm({
 
           <Field>
             <FieldLabel htmlFor="task-description">Descripción</FieldLabel>
-            <Textarea
+            <MentionTextarea
               id="task-description"
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
+              onValueChange={setDescription}
+              teamId={teamId}
               maxLength={TASK_DESCRIPTION_MAX_LENGTH}
               className="min-h-24"
               disabled={saving}
