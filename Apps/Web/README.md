@@ -15,7 +15,7 @@ pnpm install
 pnpm dev
 ```
 
-La aplicación abre en `http://localhost:3000`. Si no hay sesión, redirige a `/login`.
+La aplicación abre en `http://localhost:3000`. Si no hay sesión, redirige a `/login` y, al entrar, vuelve a la página que se intentó abrir.
 
 ## Configuración
 
@@ -52,6 +52,7 @@ Todavía no hay pruebas automatizadas para la web.
 | `/` | Parcial | Resumen, tareas recientes y proyectos. Los botones para crear aún no funcionan |
 | `/my-tasks?view=kanban` | Lista | Tablero por estatus, con arrastre mediante puntero o teclado |
 | `/my-tasks?view=list` | Lista | Tabla con búsqueda, filtros por proyecto, estatus y prioridad, orden y paginación |
+| `/tasks/[id]` | Lista | Datos de una tarea, con enlace para compartir, edición, cambio de estatus, duplicado y eliminación |
 | `/projects` | Lista | Tarjetas con búsqueda, creación, edición y eliminación |
 | `/projects/[id]?view=kanban` | Lista | Resumen del proyecto y sus tareas en kanban o lista |
 | `/teams` | Lista | Equipos propios, con creación, edición y eliminación, e invitaciones recibidas |

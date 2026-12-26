@@ -1,6 +1,7 @@
 "use client";
 
 import type { SyntheticEvent } from "react";
+import Link from "next/link";
 import { useDraggable } from "@dnd-kit/core";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar05Icon, DragDropVerticalIcon } from "@hugeicons/core-free-icons";
@@ -72,7 +73,8 @@ export function KanbanCard({
                 task={task}
                 onEdit={onEdit}
                 onStatusChange={onStatusChange}
-                onChanged={onChanged}
+                onDuplicated={onChanged}
+                onDeleted={onChanged}
               />
             </div>
           )
@@ -118,7 +120,10 @@ function CardBody({
           className="line-clamp-2 min-w-0 flex-1 text-sm font-medium wrap-anywhere max-md:basis-[calc(100%-5rem)]"
           title={task.title}
         >
-          {task.title}
+          {/* El arrastre propio de los enlaces impediría mover la tarjeta. */}
+          <Link href={`/tasks/${task.id}`} draggable={false} className="hover:underline">
+            {task.title}
+          </Link>
         </h3>
         {task.projectName && (
           <Badge

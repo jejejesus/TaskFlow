@@ -26,25 +26,34 @@ export async function getNotificationsPage(
   return { ...result, items: await addLinks(result.items) };
 }
 
-/** Las menciones solo traen la tarea, así que su proyecto se consulta aparte. */
 async function addLinks(notifications: NotificationResponse[]): Promise<NotificationItem[]> {
-  const taskIds = new Set(
-    notifications.flatMap(({ projectId, taskId }) => (!projectId && taskId ? [taskId] : [])),
-  );
-  const taskProjects = new Map(
-    await Promise.all(
-      [...taskIds].map(async (id) => {
-        // Sin acceso a la tarea no hay enlace, pero la notificación se muestra igual.
-        const task = await serverTasks.get(id).catch(() => null);
-        return [id, task?.projectId ?? null] as const;
-      }),
-    ),
+  const taskIds = new Set(notifications.flatMap(({ taskId }) => (taskId ? [taskId] : [])));
+  // Sin acceso a la tarea no hay enlace a ella, pero la notificación se muestra igual.
+  const availableTasks = new Set(
+    (
+      await Promise.all(
+        [...taskIds].map((id) =>
+          serverTasks.get(id).then(
+            () => [id],
+            () => [],
+          ),
+        ),
+      )
+    ).flat(),
   );
 
-  return notifications.map((notification) => {
-    const { type, projectId, taskId } = notification;
-    const targetProject = projectId ?? (taskId && taskProjects.get(taskId));
-    if (type === NotificationType.TeamInvitation) return { ...notification, href: "/teams" };
-    return { ...notification, href: targetProject ? `/projects/${targetProject}` : null };
-  });
+  return notifications.map((notification) => ({
+    ...notification,
+    link: getLink(notification, availableTasks),
+  }));
+}
+
+function getLink(
+  { type, projectId, taskId }: NotificationResponse,
+  availableTasks: Set<string>,
+): NotificationItem["link"] {
+  if (type === NotificationType.TeamInvitation) return { href: "/teams", label: "Ver equipos" };
+  if (taskId && availableTasks.has(taskId)) return { href: `/tasks/${taskId}`, label: "Ver tarea" };
+  if (projectId) return { href: `/projects/${projectId}`, label: "Ver proyecto" };
+  return null;
 }

@@ -49,12 +49,14 @@ export default function TaskActions({
   task,
   onEdit,
   onStatusChange,
-  onChanged,
+  onDuplicated,
+  onDeleted,
 }: {
   task: TaskResponse;
   onEdit: (task: TaskResponse) => void;
   onStatusChange: (task: TaskResponse, status: TaskCurrentStatus) => void;
-  onChanged: () => void;
+  onDuplicated: (copy: TaskResponse) => void;
+  onDeleted: () => void;
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [confirmation, setConfirmation] = useState<Confirmation>("duplicate");
@@ -70,31 +72,39 @@ export default function TaskActions({
     setConfirmOpen(true);
   }
 
+  function finish(title: string) {
+    setConfirmOpen(false);
+    toast.add({ title, description: task.title, type: "success" });
+  }
+
   async function handleConfirm() {
     if (pending) return;
     setPending(true);
     setError(null);
     try {
-      const result = isDelete
-        ? await deleteTask(task.id)
-        : await saveTask(null, {
-            title: task.title.slice(0, TASK_TITLE_MAX_LENGTH - COPY_SUFFIX.length) + COPY_SUFFIX,
-            description: task.description,
-            priority: task.priority,
-            dueDate: task.dueDate,
-            projectId: task.projectId,
-          });
-      if (!result.ok) {
-        setError(result.error);
-        return;
+      if (isDelete) {
+        const result = await deleteTask(task.id);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        finish("Tarea eliminada");
+        onDeleted();
+      } else {
+        const result = await saveTask(null, {
+          title: task.title.slice(0, TASK_TITLE_MAX_LENGTH - COPY_SUFFIX.length) + COPY_SUFFIX,
+          description: task.description,
+          priority: task.priority,
+          dueDate: task.dueDate,
+          projectId: task.projectId,
+        });
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        finish("Tarea duplicada");
+        onDuplicated(result.data);
       }
-      setConfirmOpen(false);
-      toast.add({
-        title: isDelete ? "Tarea eliminada" : "Tarea duplicada",
-        description: task.title,
-        type: "success",
-      });
-      onChanged();
     } catch {
       setError("No se pudo conectar con el servidor.");
     } finally {

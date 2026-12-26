@@ -18,7 +18,7 @@ export default function LatestNotification({
   onMarked: () => void;
   onNavigate: () => void;
 }) {
-  const { title, message, isRead, createdAt, href } = notification;
+  const { title, message, isRead, createdAt, link } = notification;
   const { pending, markAsRead } = useMarkAsRead(notification, onMarked);
 
   const content = (
@@ -37,9 +37,9 @@ export default function LatestNotification({
 
   return (
     <div className={cn("flex items-center gap-1 rounded-md pr-1", !isRead && "bg-primary/5")}>
-      {href ? (
+      {link ? (
         <Link
-          href={href}
+          href={link.href}
           className={cn(
             contentClass,
             "outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/30",

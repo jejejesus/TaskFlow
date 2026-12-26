@@ -12,8 +12,13 @@ public sealed class FakeTaskRepository : ITaskRepository
 
     public Guid? ProjectTeamId { get; set; }
 
+    /// <summary>Al agregar una tarea se carga su creador, como en la base de datos.</summary>
+    public List<User> Users { get; } = new();
+
     public Task AddAsync(TaskItem task, CancellationToken cancellationToken = default)
     {
+        typeof(TaskItem).GetProperty(nameof(TaskItem.Creator))!
+            .SetValue(task, Users.FirstOrDefault(user => user.Id == task.UserId));
         Tasks.Add(task);
         return Task.CompletedTask;
     }

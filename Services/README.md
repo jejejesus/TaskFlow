@@ -132,7 +132,7 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | --- | --- | --- |
 | `POST` | `/api/tasks` | Crear una tarea |
 | `GET` | `/api/tasks` | Listar las tareas accesibles |
-| `GET` | `/api/tasks/{id}` | Consultar una tarea |
+| `GET` | `/api/tasks/{id}` | Consultar una tarea, con quién la creó |
 | `PUT` | `/api/tasks/{id}` | Actualizar una tarea o moverla de proyecto |
 | `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus |
 | `DELETE` | `/api/tasks/{id}` | Eliminar una tarea |

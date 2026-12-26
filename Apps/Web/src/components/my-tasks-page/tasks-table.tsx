@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { statusLabels, priorityLabels, statusStyles, priorityStyles } from "@/lib/util/constants";
 import {
   Table,
@@ -51,7 +52,9 @@ export default function TableTasks({
               )}
               title={task.title}
             >
-              {task.title}
+              <Link href={`/tasks/${task.id}`} className="hover:underline">
+                {task.title}
+              </Link>
             </TableCell>
             <TableCell
               className={cn(
@@ -97,7 +100,8 @@ export default function TableTasks({
                   task={task}
                   onEdit={onEdit}
                   onStatusChange={onStatusChange}
-                  onChanged={onChanged}
+                  onDuplicated={onChanged}
+                  onDeleted={onChanged}
                 />
               )}
             </TableCell>

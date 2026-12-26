@@ -126,7 +126,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 
 ### Productividad
 
-- [ ] Vista detallada de tarea con su propia dirección para compartir.
+- [x] Vista detallada de tarea con su propia dirección para compartir.
 - [ ] Sección "Asignadas a mí".
 - [ ] Creación rápida desde cualquier página.
 - [ ] Edición en línea y acciones masivas.

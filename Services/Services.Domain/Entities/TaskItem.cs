@@ -16,6 +16,8 @@ public sealed class TaskItem
 
     public Project? Project { get; private set; }
 
+    public User? Creator { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 

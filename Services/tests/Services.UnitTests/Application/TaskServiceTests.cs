@@ -3,6 +3,7 @@ using Services.Application.DTOs.Tasks;
 using Services.Application.Services;
 using Services.Domain.Entities;
 using Services.Domain.Enums;
+using Services.Domain.ValueObjects;
 using Services.UnitTests.Fakes;
 
 namespace Services.UnitTests.Application;
@@ -66,6 +67,51 @@ public class TaskServiceTests
     {
         await Assert.ThrowsAsync<KeyNotFoundException>(
             () => _sut.ChangeStatusAsync(_userId, Guid.NewGuid(), new ChangeTaskStatusRequest(TaskCurrentStatus.Done)));
+    }
+
+    [Fact]
+    public async Task Responses_include_the_creator()
+    {
+        var creator = User.Create(
+            Email.Create("carlos@example.com"),
+            "hash",
+            UserFullName.Create("Carlos", "Pérez"));
+        _repository.Users.Add(creator);
+
+        var created = await _sut.CreateAsync(creator.Id, Request());
+        var read = await _sut.GetByIdAsync(creator.Id, created.Id);
+        var updated = await _sut.UpdateAsync(
+            creator.Id,
+            created.Id,
+            new UpdateTaskRequest("Otro título", null, TaskPriority.High, null, null));
+        var changed = await _sut.ChangeStatusAsync(
+            creator.Id,
+            created.Id,
+            new ChangeTaskStatusRequest(TaskCurrentStatus.Done));
+
+        Assert.All(new[] { created, read, updated, changed }, response =>
+        {
+            Assert.Equal(creator.Id, response.CreatedById);
+            Assert.Equal("Carlos Pérez", response.CreatedByName);
+        });
+    }
+
+    [Fact]
+    public async Task Responses_use_the_creator_email_without_a_name()
+    {
+        var creator = User.Create(Email.Create("carlos@example.com"), "hash");
+        _repository.Users.Add(creator);
+
+        var response = await _sut.CreateAsync(creator.Id, Request());
+
+        Assert.Equal("carlos@example.com", response.CreatedByName);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_not_found_throws()
+    {
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => _sut.GetByIdAsync(_userId, Guid.NewGuid()));
     }
 
     [Fact]

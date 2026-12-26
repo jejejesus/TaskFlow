@@ -46,6 +46,9 @@ export interface TaskResponse {
   projectId: string | null;
   projectName: string | null;
   projectColor: string | null;
+  createdById: string;
+  /** Nombre o, si no lo tiene, correo de quien creó la tarea. */
+  createdByName: string | null;
   createdAt: string;
   updatedAt: string;
   /** Lo agrega la web cuando el rol en el equipo no permite modificar la tarea. */

@@ -14,6 +14,7 @@ export function proxy(request: NextRequest) {
   // Si no está autenticado e intenta acceder a cualquier ruta protegida
   if (!isAuthRoute && !token) {
     const loginUrl = new URL("/login", request.url);
+    if (pathname !== "/") loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
     return NextResponse.redirect(loginUrl);
   }
 
