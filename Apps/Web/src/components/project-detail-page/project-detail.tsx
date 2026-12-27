@@ -4,7 +4,9 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import ViewTasks from "@/components/my-tasks-page/tasks-view";
 import ProjectFormDrawer from "@/components/projects-page/project-form-drawer";
+import { useRealtimeRefresh } from "@/hooks/use-realtime";
 import type { ProjectResponse, ProjectSummaryResponse } from "@/lib/api/projects";
+import { affectsTasks } from "@/lib/realtime";
 import ListsDrawer from "./lists/lists-drawer";
 import ProjectHeader from "./project-header";
 import StatusesDrawer from "./statuses/statuses-drawer";
@@ -24,6 +26,8 @@ export default function ProjectDetail({
   const [listsOpen, setListsOpen] = useState(false);
   // Al incrementarse, las tareas se vuelven a pedir con los nuevos estatus o listas.
   const [settingsKey, setSettingsKey] = useState(0);
+
+  useRealtimeRefresh((event) => affectsTasks(event, project.id));
 
   // El encabezado y el resumen vienen del servidor; las tareas se recargan en su propia vista.
   function reload() {

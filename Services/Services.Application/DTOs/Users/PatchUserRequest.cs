@@ -20,6 +20,9 @@ public sealed record PatchUserRequest
 
     public Optional<string?> ProfilePhotoUrl { get; init; }
 
+    /// <summary>Nombre de la zona en la base de datos IANA, como America/Mexico_City.</summary>
+    public Optional<string> TimeZone { get; init; }
+
     public Optional<string> CurrentPassword { get; init; }
 
     public Optional<string> NewPassword { get; init; }

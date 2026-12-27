@@ -1,5 +1,7 @@
 ﻿using Services.Application.DTOs;
 using Services.Application.DTOs.Activity;
+using Services.Application.DTOs.Followers;
+using Services.Application.DTOs.Realtime;
 using Services.Application.DTOs.Tasks;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
@@ -16,7 +18,10 @@ public sealed class TaskService(
     ITeamRepository? teamRepository = null,
     IActivityService? activityService = null,
     IMentionService? mentionService = null,
-    IAuditLogService? auditLogService = null
+    IAuditLogService? auditLogService = null,
+    ITaskFollowerService? followerService = null,
+    ITaskNotificationService? notificationService = null,
+    IRealtimeNotifier? realtimeNotifier = null
 ) : ITaskService
 {
     public const int MaxSubtasksPerTask = 100;
@@ -39,6 +44,9 @@ public sealed class TaskService(
             GetTaskIds(request.ParentTaskId),
             () => SaveNewAsync(userId, request, title, description, cancellationToken),
             cancellationToken);
+
+        notificationService?.Deliver();
+        await NotifyChangedAsync(userId, task.Id, GetLocation(task, teamId));
 
         await RecordActivityAsync(
             userId,
@@ -68,6 +76,7 @@ public sealed class TaskService(
         await ProcessMentionsAsync(
             userId,
             task,
+            previousAssignees: [],
             teamId,
             cancellationToken);
 
@@ -140,6 +149,21 @@ public sealed class TaskService(
 
         await taskRepository.AddAsync(task, cancellationToken);
 
+        await AddFollowersAsync(
+            teamId,
+            [
+                new NewFollower(task.Id, userId, FollowReasons.Creator),
+                .. GetNewAssignees(task, previousIds: [])
+            ],
+            cancellationToken);
+
+        await NotifyAssignedAsync(
+            userId,
+            task,
+            previousAssignees: [],
+            teamId,
+            cancellationToken);
+
         return (task, teamId);
     }
 
@@ -200,11 +224,22 @@ public sealed class TaskService(
 
         ValidateIdentifiers(userId, taskId);
 
-        var (task, teamId, statusChanged, previousAssignees) =
+        var (task, teamId, statusChanged, previousAssignees, previousLocation) =
             await taskRepository.RunExclusiveAsync(
                 GetTaskIds(taskId, request.ParentTaskId),
                 () => SaveChangesAsync(userId, taskId, request, cancellationToken),
                 cancellationToken);
+
+        notificationService?.Deliver();
+
+        var location = GetLocation(task, teamId);
+        await NotifyChangedAsync(userId, task.Id, location);
+
+        if (previousLocation != location)
+        {
+            // También cambia lo que ven quienes estaban en el proyecto o la tarea principal de antes.
+            await NotifyChangedAsync(userId, task.Id, previousLocation);
+        }
 
         await RecordActivityAsync(
             userId,
@@ -246,6 +281,7 @@ public sealed class TaskService(
         await ProcessMentionsAsync(
             userId,
             task,
+            previousAssignees,
             teamId,
             cancellationToken);
 
@@ -331,6 +367,7 @@ public sealed class TaskService(
             cancellationToken);
 
         var previousAssignees = task.Assignees.ToList();
+        var previousLocation = GetLocation(task, task.Project?.TeamId);
         // Un proyecto personal solo lo ve su dueño, así que es quien edita. Sin proyecto, la tarea
         // es de quien la creó, o de quien creó su tarea principal.
         var ownerId = projectId is null ? (parent ?? task).UserId : userId;
@@ -352,6 +389,8 @@ public sealed class TaskService(
         var previousGroup = task.Status;
 
         var projectChanged = projectId != task.ProjectId;
+        var teamChanged = teamId != task.Project?.TeamId;
+        var newAssignees = new List<NewFollower>();
 
         task.AssignToProject(projectId, status);
 
@@ -363,15 +402,22 @@ public sealed class TaskService(
 
         task.SetAssignees(assigneeIds);
 
+        newAssignees.AddRange(GetNewAssignees(
+            task,
+            previousAssignees.Select(assignee => assignee.UserId).ToList()));
+
         foreach (var subtask in subtasks)
         {
             if (projectChanged)
             {
                 var subtaskGroup = subtask.Status;
+                var previousIds = subtask.Assignees
+                    .Select(assignee => assignee.UserId)
+                    .ToList();
                 var subtaskStatus = FindEquivalentStatus(statuses, subtask);
                 var subtaskAssigneeIds = await ResolveAssigneesAsync(
                     requestedIds: null,
-                    subtask.Assignees.Select(assignee => assignee.UserId).ToList(),
+                    previousIds,
                     teamId,
                     ownerId,
                     cancellationToken);
@@ -379,6 +425,7 @@ public sealed class TaskService(
                 subtask.AssignToProject(projectId, subtaskStatus);
                 SetStatus(subtask, subtaskStatus, subtaskGroup);
                 subtask.SetAssignees(subtaskAssigneeIds);
+                newAssignees.AddRange(GetNewAssignees(subtask, previousIds));
             }
 
             subtask.SetList(list);
@@ -386,20 +433,109 @@ public sealed class TaskService(
 
         await taskRepository.UpdateAsync(task, cancellationToken);
 
+        if (teamChanged && followerService is not null)
+        {
+            await followerService.RemoveWithoutAccessAsync(
+                [task.Id, .. subtasks.Select(subtask => subtask.Id)],
+                teamId,
+                ownerId,
+                cancellationToken);
+        }
+
+        await AddFollowersAsync(teamId, newAssignees, cancellationToken);
+
+        await NotifyAssignedAsync(
+            userId,
+            task,
+            previousAssignees,
+            teamId,
+            cancellationToken);
+
         // AssignToProject solo cambia el identificador; el teamId ya se
         // resolvió a partir del proyecto destino.
         return new UpdatedTask(
             task,
             teamId,
             StatusChanged: task.StatusId != previousStatusId || task.Status != previousGroup,
-            previousAssignees);
+            previousAssignees,
+            previousLocation);
+    }
+
+    private static IEnumerable<NewFollower> GetNewAssignees(
+        TaskItem task,
+        IReadOnlyCollection<Guid> previousIds)
+    {
+        return task.Assignees
+            .Select(assignee => assignee.UserId)
+            .Except(previousIds)
+            .Select(userId => new NewFollower(task.Id, userId, FollowReasons.Assignee));
+    }
+
+    private Task AddFollowersAsync(
+        Guid? teamId,
+        IReadOnlyCollection<NewFollower> followers,
+        CancellationToken cancellationToken)
+    {
+        return followerService?.AddAsync(teamId, followers, cancellationToken)
+            ?? Task.CompletedTask;
+    }
+
+    private Task NotifyAssignedAsync(
+        Guid userId,
+        TaskItem task,
+        IReadOnlyCollection<TaskAssignee> previousAssignees,
+        Guid? teamId,
+        CancellationToken cancellationToken)
+    {
+        return notificationService?.NotifyAssignedAsync(
+                userId,
+                task,
+                teamId,
+                GetNewAssigneeIds(task, previousAssignees),
+                cancellationToken)
+            ?? Task.CompletedTask;
+    }
+
+    private static List<Guid> GetNewAssigneeIds(
+        TaskItem task,
+        IReadOnlyCollection<TaskAssignee> previousAssignees)
+    {
+        return task.Assignees
+            .Select(assignee => assignee.UserId)
+            .Except(previousAssignees.Select(assignee => assignee.UserId))
+            .ToList();
     }
 
     private sealed record UpdatedTask(
         TaskItem Task,
         Guid? TeamId,
         bool StatusChanged,
-        IReadOnlyCollection<TaskAssignee> PreviousAssignees);
+        IReadOnlyCollection<TaskAssignee> PreviousAssignees,
+        TaskLocation PreviousLocation);
+
+    /// <summary>Dónde se ve una tarea, y con eso a quién le interesan sus cambios.</summary>
+    private sealed record TaskLocation(
+        Guid? TeamId,
+        Guid? ProjectId,
+        Guid? ParentTaskId);
+
+    private static TaskLocation GetLocation(TaskItem task, Guid? teamId)
+    {
+        return new TaskLocation(teamId, task.ProjectId, task.ParentTaskId);
+    }
+
+    private Task NotifyChangedAsync(Guid userId, Guid taskId, TaskLocation location)
+    {
+        return realtimeNotifier?.NotifyAsync(
+                userId,
+                location.TeamId,
+                new RealtimeEvent(
+                    RealtimeEventType.Task,
+                    taskId,
+                    location.ParentTaskId,
+                    location.ProjectId))
+            ?? Task.CompletedTask;
+    }
 
     public async Task<TaskResponse> ChangeStatusAsync(
         Guid userId,
@@ -443,6 +579,11 @@ public sealed class TaskService(
 
         var teamIdAfterStatusChange = task.Project?.TeamId;
 
+        await NotifyChangedAsync(
+            userId,
+            task.Id,
+            GetLocation(task, teamIdAfterStatusChange));
+
         await RecordActivityAsync(
             userId,
             ActivityEventType.TaskStatusChanged,
@@ -471,14 +612,16 @@ public sealed class TaskService(
     {
         ValidateIdentifiers(userId, taskId);
 
-        await taskRepository.RunExclusiveAsync(
+        var location = await taskRepository.RunExclusiveAsync(
             GetTaskIds(taskId),
             () => DeleteLockedAsync(userId, taskId, cancellationToken),
             cancellationToken);
+
+        await NotifyChangedAsync(userId, taskId, location);
     }
 
-    /// <summary>Devuelve cuántas subtareas se eliminaron con la tarea.</summary>
-    private async Task<int> DeleteLockedAsync(
+    /// <summary>Devuelve dónde estaba la tarea.</summary>
+    private async Task<TaskLocation> DeleteLockedAsync(
         Guid userId,
         Guid taskId,
         CancellationToken cancellationToken)
@@ -496,6 +639,7 @@ public sealed class TaskService(
         );
 
         var teamIdForDelete = task.Project?.TeamId;
+        var location = GetLocation(task, teamIdForDelete);
         var counts = await taskRepository.GetSubtaskCountsAsync(
             [taskId],
             cancellationToken);
@@ -527,7 +671,7 @@ public sealed class TaskService(
 
         await taskRepository.DeleteAsync(task, cancellationToken);
 
-        return subtaskCount;
+        return location;
     }
 
     public async Task<PagedResponse<TaskResponse>> GetAllAsync(
@@ -1238,9 +1382,11 @@ public sealed class TaskService(
             cancellationToken: cancellationToken);
     }
 
+    /// <summary>Los responsables nuevos ya recibieron el aviso de la asignación.</summary>
     private async Task ProcessMentionsAsync(
         Guid userId,
         TaskItem task,
+        IReadOnlyCollection<TaskAssignee> previousAssignees,
         Guid? teamId,
         CancellationToken cancellationToken)
     {
@@ -1259,6 +1405,7 @@ public sealed class TaskService(
             task.Title.Value,
             teamId,
             text,
+            GetNewAssigneeIds(task, previousAssignees),
             cancellationToken);
     }
 

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Text;
 using System.Text.RegularExpressions;
 using Services.Application.DTOs.Mentions;
+using Services.Application.DTOs.Notifications;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
@@ -88,6 +89,7 @@ public sealed partial class MentionService(
         string taskTitle,
         Guid? teamId,
         string? text,
+        IReadOnlyCollection<Guid>? alreadyNotifiedUserIds = null,
         CancellationToken cancellationToken = default)
     {
         var mentionedUserIds = await AddMentionsAsync(
@@ -104,11 +106,13 @@ public sealed partial class MentionService(
 
         await NotifyAsync(
             actorUserId,
-            mentionedUserIds,
+            mentionedUserIds.Except(alreadyNotifiedUserIds ?? []).ToList(),
             safeTitle,
             taskId,
             teamId,
             cancellationToken);
+
+        notificationService.Deliver();
 
         return mentionedUserIds;
     }
@@ -241,18 +245,16 @@ public sealed partial class MentionService(
             ?? throw new NotFoundException("El usuario no existe.");
         var actorName = actor.FullName?.FullName ?? actor.Email.Value;
 
-        foreach (var mentionedUserId in mentionedUserIds)
-        {
-            await notificationService.CreateAsync(
-                recipientUserId: mentionedUserId,
-                type: NotificationType.Mention,
-                title: "Te mencionaron",
-                message: $"{actorName} te mencionó en {place}.",
-                actorUserId: actorUserId,
-                teamId: teamId,
-                taskId: taskId,
-                cancellationToken: cancellationToken);
-        }
+        await notificationService.AddAsync(
+            mentionedUserIds,
+            new NewNotification(
+                Type: NotificationType.Mention,
+                Title: "Te mencionaron",
+                Message: $"{actorName} te mencionó en {place}.",
+                ActorUserId: actorUserId,
+                TeamId: teamId,
+                TaskId: taskId),
+            cancellationToken);
     }
 
     private static IReadOnlyList<string> ExtractMentionHandles(string text)

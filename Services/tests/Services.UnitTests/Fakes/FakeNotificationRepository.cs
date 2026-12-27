@@ -8,13 +8,32 @@ public sealed class FakeNotificationRepository : INotificationRepository
 {
     public List<Notification> Notifications { get; } = new();
 
+    public List<PendingEmail> Emails { get; } = new();
+
     public List<NotificationPreference> Preferences { get; } = new();
 
     public Task AddAsync(
         Notification notification,
+        PendingEmail? email,
         CancellationToken cancellationToken = default)
     {
         Notifications.Add(notification);
+
+        if (email is not null)
+        {
+            Emails.Add(email);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task AddRangeAsync(
+        IReadOnlyCollection<Notification> notifications,
+        IReadOnlyCollection<PendingEmail> emails,
+        CancellationToken cancellationToken = default)
+    {
+        Notifications.AddRange(notifications);
+        Emails.AddRange(emails);
         return Task.CompletedTask;
     }
 
@@ -104,6 +123,13 @@ public sealed class FakeNotificationRepository : INotificationRepository
         CancellationToken cancellationToken = default)
         => Task.FromResult(Preferences.FirstOrDefault(
             preferences => preferences.UserId == userId));
+
+    public Task<IReadOnlyList<NotificationPreference>> GetPreferencesAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<NotificationPreference>>(Preferences
+            .Where(preferences => userIds.Contains(preferences.UserId))
+            .ToList());
 
     public Task AddPreferencesAsync(
         NotificationPreference preferences,

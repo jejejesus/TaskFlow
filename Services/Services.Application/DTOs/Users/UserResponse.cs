@@ -9,5 +9,6 @@ public sealed record UserResponse(
     string Email,
     string? PhoneNumber,
     string? ProfilePhotoUrl,
+    string? TimeZone,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);

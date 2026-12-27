@@ -8,7 +8,7 @@ public interface ITaskRepository
     /// <summary>
     /// Ejecuta la acción en una transacción que bloquea estas tareas y sus subtareas, para que
     /// nadie más cambie su jerarquía mientras tanto. Las tareas se deben consultar dentro de la
-    /// acción. Si falla, no se guarda nada.
+    /// acción. Si falla, no se guarda nada. Sin tareas, solo ejecuta la acción en una transacción.
     /// </summary>
     Task<T> RunExclusiveAsync<T>(
         IReadOnlyCollection<Guid> taskIds,

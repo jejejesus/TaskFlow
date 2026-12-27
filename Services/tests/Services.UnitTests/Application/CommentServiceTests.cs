@@ -1,3 +1,4 @@
+using Services.Application.DTOs.Realtime;
 using Services.Application.DTOs.Comments;
 using Services.Application.Exceptions;
 using Services.Application.Services;
@@ -19,8 +20,11 @@ public class CommentServiceTests
     private readonly FakeActivityRepository _activityRepository = new();
     private readonly FakeAuditLogRepository _auditLogRepository = new();
     private readonly FakeNotificationRepository _notificationRepository = new();
+    private readonly FakeEmailQueue _emailQueue = new();
     private readonly FakeStoredFileRepository _fileRepository = new();
+    private readonly FakeTaskFollowerRepository _followerRepository;
     private readonly MentionService _mentionService;
+    private readonly FakeRealtimeNotifier _realtime = new();
     private readonly CommentService _sut;
 
     private readonly Guid _teamId;
@@ -33,23 +37,32 @@ public class CommentServiceTests
     public CommentServiceTests()
     {
         _commentRepository = new FakeCommentRepository(_userRepository);
+        _followerRepository = new FakeTaskFollowerRepository(_teamRepository);
+        var notificationService = new NotificationService(
+            _notificationRepository,
+            _userRepository,
+            _emailQueue,
+            _realtime);
         _mentionService = new MentionService(
             _mentionRepository,
             _teamRepository,
             _taskRepository,
             _userRepository,
-            new NotificationService(
-                _notificationRepository,
-                _userRepository,
-                new FakeEmailSender()));
+            notificationService);
         _sut = new CommentService(
             _commentRepository,
             _taskRepository,
             _teamRepository,
             _fileRepository,
+            new TaskFollowerService(_followerRepository, _taskRepository, _realtime),
             _mentionService,
+            new TaskNotificationService(
+                notificationService,
+                _followerRepository,
+                _userRepository),
             new ActivityService(_activityRepository, _teamRepository),
-            new AuditLogService(_auditLogRepository, _teamRepository));
+            new AuditLogService(_auditLogRepository, _teamRepository),
+            _realtime);
 
         _adminId = AddUser("carlos@example.com", "Carlos");
         _memberId = AddUser("maria@example.com", "María");
@@ -98,6 +111,16 @@ public class CommentServiceTests
     private Task<CommentResponse> CommentAsync(Guid userId, string body = "Hola")
     {
         return _sut.CreateAsync(userId, _task.Id, new SaveCommentRequest(body));
+    }
+
+    [Fact]
+    public async Task CreateAsync_makes_the_author_a_follower_and_deleting_keeps_it()
+    {
+        var comment = await CommentAsync(_memberId);
+        Assert.Equal([_memberId], _followerRepository.Following(_task.Id));
+
+        await _sut.DeleteAsync(_memberId, _task.Id, comment.Id);
+        Assert.Equal([_memberId], _followerRepository.Following(_task.Id));
     }
 
     [Fact]
@@ -339,6 +362,60 @@ public class CommentServiceTests
         Assert.Equal(_otherMemberId, notification.UserId);
     }
 
+    private void Follow(params Guid[] userIds)
+    {
+        foreach (var userId in userIds)
+        {
+            var follower = TaskFollower.Create(_task.Id, userId);
+            follower.SetFollowing(true);
+            _followerRepository.Followers.Add(follower);
+        }
+    }
+
+    [Fact]
+    public async Task Comment_notifies_followers_but_not_its_author()
+    {
+        Follow(_adminId, _memberId, _viewerId);
+        _followerRepository.Followers[0].SetFollowing(false);
+
+        await CommentAsync(_memberId, "Texto privado");
+
+        var notification = Assert.Single(_notificationRepository.Notifications);
+        Assert.Equal(_viewerId, notification.UserId);
+        Assert.Equal(NotificationType.TaskComment, notification.Type);
+        Assert.Equal(_task.Id, notification.TaskId);
+        Assert.Equal("María Pérez comentó en la tarea 'Tarea'.", notification.Message);
+        Assert.Single(_notificationRepository.Emails);
+        Assert.Equal(1, _emailQueue.AddedCount);
+    }
+
+    [Fact]
+    public async Task Mentioned_follower_gets_only_the_mention()
+    {
+        Follow(_adminId, _otherMemberId);
+
+        await CommentAsync(_memberId, "Hola @carlos");
+
+        Assert.Equal(
+            [(_adminId, NotificationType.Mention), (_otherMemberId, NotificationType.TaskComment)],
+            _notificationRepository.Notifications.Select(item => (item.UserId, item.Type)));
+        Assert.Equal(1, _emailQueue.AddedCount);
+    }
+
+    [Fact]
+    public async Task Editing_or_reacting_does_not_notify_followers()
+    {
+        var comment = await CommentAsync(_memberId);
+        Follow(_adminId);
+
+        await _sut.UpdateAsync(
+            _memberId, _task.Id, comment.Id, new SaveCommentRequest("Otro"));
+        await _sut.AddReactionAsync(
+            _memberId, _task.Id, comment.Id, new AddReactionRequest("👍"));
+
+        Assert.Empty(_notificationRepository.Notifications);
+    }
+
     [Fact]
     public async Task Reactions_count_once_per_person_and_do_not_mark_as_edited()
     {
@@ -427,5 +504,41 @@ public class CommentServiceTests
         Assert.True(comment.CanDelete);
         Assert.Empty(_mentionRepository.Mentions);
         Assert.Empty(_notificationRepository.Notifications);
+    }
+
+    [Fact]
+    public async Task Changes_are_announced_to_the_team_once_saved()
+    {
+        var comment = await CommentAsync(_memberId);
+
+        Assert.All(_realtime.TeamChanges, item =>
+        {
+            Assert.Equal(_memberId, item.ActorUserId);
+            Assert.Equal(_teamId, item.TeamId);
+            Assert.Equal(_task.Id, item.Change.TaskId);
+            Assert.Equal(_task.ProjectId, item.Change.ProjectId);
+        });
+        // Quien comenta empieza a seguir la tarea.
+        Assert.Equal(
+            [RealtimeEventType.Comments, RealtimeEventType.Followers],
+            _realtime.TeamChanges.Select(item => item.Change.Type));
+
+        _realtime.TeamChanges.Clear();
+        await CommentAsync(_memberId, "Otra vez");
+        await _sut.AddReactionAsync(_adminId, _task.Id, comment.Id, new AddReactionRequest("👍"));
+        await _sut.DeleteAsync(_memberId, _task.Id, comment.Id);
+
+        Assert.Equal(
+            [RealtimeEventType.Comments, RealtimeEventType.Comments, RealtimeEventType.Comments],
+            _realtime.TeamChanges.Select(item => item.Change.Type));
+    }
+
+    [Fact]
+    public async Task Rejected_comments_are_not_announced()
+    {
+        await Assert.ThrowsAsync<ForbiddenException>(() => CommentAsync(_viewerId));
+
+        Assert.Empty(_realtime.TeamChanges);
+        Assert.Empty(_realtime.UserChanges);
     }
 }

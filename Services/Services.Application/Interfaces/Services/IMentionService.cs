@@ -15,12 +15,18 @@ public interface IMentionService
         Guid taskId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Guarda y notifica las menciones nuevas de una tarea. Devuelve a quienes se mencionó, también
+    /// a los de <paramref name="alreadyNotifiedUserIds"/>, que no reciben este aviso porque ya
+    /// recibieron otro por el mismo cambio.
+    /// </summary>
     Task<IReadOnlyList<Guid>> ProcessMentionsAsync(
         Guid actorUserId,
         Guid taskId,
         string taskTitle,
         Guid? teamId,
         string? text,
+        IReadOnlyCollection<Guid>? alreadyNotifiedUserIds = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -35,6 +41,10 @@ public interface IMentionService
         string text,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Se llama en la misma transacción que guarda el comentario. Al confirmarla hay que llamar a
+    /// <see cref="INotificationService.Deliver"/>.
+    /// </summary>
     Task NotifyCommentMentionsAsync(
         Guid actorUserId,
         IReadOnlyList<Guid> mentionedUserIds,

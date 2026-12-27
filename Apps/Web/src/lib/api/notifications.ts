@@ -3,6 +3,9 @@ export enum NotificationType {
   TeamInvitation = 2,
   TeamActivity = 3,
   System = 4,
+  TaskAssigned = 5,
+  TaskComment = 6,
+  TaskDue = 7,
 }
 
 export interface NotificationResponse {
@@ -37,6 +40,9 @@ export interface NotificationPreferences {
   emailForMentions: boolean;
   emailForInvitations: boolean;
   emailForTeamActivity: boolean;
+  emailForAssignments: boolean;
+  emailForComments: boolean;
+  emailForDueDates: boolean;
 }
 
 export interface NotificationPreferencesResponse extends NotificationPreferences {

@@ -18,12 +18,14 @@ export default function CommentItem({
   comment,
   teamId,
   readOnly,
+  onEditingChange,
   onChanged,
   onDeleted,
 }: {
   comment: CommentResponse;
   teamId: string | null;
   readOnly: boolean;
+  onEditingChange: (editing: boolean) => void;
   onChanged: (comment: CommentResponse) => void;
   onDeleted: () => void;
 }) {
@@ -31,6 +33,11 @@ export default function CommentItem({
   const [editing, setEditing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { authorName, authorPhotoUrl } = comment;
+
+  function changeEditing(next: boolean) {
+    setEditing(next);
+    onEditingChange(next);
+  }
 
   return (
     <article
@@ -52,7 +59,7 @@ export default function CommentItem({
             size="icon"
             aria-label="Editar comentario"
             title="Editar"
-            onClick={() => setEditing(true)}
+            onClick={() => changeEditing(true)}
           >
             <HugeiconsIcon icon={Edit03Icon} strokeWidth={2} />
           </Button>
@@ -78,10 +85,10 @@ export default function CommentItem({
           label="Editar comentario"
           submitLabel="Guardar"
           onSaved={(saved) => {
-            setEditing(false);
+            changeEditing(false);
             onChanged(saved);
           }}
-          onCancel={() => setEditing(false)}
+          onCancel={() => changeEditing(false)}
         />
       ) : (
         <Markdown>{comment.body}</Markdown>

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Services.Application.DTOs.Activity;
+using Services.Application.DTOs.Realtime;
 using Services.Application.DTOs.Teams;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
@@ -15,7 +16,8 @@ public sealed class TeamService(
     IUserRepository userRepository,
     IActivityService? activityService = null,
     IAuditLogService? auditLogService = null,
-    INotificationService? notificationService = null
+    INotificationService? notificationService = null,
+    IRealtimeNotifier? realtimeNotifier = null
 ) : ITeamService
 {
     public async Task<TeamResponse> CreateAsync(
@@ -237,6 +239,8 @@ public sealed class TeamService(
             membership,
             cancellationToken);
 
+        await NotifyMemberChangedAsync(userId, teamId, memberUserId);
+
         var memberName = GetUserName(membership);
 
         // La web traduce el rol, que debe quedar al final.
@@ -303,6 +307,8 @@ public sealed class TeamService(
             membership,
             cancellationToken);
 
+        await NotifyMemberChangedAsync(userId, teamId, memberUserId);
+
         var message = taskCount == 0
             ? $"Eliminó a {removedMemberName} del equipo."
             : $"Eliminó a {removedMemberName} del equipo y de {CountTasks(taskCount)}.";
@@ -322,6 +328,30 @@ public sealed class TeamService(
             membership.Id,
             team.Id,
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Quien sale del equipo, o pasa a solo lectura, también deja de ser responsable de sus tareas,
+    /// así que el resto del equipo debe volver a pedirlas.
+    /// </summary>
+    private async Task NotifyMemberChangedAsync(
+        Guid userId,
+        Guid teamId,
+        Guid memberUserId)
+    {
+        if (realtimeNotifier is null)
+        {
+            return;
+        }
+
+        realtimeNotifier.Notify(
+            [memberUserId],
+            new RealtimeEvent(RealtimeEventType.Access));
+
+        await realtimeNotifier.NotifyAsync(
+            userId,
+            teamId,
+            new RealtimeEvent(RealtimeEventType.Task));
     }
 
     public async Task<TeamInvitationResponse> InviteAsync(
@@ -565,6 +595,10 @@ public sealed class TeamService(
         await teamRepository.UpdateInvitationAsync(
             invitation,
             cancellationToken);
+
+        realtimeNotifier?.Notify(
+            [userId],
+            new RealtimeEvent(RealtimeEventType.Access));
 
         await RecordActivityAsync(
             userId,

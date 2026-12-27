@@ -217,6 +217,15 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Property<bool>("EmailEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("EmailForAssignments")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EmailForComments")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EmailForDueDates")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("EmailForInvitations")
                         .HasColumnType("boolean");
 
@@ -232,6 +241,45 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.HasKey("UserId");
 
                     b.ToTable("NotificationPreferences", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.PendingEmail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("LockedUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Recipient")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextAttemptAt");
+
+                    b.ToTable("PendingEmails", (string)null);
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.Project", b =>
@@ -350,6 +398,32 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("ProjectStatuses", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.ScheduledJob", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("LastCompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LockId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("LockedUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("NextRunAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("ScheduledJobs", (string)null);
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.StoredFile", b =>
@@ -481,6 +555,54 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.HasIndex("TaskId", "CreatedAt", "Id");
 
                     b.ToTable("TaskComments", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskDueReminder", b =>
+                {
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("DueDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TaskId", "UserId", "DueDate", "Kind");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("TaskDueReminders", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskFollower", b =>
+                {
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AppliedReasons")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsFollowing")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TaskId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("TaskFollowers", (string)null);
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>
@@ -697,6 +819,10 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Property<string>("SecondSurname")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
+
+                    b.Property<string>("TimeZone")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -987,6 +1113,38 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Author");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskDueReminder", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.TaskItem", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskFollower", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.TaskItem", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>

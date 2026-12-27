@@ -14,7 +14,7 @@ public class MentionServiceTests
     private readonly FakeTaskRepository _taskRepository = new();
     private readonly FakeUserRepository _userRepository = new();
     private readonly FakeNotificationRepository _notificationRepository = new();
-    private readonly FakeEmailSender _emailSender = new();
+    private readonly FakeEmailQueue _emailQueue = new();
     private readonly MentionService _sut;
 
     private readonly Guid _actorId;
@@ -26,7 +26,8 @@ public class MentionServiceTests
         var notificationService = new NotificationService(
             _notificationRepository,
             _userRepository,
-            _emailSender);
+            _emailQueue,
+            new FakeRealtimeNotifier());
 
         _sut = new MentionService(
             _mentionRepository,

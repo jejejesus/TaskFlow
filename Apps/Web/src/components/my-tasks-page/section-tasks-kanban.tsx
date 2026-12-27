@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { listProjectStatuses } from "@/actions/statuses-actions";
 import { changeTaskStatus, listAllMyTasks } from "@/actions/tasks-actions";
 import { toast } from "@/components/ui/toast";
@@ -53,9 +53,26 @@ export default function TasksKanban({
       null,
   );
 
+  // Arrastres y cambios de estatus en curso. Lo que se pidió antes de terminar uno ya no sirve:
+  // regresaría la tarjeta a su columna anterior.
+  const busy = useRef({ count: 0, version: 0, skipped: false });
+  const [retryKey, setRetryKey] = useState(0);
+
+  function beginChange() {
+    busy.current.count += 1;
+    busy.current.version += 1;
+  }
+
+  function endChange() {
+    busy.current.count -= 1;
+    if (busy.current.count === 0 && busy.current.skipped) setRetryKey((current) => current + 1);
+  }
+
   useEffect(() => {
     if (!active) return;
     let ignore = false;
+    const { version } = busy.current;
+    busy.current.skipped = false;
 
     startTransition(async () => {
       const [result, statuses] = await Promise.all([
@@ -63,6 +80,15 @@ export default function TasksKanban({
         projectId ? listProjectStatuses(projectId).catch(() => null) : null,
       ]);
       if (ignore) return;
+
+      if (busy.current.count > 0) {
+        busy.current.skipped = true;
+        return;
+      }
+      if (busy.current.version !== version) {
+        setRetryKey((current) => current + 1);
+        return;
+      }
 
       startTransition(() => {
         if (!result?.ok) {
@@ -80,11 +106,12 @@ export default function TasksKanban({
     return () => {
       ignore = true;
     };
-  }, [active, projectId, list, reloadKey]);
+  }, [active, projectId, list, reloadKey, retryKey]);
 
   function handleStatusChange(task: TaskResponse, status: StatusOption) {
     if (hasStatus(task, status)) return;
 
+    beginChange();
     startTransition(async () => {
       moveTask({ id: task.id, status });
       const result = await changeTaskStatus(task.id, status.value).catch(() => null);
@@ -102,6 +129,7 @@ export default function TasksKanban({
           priority: "high",
         });
       }
+      endChange();
     });
   }
 
@@ -124,6 +152,7 @@ export default function TasksKanban({
           showStatus={projectId === undefined}
           onEdit={onEdit}
           onStatusChange={handleStatusChange}
+          onDraggingChange={(dragging) => (dragging ? beginChange() : endChange())}
           onChanged={onChanged}
         />
       )}

@@ -23,8 +23,14 @@ export function AssigneeAvatar({
   );
 }
 
-/** Fotos o iniciales de los responsables. No muestra nada si la tarea no tiene. */
-export default function TaskAssignees({ assignees }: { assignees: TaskAssigneeResponse[] }) {
+/** Fotos o iniciales de los responsables o, con otro `label`, de otras personas de la tarea. */
+export default function TaskAssignees({
+  assignees,
+  label = "Responsables",
+}: {
+  assignees: TaskAssigneeResponse[];
+  label?: string;
+}) {
   if (assignees.length === 0) return null;
 
   const names = assignees.map((assignee) => assignee.name).join(", ");
@@ -33,12 +39,7 @@ export default function TaskAssignees({ assignees }: { assignees: TaskAssigneeRe
   const hidden = assignees.length - shown.length;
 
   return (
-    <AvatarGroup
-      className="-space-x-1"
-      role="img"
-      aria-label={`Responsables: ${names}`}
-      title={names}
-    >
+    <AvatarGroup className="-space-x-1" role="img" aria-label={`${label}: ${names}`} title={names}>
       {shown.map((assignee) => (
         <AssigneeAvatar key={assignee.userId} assignee={assignee} />
       ))}

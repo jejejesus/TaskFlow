@@ -79,11 +79,38 @@ export async function changePassword(input: ChangePasswordRequest): Promise<Acti
   });
 }
 
+/** La API valida que la zona exista. */
+export async function saveTimeZone(timeZone: string): Promise<ActionResult<void>> {
+  if (typeof timeZone !== "string" || !timeZone) {
+    return { ok: false, error: "La zona horaria no es válida." };
+  }
+
+  return toResult(async () => {
+    await getUser.saveTimeZone(timeZone);
+  });
+}
+
 export async function updateNotificationPreferences(
   input: NotificationPreferences,
 ): Promise<ActionResult<NotificationPreferences>> {
-  const { emailEnabled, emailForMentions, emailForInvitations, emailForTeamActivity } = input ?? {};
-  const request = { emailEnabled, emailForMentions, emailForInvitations, emailForTeamActivity };
+  const {
+    emailEnabled,
+    emailForMentions,
+    emailForInvitations,
+    emailForTeamActivity,
+    emailForAssignments,
+    emailForComments,
+    emailForDueDates,
+  } = input ?? {};
+  const request = {
+    emailEnabled,
+    emailForMentions,
+    emailForInvitations,
+    emailForTeamActivity,
+    emailForAssignments,
+    emailForComments,
+    emailForDueDates,
+  };
 
   if (Object.values(request).some((value) => typeof value !== "boolean")) {
     return { ok: false, error: "Las preferencias no son válidas." };

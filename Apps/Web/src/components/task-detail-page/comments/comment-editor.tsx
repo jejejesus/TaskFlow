@@ -13,6 +13,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import UploadList from "@/components/upload-list";
 import { useFileDrop } from "@/hooks/use-file-drop";
+import { useRefreshHold } from "@/hooks/use-realtime";
 import { useUploads } from "@/hooks/use-uploads";
 import {
   COMMENT_IMAGE_TYPES,
@@ -53,6 +54,7 @@ export default function CommentEditor({
   });
   const { dragging, dropProps } = useFileDrop(add, saving);
   const empty = body.trim() === "";
+  useRefreshHold(comment !== undefined || !empty || uploading);
 
   /** Pone la imagen en su propia línea, donde está el cursor. */
   function insertImage(markdown: string) {

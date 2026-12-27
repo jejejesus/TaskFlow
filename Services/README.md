@@ -9,7 +9,7 @@ API REST de TaskFlow, hecha con ASP.NET Core 10, Entity Framework Core y Postgre
 | `Services.Api` | Controladores, configuración HTTP y documentación OpenAPI |
 | `Services.Application` | Casos de uso, permisos, DTOs e interfaces |
 | `Services.Domain` | Entidades, enumeraciones y objetos de valor |
-| `Services.Infrastructure` | PostgreSQL, migraciones, JWT, contraseñas y correo SMTP |
+| `Services.Infrastructure` | PostgreSQL, migraciones, JWT, contraseñas, correo SMTP y trabajo en segundo plano |
 | `tests/Services.UnitTests` | Pruebas unitarias con xUnit |
 
 Las reglas de negocio y los permisos viven en `Domain` y `Application`. Los controladores solo traducen entre HTTP y los servicios.
@@ -46,6 +46,8 @@ dotnet user-secrets set "Jwt:SecretKey" "TU_CLAVE_BASE64"
 | `Email:Host`, `Email:Port`, `Email:UseSsl` | Con correo activo | Servidor SMTP; puerto 587 con SSL de forma predeterminada |
 | `Email:UserName`, `Email:Password` | Según el servidor | Credenciales SMTP |
 | `Email:FromAddress`, `Email:FromName` | No | Remitente de los correos |
+| `BackgroundJobs:{nombre}:Enabled` | No | Activa un [trabajo en segundo plano](#trabajo-en-segundo-plano); `true` si no se indica |
+| `BackgroundJobs:{nombre}:Interval` | No | Cada cuánto se ejecuta, entre 1 minuto y 30 días: `06:00:00` son seis horas y `1.00:00:00`, un día |
 | `Storage:Provider` | No | Dónde se guardan los archivos: `Local` (predeterminado) o `S3` |
 | `Storage:LocalPath` | No | Carpeta del disco local; `App_Data/storage` dentro de `Services.Api` si no se indica |
 | `Storage:S3:ServiceUrl`, `Storage:S3:Region`, `Storage:S3:Bucket` | Con `S3` | Datos del bucket |
@@ -70,8 +72,33 @@ dotnet user-secrets set "Storage:S3:SecretKey" "S3_SECRET_ACCESS_KEY"
 
 - Si falta algún dato del bucket, la API no inicia. Si el bucket no responde o rechaza la credencial, la causa queda en el registro de la API, los archivos devuelven `503` y lo demás sigue funcionando.
 - Cambiar de almacenamiento no mueve los archivos. Para conservarlos, copia las carpetas `profile-photos`, `attachments`, `attachment-previews` y `comment-images` al nuevo lugar con los mismos nombres.
-- Cada seis horas se eliminan los archivos con más de un día que nadie usa. Dos API con la misma base de datos deben usar el mismo almacenamiento y la misma versión: una anterior a la migración `AddTaskAttachments` borraría los archivos de las tareas.
+- Cada seis horas, de forma predeterminada, se eliminan los archivos con más de un día que nadie usa. Dos API con la misma base de datos deben usar el mismo almacenamiento y la misma versión: una anterior a la migración `AddTaskAttachments` borraría los archivos de las tareas.
 - El plan gratuito de Neon incluye 5 GB de archivos y 5 GB de transferencia al mes, compartidos con la base de datos. Al agotar la transferencia, Neon suspende la base hasta el siguiente periodo.
+
+## Trabajo en segundo plano
+
+La API hace este trabajo por su cuenta mientras está encendida. Su estado se guarda en PostgreSQL, así que lo pendiente se retoma al reiniciarla.
+
+| Nombre | Qué hace | Intervalo predeterminado |
+| --- | --- | --- |
+| `CleanUnusedFiles` | Elimina los archivos que nadie usa | Seis horas |
+| `SendDueReminders` | Avisa a los responsables de las tareas [por vencer y vencidas](#notificaciones-de-tareas) | Una hora |
+| `SendEmails` | Envía los correos de las notificaciones. Salen enseguida; el intervalo solo sirve para buscar los que dejó otra copia de la API | Seis horas |
+
+- Si una tarea falla, queda en el registro de la API y se reintenta después de 1, 5, 15 y 60 minutos, y luego cada hora, sin pasar de su intervalo.
+- Un correo se reintenta hasta cinco veces, durante unas 15 horas. Después, o si el servidor rechaza la dirección, se descarta y queda como error en el registro.
+- Con `Email:Enabled` en `false` no se guardan correos. Con `SendEmails` desactivado sí se guardan, y salen al activarlo.
+- Con varias copias de la API, solo una hace cada trabajo. Si se cae, otra lo puede retomar después de cinco minutos.
+- Un correo puede llegar dos veces si la API se cae, o el servidor de correo deja de responder, justo después de recibirlo.
+- Entre una ejecución y otra no se consulta la base de datos, para que Neon la pueda suspender. Un intervalo menor a cinco minutos la mantiene siempre activa y puede agotar las horas de cómputo del plan gratuito. Con 0.25 CU, `SendDueReminders` gasta unas 15 horas al mes si se ejecuta cada hora, o unas 5 si lo hace cada tres.
+
+Para agregar una tarea programada, crea una clase que implemente `IScheduledJobHandler` y regístrala en `AddBackgroundWork`, en `Services.Infrastructure/DependencyInjection.cs`:
+
+```csharp
+services.AddScheduledJob<MiTarea>(configuration, "MiTarea", TimeSpan.FromHours(1));
+```
+
+La tarea se puede interrumpir y repetir, así que debe guardar su trabajo por partes completas y no rehacer lo que ya terminó.
 
 ## Ejecutar
 
@@ -130,6 +157,7 @@ Las tareas y los proyectos personales solo los ve su dueño. Cuando un proyecto 
 | --- | --- | --- | --- |
 | Ver proyectos y tareas del equipo | Sí | Sí | Sí |
 | Crear, editar y eliminar proyectos y tareas | Sí | Sí | No |
+| Seguir tareas | Sí | Sí | Sí |
 | Ser responsable de tareas | Sí | Sí | No |
 | Comentar y reaccionar; editar y eliminar los comentarios propios | Sí | Sí | No |
 | Eliminar comentarios de otras personas | Sí | No | No |
@@ -172,6 +200,9 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `PUT` | `/api/tasks/{id}` | Actualizar una tarea, sus responsables, moverla de lista o proyecto, o convertirla en subtarea |
 | `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus, con `statusId` o con el grupo en `status` |
 | `DELETE` | `/api/tasks/{id}` | Eliminar una tarea y sus subtareas |
+| `GET` | `/api/tasks/{taskId}/followers` | Listar quiénes siguen una tarea |
+| `POST` | `/api/tasks/{taskId}/followers/me` | Seguir una tarea |
+| `DELETE` | `/api/tasks/{taskId}/followers/me` | Dejar de seguir una tarea |
 | `GET` | `/api/tasks/{taskId}/mentions` | Listar las menciones de una tarea y de sus comentarios |
 | `GET` | `/api/tasks/{taskId}/comments` | Listar los comentarios, del más reciente al más antiguo |
 | `POST` | `/api/tasks/{taskId}/comments` | Comentar una tarea |
@@ -239,6 +270,12 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `GET` | `/api/notifications/preferences` | Consultar las preferencias de correo |
 | `PUT` | `/api/notifications/preferences` | Actualizar las preferencias de correo |
 
+### Tiempo real
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/api/realtime` | Recibir un aviso de cada cambio, por [una conexión que queda abierta](#avisos-en-tiempo-real) |
+
 Los contratos completos de cada petición y respuesta están en Scalar.
 
 ## Detalles de uso
@@ -300,6 +337,52 @@ Al crear o editar una tarea, `assigneeIds` indica quiénes son sus responsables.
 - Sin `assigneeIds`, una tarea nueva de equipo queda sin asignar. Al editarla o moverla de proyecto, conserva a quienes todavía se pueden asignar.
 - Quien sale del equipo, o pasa a Viewer, deja de ser responsable de todas las tareas de ese equipo.
 
+### Seguidores
+
+Quien crea una tarea, es su responsable o la comenta la sigue de forma automática. Cualquier persona con acceso, también un Viewer, puede seguirla o dejar de seguirla.
+
+- Cada razón automática se aplica una sola vez por persona y tarea. Quien deja de seguirla no se vuelve a agregar por la misma razón, pero sí por una nueva.
+- Dejar de ser responsable o eliminar un comentario no cambia el seguimiento.
+- Quien sale del equipo deja de seguir todas sus tareas. Si una tarea pasa a otro equipo o a un proyecto personal, solo la siguen quienes todavía tienen acceso.
+- Las subtareas tienen sus propios seguidores.
+- Quien sigue una tarea recibe una notificación por cada comentario nuevo.
+
+### Notificaciones de tareas
+
+| Qué pasa | Quién recibe el aviso |
+| --- | --- |
+| Asignan una tarea de equipo | Cada responsable nuevo |
+| Comentan una tarea | Quienes la siguen |
+| Faltan dos días o menos para la fecha límite | Sus responsables |
+| La tarea venció, desde el día siguiente a la fecha límite | Sus responsables |
+
+- Nadie recibe avisos de sus propias asignaciones o comentarios. Los de fechas llegan también a quien puso la fecha.
+- Cada cambio avisa una sola vez a cada persona. En un comentario, la mención reemplaza al aviso del comentario; al guardar una tarea, la asignación reemplaza al de la mención.
+- Los avisos de fechas se envían desde las 8 AM de cada persona, según `timeZone` en su perfil, que la web guarda sola. Sin ese dato se usa UTC.
+- Cada aviso de fecha se envía una vez por persona, tarea y fecha límite. Si la fecha cambia, se calcula con la nueva.
+- No se avisa de tareas terminadas ni de las que vencieron hace más de dos días.
+- En las preferencias de correo, `emailForAssignments`, `emailForComments` y `emailForDueDates` conservan su valor si no se envían.
+
+### Avisos en tiempo real
+
+`GET /api/realtime` responde con `text/event-stream` (Server-Sent Events) y no termina. Cada mensaje es un JSON con `type` y los identificadores de lo que cambió. No incluye el contenido: quien lo recibe lo pide a la ruta de siempre, que revisa los permisos.
+
+| `type` | Qué pasó | Identificadores |
+| --- | --- | --- |
+| `ready` | La conexión ya recibe avisos. Es siempre el primero | Ninguno |
+| `ping` | Nada; mantiene viva la conexión cada 25 segundos | Ninguno |
+| `task` | Una tarea se creó, cambió o se eliminó. Sin identificadores, pudieron ser varias | `taskId`, `parentTaskId`, `projectId` |
+| `comments`, `attachments`, `followers` | Cambiaron los comentarios, archivos o seguidores de una tarea | `taskId`, `parentTaskId`, `projectId` |
+| `project` | Cambió un proyecto, sus estatus o sus listas | `projectId` |
+| `notifications` | Cambiaron las notificaciones propias | Ninguno |
+| `access` | La persona entró a un equipo, salió de él o cambió de rol | Ninguno |
+
+- Los cambios de un equipo llegan a sus integrantes, y los personales, solo a su dueño. También los recibe quien los hizo.
+- Los avisos no se guardan. Al reconectarse, hay que pedir los datos de nuevo.
+- La conexión se cierra cuando vence el token, cuando se apaga la API o si el cliente no alcanza a leer los avisos.
+- Las conexiones están en la memoria de cada copia de la API. Con varias copias, cada una avisa solo a quienes están conectados a ella.
+- Un proxy delante de la API no debe acumular la respuesta ni cerrarla antes de 25 segundos sin datos.
+
 ### Comentarios
 
 Cualquiera con acceso a una tarea o subtarea puede leer sus comentarios.
@@ -324,7 +407,7 @@ Cualquiera con acceso a una tarea o subtarea puede ver y descargar sus archivos.
 
 ### Actualización del perfil
 
-- Con `PATCH`, los campos ausentes no cambian. `phoneNumber`, `profilePhotoUrl` y `secondSurname` se borran al enviarlos como `null`.
+- Con `PATCH`, los campos ausentes no cambian. `phoneNumber`, `profilePhotoUrl` y `secondSurname` se borran al enviarlos como `null`. `timeZone` acepta un nombre de la base de datos IANA, como `America/Mexico_City`.
 - Con `PUT`, `phoneNumber` y `profilePhotoUrl` se conservan si no se envían y se borran con `null`. Si se envía algún campo del nombre, se reconstruye el nombre completo.
 - La foto se sube con `PUT /api/users/me/photo`, con la imagen JPEG, PNG o WebP como cuerpo, de hasta 5 MB y 40 megapíxeles. La API la recorta a 512 × 512 y le quita los metadatos. `profilePhotoUrl` devuelve su ruta en la web, `/media/{id}`.
 - `PUT` y `PATCH` rechazan un `profilePhotoUrl` nuevo. Las direcciones externas que ya existían se conservan.

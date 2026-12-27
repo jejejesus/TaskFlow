@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
@@ -9,9 +10,11 @@ using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
 using Services.Application.Services;
 using Services.Domain.Security;
+using Services.Infrastructure.BackgroundJobs;
 using Services.Infrastructure.Emailing;
 using Services.Infrastructure.Identity;
 using Services.Infrastructure.Persistence;
+using Services.Infrastructure.Realtime;
 using Services.Infrastructure.Repositories;
 using Services.Infrastructure.Security;
 using Services.Infrastructure.Storage;
@@ -111,15 +114,22 @@ public static class DependencyInjection
 
         services.AddSingleton<JwtTokenGenerator>();
         services.AddScoped<IAuthService, AuthService>();
-        services.AddScoped<IEmailSender, SmtpEmailSender>();
 
         services.AddFileStorage(configuration);
+        services.AddBackgroundWork(configuration);
+
+        // Tiempo real
+        services.AddSingleton<RealtimeConnections>();
+        services.AddSingleton<IRealtimeStream>(provider =>
+            provider.GetRequiredService<RealtimeConnections>());
+        services.AddScoped<IRealtimeNotifier, RealtimeNotifier>();
 
         // Repositories
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IProjectStatusRepository, ProjectStatusRepository>();
         services.AddScoped<IProjectListRepository, ProjectListRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
+        services.AddScoped<ITaskFollowerRepository, TaskFollowerRepository>();
         services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<IAttachmentRepository, AttachmentRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
@@ -127,8 +137,11 @@ public static class DependencyInjection
         services.AddScoped<IActivityRepository, ActivityRepository>();
         services.AddScoped<IMentionRepository, MentionRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IDueReminderRepository, DueReminderRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IStoredFileRepository, StoredFileRepository>();
+        services.AddScoped<IScheduledJobRepository, ScheduledJobRepository>();
+        services.AddScoped<IPendingEmailRepository, PendingEmailRepository>();
 
         return services;
     }
@@ -166,6 +179,39 @@ public static class DependencyInjection
         }
 
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
-        services.AddHostedService<UnusedFilesCleaner>();
+    }
+
+    private static void AddBackgroundWork(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+
+        // Tareas programadas. Para agregar otra basta con registrarla aquí.
+        services.AddScheduledJob<CleanUnusedFilesJob>(
+            configuration,
+            CleanUnusedFilesJob.JobName,
+            TimeSpan.FromHours(6));
+        services.AddScheduledJob<SendDueRemindersJob>(
+            configuration,
+            SendDueRemindersJob.JobName,
+            TimeSpan.FromHours(1));
+
+        services.AddSingleton<ScheduledJobRunner>();
+        services.AddHostedService<ScheduledJobsService>();
+
+        // Correos
+        var emailJob = BackgroundJobOptions.Read(
+            configuration,
+            PendingEmailsService.JobName,
+            TimeSpan.FromHours(6));
+
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddSingleton<EmailQueue>();
+        services.AddSingleton<IEmailQueue>(provider =>
+            provider.GetRequiredService<EmailQueue>());
+        services.AddSingleton<PendingEmailSender>();
+        services.AddHostedService(provider =>
+            ActivatorUtilities.CreateInstance<PendingEmailsService>(provider, emailJob));
     }
 }

@@ -8,26 +8,43 @@ import { listLatestNotifications } from "@/actions/notifications-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useRealtimeReload } from "@/hooks/use-realtime";
 import type { ActionResult } from "@/lib/api/action-result";
 import type { LatestNotifications } from "@/lib/api/notifications";
 import LatestNotificationsPanel from "./notifications-popover/latest-notifications-panel";
 
 /**
- * Abre las notificaciones más recientes. `unread` falta si no se pudo cargar. Con `loading` no se
+ * Abre las notificaciones más recientes. `counter` falta si no se pudo cargar. Con `loading` no se
  * puede abrir, porque la campana definitiva la reemplaza y cerraría el Popover.
  */
 export default function NotificationsBell({
-  unread = 0,
+  counter,
   loading = false,
 }: {
-  unread?: number;
+  /** Un objeto nuevo en cada carga, para distinguirla aunque el número sea el mismo. */
+  counter?: { unread: number };
   loading?: boolean;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [latest, setLatest] = useState<ActionResult<LatestNotifications> | null>(null);
+  // El que llega por tiempo real vale hasta que el servidor envía otro.
+  const [live, setLive] = useState({ counter, unread: counter?.unread ?? 0 });
+  if (live.counter !== counter) setLive({ counter, unread: counter?.unread ?? 0 });
+  const { unread } = live;
   const label = unread === 0 ? "Notificaciones" : `Notificaciones, ${unread} sin leer`;
+
+  // Sin `router.refresh()`, para no volver a pedir toda la página por cada notificación.
+  useRealtimeReload(
+    ({ type }) => type === "notifications" || type === "resync",
+    async () => {
+      const result = await listLatestNotifications().catch(() => null);
+      if (!result?.ok) return;
+      setLatest(result);
+      setLive((current) => ({ ...current, unread: result.data.unread }));
+    },
+  );
 
   async function load() {
     const result = await listLatestNotifications().catch(() => ({

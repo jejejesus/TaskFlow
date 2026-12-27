@@ -42,6 +42,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useProjectAssignees } from "@/hooks/use-project-assignees";
 import { useOpenKey } from "@/hooks/use-open-key";
 import { useProjectLists } from "@/hooks/use-project-lists";
+import { useRealtimeEvents, useRefreshHold } from "@/hooks/use-realtime";
 import { useStatusOptions } from "@/hooks/use-status-options";
 import { findEquivalentStatus, getTaskStatus, type StatusOption } from "@/lib/api/statuses";
 import type { ProjectResponse } from "@/lib/api/projects";
@@ -93,6 +94,7 @@ export default function TaskFormDrawer({
 }) {
   const isMobile = useIsMobile();
   const formKey = useOpenKey(open);
+  useRefreshHold(open);
   const [saving, setSaving] = useState(false);
   const shownParent = task ? getParent(task) : (parent ?? null);
   const noun = shownParent ? "subtarea" : "tarea";
@@ -179,6 +181,13 @@ function TaskForm({
   const [error, setError] = useState<string | null>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
   const [finishOpen, setFinishOpen] = useState(false);
+  const [changedByOthers, setChangedByOthers] = useState(false);
+
+  useRealtimeEvents((event) => {
+    if (task && !saving && event.type === "task" && event.taskId === task.id) {
+      setChangedByOthers(true);
+    }
+  });
 
   useEffect(() => {
     let ignore = false;
@@ -305,6 +314,18 @@ function TaskForm({
             <Alert variant="destructive" role="alert">
               <AlertTitle>No se pudo guardar la tarea</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          {task && changedByOthers && (
+            <Alert role="status">
+              <AlertTitle>Hay cambios en esta {parent ? "subtarea" : "tarea"}</AlertTitle>
+              <AlertDescription>
+                Si guardas, se reemplazarán con lo que ves aquí.{" "}
+                <a href={`/tasks/${task.id}`} target="_blank">
+                  Ver los cambios en otra pestaña
+                </a>
+              </AlertDescription>
             </Alert>
           )}
 

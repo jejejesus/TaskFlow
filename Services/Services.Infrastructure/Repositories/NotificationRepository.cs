@@ -11,15 +11,26 @@ public sealed class NotificationRepository(
     AppDbContext dbContext
 ) : INotificationRepository
 {
-    public async Task AddAsync(
+    public Task AddAsync(
         Notification notification,
+        PendingEmail? email,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(notification);
 
-        await dbContext.Notifications.AddAsync(
-            notification,
+        return AddRangeAsync(
+            [notification],
+            email is null ? [] : [email],
             cancellationToken);
+    }
+
+    public async Task AddRangeAsync(
+        IReadOnlyCollection<Notification> notifications,
+        IReadOnlyCollection<PendingEmail> emails,
+        CancellationToken cancellationToken = default)
+    {
+        dbContext.Notifications.AddRange(notifications);
+        dbContext.PendingEmails.AddRange(emails);
 
         try
         {
@@ -134,6 +145,16 @@ public sealed class NotificationRepository(
             .FirstOrDefaultAsync(
                 preferences => preferences.UserId == userId,
                 cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<NotificationPreference>> GetPreferencesAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.NotificationPreferences
+            .AsNoTracking()
+            .Where(preferences => userIds.Contains(preferences.UserId))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task AddPreferencesAsync(

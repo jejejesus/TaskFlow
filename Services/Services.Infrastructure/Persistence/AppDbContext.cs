@@ -11,6 +11,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<TaskAssignee> TaskAssignees => Set<TaskAssignee>();
 
+    public DbSet<TaskFollower> TaskFollowers => Set<TaskFollower>();
+
+    public DbSet<TaskDueReminder> TaskDueReminders => Set<TaskDueReminder>();
+
     public DbSet<TaskComment> TaskComments => Set<TaskComment>();
 
     public DbSet<CommentReaction> CommentReactions => Set<CommentReaction>();
@@ -44,6 +48,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
 
+    public DbSet<ScheduledJob> ScheduledJobs => Set<ScheduledJob>();
+
+    public DbSet<PendingEmail> PendingEmails => Set<PendingEmail>();
+
     public DbSet<AuditLogEntry> AuditLogEntries => Set<AuditLogEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -52,6 +60,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
         modelBuilder.ApplyConfiguration(new TaskItemConfiguration());
         modelBuilder.ApplyConfiguration(new TaskAssigneeConfiguration());
+        modelBuilder.ApplyConfiguration(new TaskFollowerConfiguration());
+        modelBuilder.ApplyConfiguration(new TaskDueReminderConfiguration());
         modelBuilder.ApplyConfiguration(new TaskCommentConfiguration());
         modelBuilder.ApplyConfiguration(new CommentReactionConfiguration());
         modelBuilder.ApplyConfiguration(new CommentImageConfiguration());
@@ -70,5 +80,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             new NotificationPreferenceConfiguration());
         modelBuilder.ApplyConfiguration(new AuditLogEntryConfiguration());
         modelBuilder.ApplyConfiguration(new StoredFileConfiguration());
+        modelBuilder.ApplyConfiguration(new ScheduledJobConfiguration());
+        modelBuilder.ApplyConfiguration(new PendingEmailConfiguration());
     }
 }

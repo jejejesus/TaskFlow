@@ -231,6 +231,11 @@ public sealed class UserService(
             ChangeProfilePhoto(user, request.ProfilePhotoUrl.Value);
         }
 
+        if (request.TimeZone.HasValue)
+        {
+            ChangeTimeZone(user, request.TimeZone.Value);
+        }
+
         var newPassword = request.NewPassword.HasValue
             ? request.NewPassword.Value
             : (request.Password.HasValue ? request.Password.Value : null);
@@ -462,6 +467,18 @@ public sealed class UserService(
         }
     }
 
+    private static void ChangeTimeZone(User user, string? timeZone)
+    {
+        try
+        {
+            user.ChangeTimeZone(timeZone ?? string.Empty);
+        }
+        catch (ArgumentException)
+        {
+            throw new ValidationException("La zona horaria no es válida.");
+        }
+    }
+
     // Aquí la foto solo se conserva o se quita; las nuevas se suben como archivo.
     // Si era un archivo de TaskFlow, lo elimina la limpieza periódica.
     private static void ChangeProfilePhoto(User user, string? photo)
@@ -498,6 +515,7 @@ public sealed class UserService(
             Email: user.Email.Value,
             PhoneNumber: user.PhoneNumber?.Value,
             ProfilePhotoUrl: user.ProfilePhotoUrl?.Value,
+            TimeZone: user.TimeZone,
             CreatedAt: user.CreatedAt,
             UpdatedAt: user.UpdatedAt);
     }

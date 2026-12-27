@@ -48,4 +48,19 @@ public interface INotificationService
         Guid? projectId = null,
         Guid? taskId = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Guarda el mismo aviso para varias personas, con sus correos. Se puede llamar dentro de una
+    /// transacción; al confirmarla hay que llamar a <see cref="Deliver"/>.
+    /// </summary>
+    Task AddAsync(
+        IReadOnlyCollection<Guid> recipientUserIds,
+        NewNotification content,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Hace llegar lo que guardó <see cref="AddAsync"/>: actualiza la campana de quienes tienen
+    /// TaskFlow abierto y empieza a enviar los correos, si hubo.
+    /// </summary>
+    void Deliver();
 }

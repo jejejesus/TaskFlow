@@ -358,4 +358,30 @@ public class UserServiceTests
             p => p.Name.Contains("Password", StringComparison.OrdinalIgnoreCase)
                 || p.Name.Contains("Hash", StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public async Task Patch_saves_the_time_zone_and_keeps_it_when_missing()
+    {
+        await _sut.PatchAsync(_userId, _userId, new PatchUserRequest
+        {
+            TimeZone = Optional<string>.Some("America/Mexico_City")
+        });
+        var response = await _sut.PatchAsync(_userId, _userId, new PatchUserRequest());
+
+        Assert.Equal("America/Mexico_City", response.TimeZone);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Zona/Inexistente")]
+    [InlineData("../../etc/passwd")]
+    public async Task Patch_rejects_an_invalid_time_zone(string? timeZone)
+    {
+        await Assert.ThrowsAsync<ValidationException>(() => _sut.PatchAsync(
+            _userId, _userId, new PatchUserRequest
+            {
+                TimeZone = Optional<string>.Some(timeZone!)
+            }));
+    }
 }

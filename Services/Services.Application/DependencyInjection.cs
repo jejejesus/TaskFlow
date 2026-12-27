@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddScoped<IProjectStatusService, ProjectStatusService>();
         services.AddScoped<IProjectListService, ProjectListService>();
         services.AddScoped<ITaskService, TaskService>();
+        services.AddScoped<ITaskFollowerService, TaskFollowerService>();
         services.AddScoped<ICommentService, CommentService>();
         services.AddScoped<ICommentImageService, CommentImageService>();
         services.AddScoped<IAttachmentService, AttachmentService>();
@@ -25,6 +26,8 @@ public static class DependencyInjection
         services.AddScoped<IActivityService, ActivityService>();
         services.AddScoped<IMentionService, MentionService>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<ITaskNotificationService, TaskNotificationService>();
+        services.AddScoped<IDueReminderService, DueReminderService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
 
         return services;
