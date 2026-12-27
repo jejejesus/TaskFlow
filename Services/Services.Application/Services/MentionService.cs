@@ -90,6 +90,72 @@ public sealed partial class MentionService(
         string? text,
         CancellationToken cancellationToken = default)
     {
+        var mentionedUserIds = await AddMentionsAsync(
+            actorUserId,
+            taskId,
+            commentId: null,
+            teamId,
+            text,
+            cancellationToken);
+
+        var safeTitle = string.IsNullOrWhiteSpace(taskTitle)
+            ? "una tarea"
+            : $"la tarea '{taskTitle.Trim()}'";
+
+        await NotifyAsync(
+            actorUserId,
+            mentionedUserIds,
+            safeTitle,
+            taskId,
+            teamId,
+            cancellationToken);
+
+        return mentionedUserIds;
+    }
+
+    public Task<IReadOnlyList<Guid>> AddCommentMentionsAsync(
+        Guid actorUserId,
+        Guid taskId,
+        Guid commentId,
+        Guid? teamId,
+        string text,
+        CancellationToken cancellationToken = default)
+    {
+        return AddMentionsAsync(
+            actorUserId,
+            taskId,
+            commentId,
+            teamId,
+            text,
+            cancellationToken);
+    }
+
+    public Task NotifyCommentMentionsAsync(
+        Guid actorUserId,
+        IReadOnlyList<Guid> mentionedUserIds,
+        Guid taskId,
+        string taskTitle,
+        Guid? teamId,
+        CancellationToken cancellationToken = default)
+    {
+        return NotifyAsync(
+            actorUserId,
+            mentionedUserIds,
+            $"un comentario de la tarea '{taskTitle}'",
+            taskId,
+            teamId,
+            cancellationToken);
+    }
+
+    /// <summary>Devuelve solo a quienes no estaban mencionados en esa tarea o comentario.</summary>
+    private async Task<IReadOnlyList<Guid>> AddMentionsAsync(
+        Guid actorUserId,
+        Guid taskId,
+        Guid? commentId,
+        Guid? teamId,
+        string? text,
+        CancellationToken cancellationToken)
+    {
         ValidateIdentifiers(actorUserId, taskId);
 
         if (!teamId.HasValue || string.IsNullOrWhiteSpace(text))
@@ -108,10 +174,12 @@ public sealed partial class MentionService(
                 "No perteneces al equipo de este proyecto.");
         }
 
-        var actor = await userRepository.GetByIdAsync(
-            actorUserId,
-            cancellationToken)
-            ?? throw new NotFoundException("El usuario no existe.");
+        var handles = ExtractMentionHandles(text);
+
+        if (handles.Count == 0)
+        {
+            return Array.Empty<Guid>();
+        }
 
         var memberships = await teamRepository.GetMembersAsync(
             teamId.Value,
@@ -121,41 +189,16 @@ public sealed partial class MentionService(
             memberships.Select(item => item.UserId).ToList(),
             cancellationToken);
 
-        var handles = ExtractMentionHandles(text);
-
-        if (handles.Count == 0)
-        {
-            return Array.Empty<Guid>();
-        }
-
-        var mentionedUserIds = new HashSet<Guid>();
-
-        foreach (var handle in handles)
-        {
-            foreach (var user in users)
-            {
-                if (user.Id == actorUserId || !MatchesHandle(user, handle))
-                {
-                    continue;
-                }
-
-                mentionedUserIds.Add(user.Id);
-            }
-        }
-
-        if (mentionedUserIds.Count == 0)
-        {
-            return Array.Empty<Guid>();
-        }
-
         var createdMentions = new List<UserMention>();
-        var notifiedUserIds = new List<Guid>();
 
-        foreach (var mentionedUserId in mentionedUserIds)
+        foreach (var user in users)
         {
-            if (await mentionRepository.ExistsAsync(
+            if (user.Id == actorUserId
+                || !handles.Any(handle => MatchesHandle(user, handle))
+                || await mentionRepository.ExistsAsync(
                     taskId,
-                    mentionedUserId,
+                    commentId,
+                    user.Id,
                     cancellationToken))
             {
                 continue;
@@ -163,41 +206,53 @@ public sealed partial class MentionService(
 
             createdMentions.Add(UserMention.Create(
                 taskId,
-                mentionedUserId,
+                user.Id,
                 actorUserId,
-                teamId));
-
-            notifiedUserIds.Add(mentionedUserId);
-        }
-
-        if (createdMentions.Count == 0)
-        {
-            return Array.Empty<Guid>();
+                teamId,
+                commentId: commentId));
         }
 
         await mentionRepository.AddRangeAsync(
             createdMentions,
             cancellationToken);
 
-        var actorName = actor.FullName?.FullName ?? actor.Email.Value;
-        var safeTitle = string.IsNullOrWhiteSpace(taskTitle)
-            ? "una tarea"
-            : $"la tarea '{taskTitle.Trim()}'";
+        return createdMentions
+            .Select(mention => mention.MentionedUserId)
+            .ToList();
+    }
 
-        foreach (var mentionedUserId in notifiedUserIds)
+    /// <summary><paramref name="place"/> completa la frase "te mencionó en".</summary>
+    private async Task NotifyAsync(
+        Guid actorUserId,
+        IReadOnlyList<Guid> mentionedUserIds,
+        string place,
+        Guid taskId,
+        Guid? teamId,
+        CancellationToken cancellationToken)
+    {
+        if (mentionedUserIds.Count == 0)
+        {
+            return;
+        }
+
+        var actor = await userRepository.GetByIdAsync(
+            actorUserId,
+            cancellationToken)
+            ?? throw new NotFoundException("El usuario no existe.");
+        var actorName = actor.FullName?.FullName ?? actor.Email.Value;
+
+        foreach (var mentionedUserId in mentionedUserIds)
         {
             await notificationService.CreateAsync(
                 recipientUserId: mentionedUserId,
                 type: NotificationType.Mention,
                 title: "Te mencionaron",
-                message: $"{actorName} te mencionó en {safeTitle}.",
+                message: $"{actorName} te mencionó en {place}.",
                 actorUserId: actorUserId,
                 teamId: teamId,
                 taskId: taskId,
                 cancellationToken: cancellationToken);
         }
-
-        return notifiedUserIds;
     }
 
     private static IReadOnlyList<string> ExtractMentionHandles(string text)
@@ -306,6 +361,7 @@ public sealed partial class MentionService(
         return new UserMentionResponse(
             Id: mention.Id,
             TaskId: mention.TaskId,
+            CommentId: mention.CommentId,
             TeamId: mention.TeamId,
             MentionedUserId: mention.MentionedUserId,
             MentionedUserName: mentionedUser?.FullName?.FullName

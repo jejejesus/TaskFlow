@@ -1,6 +1,6 @@
 # TaskFlow Services
 
-API REST de TaskFlow, hecha con ASP.NET Core 10, Entity Framework Core y PostgreSQL. Gestiona cuentas, tareas, proyectos, equipos, menciones, notificaciones, actividad y auditoría.
+API REST de TaskFlow, hecha con ASP.NET Core 10, Entity Framework Core y PostgreSQL. Gestiona cuentas, tareas, proyectos, equipos, comentarios, menciones, notificaciones, actividad y auditoría.
 
 ## Estructura
 
@@ -107,6 +107,8 @@ Las tareas y los proyectos personales solo los ve su dueño. Cuando un proyecto 
 | Ver proyectos y tareas del equipo | Sí | Sí | Sí |
 | Crear, editar y eliminar proyectos y tareas | Sí | Sí | No |
 | Ser responsable de tareas | Sí | Sí | No |
+| Comentar y reaccionar; editar y eliminar los comentarios propios | Sí | Sí | No |
+| Eliminar comentarios de otras personas | Sí | No | No |
 | Crear, renombrar, ordenar y eliminar listas | Sí | Sí | No |
 | Configurar los estatus de los proyectos | Sí | No | No |
 | Administrar el equipo, integrantes e invitaciones | Sí | No | No |
@@ -140,7 +142,13 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `PUT` | `/api/tasks/{id}` | Actualizar una tarea, sus responsables, moverla de lista o proyecto, o convertirla en subtarea |
 | `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus, con `statusId` o con el grupo en `status` |
 | `DELETE` | `/api/tasks/{id}` | Eliminar una tarea y sus subtareas |
-| `GET` | `/api/tasks/{taskId}/mentions` | Listar las menciones de una tarea |
+| `GET` | `/api/tasks/{taskId}/mentions` | Listar las menciones de una tarea y de sus comentarios |
+| `GET` | `/api/tasks/{taskId}/comments` | Listar los comentarios, del más reciente al más antiguo |
+| `POST` | `/api/tasks/{taskId}/comments` | Comentar una tarea |
+| `PUT` | `/api/tasks/{taskId}/comments/{commentId}` | Editar un comentario propio |
+| `DELETE` | `/api/tasks/{taskId}/comments/{commentId}` | Eliminar un comentario |
+| `POST` | `/api/tasks/{taskId}/comments/{commentId}/reactions` | Reaccionar con un emoji |
+| `DELETE` | `/api/tasks/{taskId}/comments/{commentId}/reactions?emoji=` | Quitar una reacción propia |
 
 ### Proyectos
 
@@ -257,6 +265,16 @@ Al crear o editar una tarea, `assigneeIds` indica quiénes son sus responsables.
 - Sin `assigneeIds`, una tarea nueva de equipo queda sin asignar. Al editarla o moverla de proyecto, conserva a quienes todavía se pueden asignar.
 - Quien sale del equipo, o pasa a Viewer, deja de ser responsable de todas las tareas de ese equipo.
 
+### Comentarios
+
+Cualquiera con acceso a una tarea o subtarea puede leer sus comentarios.
+
+- `body` es Markdown, de hasta 5,000 caracteres. La API lo guarda como texto, así que quien lo muestre debe evitar el HTML y los enlaces peligrosos.
+- La lista acepta `pageSize`, de 1 a 100, y `cursor`. Para pedir los anteriores se envía el `nextCursor` de la última respuesta, que es `null` si no hay más.
+- `editedAt` es `null` si el texto nunca cambió. Reaccionar no lo cambia.
+- Las reacciones disponibles son 👍 👎 ❤️ 🎉 😄 😮 😢 👀. Repetir una, o quitar una que no existe, no cambia nada.
+- Eliminar un comentario es definitivo. Si un administrador elimina el de otra persona, queda en la auditoría sin su texto.
+
 ### Actualización del perfil
 
 - Con `PATCH`, los campos ausentes no cambian. `phoneNumber`, `profilePhotoUrl` y `secondSurname` se borran al enviarlos como `null`.
@@ -266,6 +284,8 @@ Al crear o editar una tarea, `assigneeIds` indica quiénes son sus responsables.
 ### Menciones
 
 Al crear o editar una tarea de un proyecto de equipo, `@usuario` en el título o la descripción notifica al integrante. El identificador es la parte del correo anterior a la arroba.
+
+En los comentarios funciona igual, y avisa aunque la persona ya esté mencionada en la tarea o en otro comentario. Al editar un comentario solo se avisa a quienes no estaban mencionados en él.
 
 ## Licencia
 

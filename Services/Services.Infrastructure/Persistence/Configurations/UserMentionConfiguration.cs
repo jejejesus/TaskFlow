@@ -32,13 +32,28 @@ public sealed class UserMentionConfiguration
         {
             mention.TaskId,
             mention.MentionedUserId
-        }).IsUnique();
+        })
+            .IsUnique()
+            .HasFilter("\"CommentId\" IS NULL");
+
+        builder.HasIndex(mention => new
+        {
+            mention.CommentId,
+            mention.MentionedUserId
+        })
+            .IsUnique()
+            .HasFilter("\"CommentId\" IS NOT NULL");
 
         builder.HasIndex(mention => mention.MentionedUserId);
 
         builder.HasOne(mention => mention.Task)
             .WithMany()
             .HasForeignKey(mention => mention.TaskId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne<TaskComment>()
+            .WithMany()
+            .HasForeignKey(mention => mention.CommentId)
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne(mention => mention.Team)

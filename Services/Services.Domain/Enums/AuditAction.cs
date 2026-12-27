@@ -17,5 +17,6 @@ public enum AuditAction
     TaskCreated = 13,
     TaskUpdated = 14,
     TaskDeleted = 15,
-    NotificationPreferencesUpdated = 16
+    NotificationPreferencesUpdated = 16,
+    CommentDeleted = 17
 }

@@ -128,7 +128,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 
 ### Colaboración
 
-- [ ] Comentarios con Markdown, menciones, edición y reacciones.
+- [x] Comentarios con Markdown, menciones, edición y reacciones.
 - [ ] Archivos adjuntos.
 - [ ] Seguidores de una tarea.
 - [ ] Historial de cambios por campo.

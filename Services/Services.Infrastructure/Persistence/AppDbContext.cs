@@ -11,6 +11,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<TaskAssignee> TaskAssignees => Set<TaskAssignee>();
 
+    public DbSet<TaskComment> TaskComments => Set<TaskComment>();
+
+    public DbSet<CommentReaction> CommentReactions => Set<CommentReaction>();
+
     public DbSet<Project> Projects => Set<Project>();
 
     public DbSet<ProjectStatus> ProjectStatuses => Set<ProjectStatus>();
@@ -42,6 +46,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
         modelBuilder.ApplyConfiguration(new TaskItemConfiguration());
         modelBuilder.ApplyConfiguration(new TaskAssigneeConfiguration());
+        modelBuilder.ApplyConfiguration(new TaskCommentConfiguration());
+        modelBuilder.ApplyConfiguration(new CommentReactionConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectStatusConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectListConfiguration());

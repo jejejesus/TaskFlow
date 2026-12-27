@@ -16,6 +16,9 @@ public sealed class FakeTaskRepository : ITaskRepository
     /// <summary>Al agregar una tarea se carga su creador, como en la base de datos.</summary>
     public List<User> Users { get; } = new();
 
+    /// <summary>Personas que también pueden ver las tareas, por ser del equipo.</summary>
+    public HashSet<Guid> TeamUserIds { get; } = new();
+
     public Task<T> RunExclusiveAsync<T>(IReadOnlyCollection<Guid> taskIds, Func<Task<T>> action, CancellationToken cancellationToken = default)
         => action();
 
@@ -43,7 +46,7 @@ public sealed class FakeTaskRepository : ITaskRepository
         => Task.FromResult<IReadOnlyList<TaskItem>>(Tasks.Where(t => t.UserId == userId).ToList());
 
     public Task<TaskItem?> GetByIdAsync(Guid taskId, Guid userId, CancellationToken cancellationToken = default)
-        => Task.FromResult(Tasks.FirstOrDefault(t => t.Id == taskId && t.UserId == userId));
+        => Task.FromResult(Tasks.FirstOrDefault(t => t.Id == taskId && (t.UserId == userId || TeamUserIds.Contains(userId))));
 
     public Task UpdateAsync(TaskItem task, CancellationToken cancellationToken = default)
     {
