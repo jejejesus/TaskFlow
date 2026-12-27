@@ -6,5 +6,4 @@ public sealed record RegisterRequest(
     string Name,
     string FirstSurname,
     string? SecondSurname = null,
-    string? PhoneNumber = null,
-    string? ProfilePhotoUrl = null);
+    string? PhoneNumber = null);

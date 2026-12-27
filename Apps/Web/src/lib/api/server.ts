@@ -52,7 +52,8 @@ function apiBaseUrl(): string {
   return base.endsWith("/api") ? base : `${base}/api`;
 }
 
-export async function serverApiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** Llama a la API con la sesión de la persona y devuelve la respuesta sin leerla. */
+export async function serverApiRequest(path: string, init: RequestInit = {}): Promise<Response> {
   const token = (await cookies()).get("auth_token")?.value;
   if (!token) throw new ApiError(401, "Tu sesión ha expirado.");
 
@@ -61,9 +62,8 @@ export async function serverApiFetch<T>(path: string, init: RequestInit = {}): P
   headers.set("Authorization", `Bearer ${token}`);
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
 
-  let response: Response;
   try {
-    response = await fetchServerApi(`${apiBaseUrl()}${path}`, {
+    return await fetchServerApi(`${apiBaseUrl()}${path}`, {
       ...init,
       headers,
       cache: "no-store",
@@ -71,7 +71,10 @@ export async function serverApiFetch<T>(path: string, init: RequestInit = {}): P
   } catch {
     throw new ApiError(0, "No se pudo conectar con el servidor.");
   }
-  return parseApiResponse<T>(response);
+}
+
+export async function serverApiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return parseApiResponse<T>(await serverApiRequest(path, init));
 }
 
 async function listAllTaskPages(

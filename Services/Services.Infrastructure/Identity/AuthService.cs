@@ -85,26 +85,11 @@ public sealed class AuthService(
             }
         }
 
-        ProfilePhotoUrl? profilePhotoUrl = null;
-
-        if (!string.IsNullOrWhiteSpace(request.ProfilePhotoUrl))
-        {
-            try
-            {
-                profilePhotoUrl = ProfilePhotoUrl.Create(request.ProfilePhotoUrl);
-            }
-            catch (ArgumentException exception)
-            {
-                throw new ValidationException(exception.Message);
-            }
-        }
-
         var user = User.Create(
             email,
             passwordHasher.Hash(password.Value),
             fullName,
-            phoneNumber,
-            profilePhotoUrl);
+            phoneNumber);
 
         await userRepository.AddAsync(user, cancellationToken);
 

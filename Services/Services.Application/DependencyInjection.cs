@@ -17,6 +17,8 @@ public static class DependencyInjection
         services.AddScoped<ITaskService, TaskService>();
         services.AddScoped<ICommentService, CommentService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
+        services.AddScoped<IStoredFileService, StoredFileService>();
         services.AddScoped<ITeamService, TeamService>();
         services.AddScoped<IActivityService, ActivityService>();
         services.AddScoped<IMentionService, MentionService>();

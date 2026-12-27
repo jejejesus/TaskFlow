@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
@@ -12,6 +13,7 @@ using Services.Infrastructure.Identity;
 using Services.Infrastructure.Persistence;
 using Services.Infrastructure.Repositories;
 using Services.Infrastructure.Security;
+using Services.Infrastructure.Storage;
 using System.IdentityModel.Tokens.Jwt;
 
 namespace Services.Infrastructure;
@@ -110,6 +112,8 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
 
+        services.AddFileStorage(configuration);
+
         // Repositories
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IProjectStatusRepository, ProjectStatusRepository>();
@@ -122,7 +126,41 @@ public static class DependencyInjection
         services.AddScoped<IMentionRepository, MentionRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<IStoredFileRepository, StoredFileRepository>();
 
         return services;
+    }
+
+    private static void AddFileStorage(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var options = configuration
+            .GetSection(StorageOptions.SectionName)
+            .Get<StorageOptions>()
+            ?? new StorageOptions();
+
+        if (options.Provider == StorageProvider.S3)
+        {
+            var missingKeys = options.S3.GetMissingKeys();
+
+            if (missingKeys.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"Falta configurar el bucket: {string.Join(", ", missingKeys)}.");
+            }
+
+            services.AddSingleton<IFileStorage>(_ => new S3FileStorage(options.S3));
+        }
+        else
+        {
+            services.AddSingleton<IFileStorage>(provider => new LocalFileStorage(
+                Path.Combine(
+                    provider.GetRequiredService<IHostEnvironment>().ContentRootPath,
+                    options.LocalPath)));
+        }
+
+        services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
+        services.AddHostedService<UnusedFilesCleaner>();
     }
 }

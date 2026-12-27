@@ -18,7 +18,6 @@ export interface UpdateProfileRequest {
   secondSurname?: string | null;
   email?: string;
   phoneNumber?: string | null;
-  profilePhotoUrl?: string | null;
 }
 
 export interface ChangePasswordRequest {
@@ -36,7 +35,6 @@ export function toProfileValues(user: UserResponse): ProfileValues {
     secondSurname: user.secondSurname ?? "",
     email: user.email,
     phoneNumber: user.phoneNumber ?? "",
-    profilePhotoUrl: user.profilePhotoUrl ?? "",
   };
 }
 
@@ -47,8 +45,18 @@ export const PROFILE_MAX_LENGTHS: Record<keyof ProfileValues, number> = {
   secondSurname: 40,
   email: 254,
   phoneNumber: 32,
-  profilePhotoUrl: 2048,
 };
+
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+/** Explica por qué no se puede subir el archivo, o devuelve null si se puede. */
+export function getPhotoError(file: File): string | null {
+  if (!PHOTO_TYPES.includes(file.type)) return "La foto debe ser una imagen JPEG, PNG o WebP.";
+  if (file.size === 0) return "El archivo está vacío.";
+  if (file.size > PHOTO_MAX_BYTES) return "La foto no puede superar los 5 MB.";
+  return null;
+}
 
 export const PASSWORD_MAX_LENGTH = 128;
 

@@ -4,6 +4,8 @@ public sealed record ProfilePhotoUrl
 {
     public const int MaxLength = 2048;
 
+    private const string StoredFilePrefix = "/media/";
+
     public string Value { get; }
 
     private ProfilePhotoUrl(string value)
@@ -39,22 +41,35 @@ public sealed record ProfilePhotoUrl
         return new ProfilePhotoUrl(normalized);
     }
 
+    /// <summary>Ruta con la que la web muestra un archivo guardado en TaskFlow.</summary>
+    public static ProfilePhotoUrl ForStoredFile(Guid fileId)
+    {
+        return new ProfilePhotoUrl($"{StoredFilePrefix}{fileId:D}");
+    }
+
+    /// <summary>Archivo guardado al que apunta, o null si la foto es externa.</summary>
+    public Guid? StoredFileId =>
+        Value.StartsWith(StoredFilePrefix, StringComparison.Ordinal)
+        && Guid.TryParseExact(Value[StoredFilePrefix.Length..], "D", out var id)
+            ? id
+            : null;
+
     private static bool IsValidPhotoReference(string value)
     {
-        // URL absoluta http/https.
-        if (Uri.TryCreate(value, UriKind.Absolute, out var absoluteUri))
-        {
-            return absoluteUri.Scheme == Uri.UriSchemeHttp
-                || absoluteUri.Scheme == Uri.UriSchemeHttps;
-        }
-
-        // Ruta relativa (p. ej. /uploads/foto.png).
+        // Ruta relativa (p. ej. /media/...). Se revisa antes que la URL absoluta
+        // porque en Linux .NET la interpreta como un archivo local. "//sitio" y
+        // "/\sitio" se rechazan: el navegador los trata como otro sitio.
         if (value.StartsWith('/'))
         {
-            return !value.Contains("..", StringComparison.Ordinal);
+            return !value.StartsWith("//", StringComparison.Ordinal)
+                && !value.StartsWith("/\\", StringComparison.Ordinal)
+                && !value.Contains("..", StringComparison.Ordinal);
         }
 
-        return false;
+        // URL absoluta http/https.
+        return Uri.TryCreate(value, UriKind.Absolute, out var absoluteUri)
+            && (absoluteUri.Scheme == Uri.UriSchemeHttp
+                || absoluteUri.Scheme == Uri.UriSchemeHttps);
     }
 
     public override string ToString() => Value;

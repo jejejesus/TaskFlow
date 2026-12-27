@@ -1,0 +1,128 @@
+using Amazon.Runtime;
+using Amazon.S3;
+using Amazon.S3.Model;
+using Services.Application.Exceptions;
+using Services.Application.Interfaces.Services;
+
+namespace Services.Infrastructure.Storage;
+
+/// <summary>Guarda los archivos en un bucket compatible con S3.</summary>
+public sealed class S3FileStorage : IFileStorage, IDisposable
+{
+    private readonly AmazonS3Client _client;
+    private readonly string _bucket;
+
+    public S3FileStorage(S3StorageOptions options)
+    {
+        _bucket = options.Bucket!;
+        _client = new AmazonS3Client(
+            new BasicAWSCredentials(options.AccessKey, options.SecretKey),
+            new AmazonS3Config
+            {
+                ServiceURL = options.ServiceUrl,
+                AuthenticationRegion = options.Region,
+                ForcePathStyle = options.ForcePathStyle,
+                // Los servicios compatibles no siempre aceptan los checksums que
+                // el SDK agrega de forma predeterminada.
+                RequestChecksumCalculation =
+                    RequestChecksumCalculation.WHEN_REQUIRED,
+                ResponseChecksumValidation =
+                    ResponseChecksumValidation.WHEN_REQUIRED,
+                Timeout = TimeSpan.FromSeconds(15),
+                MaxErrorRetry = 2
+            });
+    }
+
+    public Task SaveAsync(
+        string key,
+        byte[] content,
+        string contentType,
+        CancellationToken cancellationToken = default)
+    {
+        return RunAsync(async () =>
+        {
+            using var stream = new MemoryStream(content, writable: false);
+
+            await _client.PutObjectAsync(
+                new PutObjectRequest
+                {
+                    BucketName = _bucket,
+                    Key = key,
+                    InputStream = stream,
+                    ContentType = contentType,
+                    // El envío por partes firmadas no es parte de lo que todos aceptan.
+                    UseChunkEncoding = false
+                },
+                cancellationToken);
+
+            return true;
+        }, cancellationToken);
+    }
+
+    public Task<Stream?> OpenReadAsync(
+        string key,
+        CancellationToken cancellationToken = default)
+    {
+        return RunAsync(async () =>
+        {
+            try
+            {
+                var response = await _client.GetObjectAsync(
+                    _bucket,
+                    key,
+                    cancellationToken);
+
+                return response.ResponseStream;
+            }
+            catch (AmazonS3Exception exception)
+                when (exception.ErrorCode == "NoSuchKey")
+            {
+                return (Stream?)null;
+            }
+        }, cancellationToken);
+    }
+
+    public Task DeleteAsync(
+        string key,
+        CancellationToken cancellationToken = default)
+    {
+        return RunAsync(async () =>
+        {
+            try
+            {
+                await _client.DeleteObjectAsync(_bucket, key, cancellationToken);
+            }
+            catch (AmazonS3Exception exception)
+                when (exception.ErrorCode == "NoSuchKey")
+            {
+                // Ya no existe.
+            }
+
+            return true;
+        }, cancellationToken);
+    }
+
+    public void Dispose()
+    {
+        _client.Dispose();
+    }
+
+    private static async Task<T> RunAsync<T>(
+        Func<Task<T>> action,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await action();
+        }
+        catch (Exception exception)
+            when (!cancellationToken.IsCancellationRequested
+                && exception is AmazonClientException
+                    or HttpRequestException
+                    or IOException
+                    or OperationCanceledException)
+        {
+            throw new StorageUnavailableException(exception);
+        }
+    }
+}
