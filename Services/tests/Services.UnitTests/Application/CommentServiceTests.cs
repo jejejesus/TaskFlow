@@ -19,6 +19,7 @@ public class CommentServiceTests
     private readonly FakeActivityRepository _activityRepository = new();
     private readonly FakeAuditLogRepository _auditLogRepository = new();
     private readonly FakeNotificationRepository _notificationRepository = new();
+    private readonly FakeEmailQueue _emailQueue = new();
     private readonly FakeStoredFileRepository _fileRepository = new();
     private readonly FakeTaskFollowerRepository _followerRepository;
     private readonly MentionService _mentionService;
@@ -35,15 +36,16 @@ public class CommentServiceTests
     {
         _commentRepository = new FakeCommentRepository(_userRepository);
         _followerRepository = new FakeTaskFollowerRepository(_teamRepository);
+        var notificationService = new NotificationService(
+            _notificationRepository,
+            _userRepository,
+            _emailQueue);
         _mentionService = new MentionService(
             _mentionRepository,
             _teamRepository,
             _taskRepository,
             _userRepository,
-            new NotificationService(
-                _notificationRepository,
-                _userRepository,
-                new FakeEmailQueue()));
+            notificationService);
         _sut = new CommentService(
             _commentRepository,
             _taskRepository,
@@ -51,6 +53,10 @@ public class CommentServiceTests
             _fileRepository,
             new TaskFollowerService(_followerRepository, _taskRepository),
             _mentionService,
+            new TaskNotificationService(
+                notificationService,
+                _followerRepository,
+                _userRepository),
             new ActivityService(_activityRepository, _teamRepository),
             new AuditLogService(_auditLogRepository, _teamRepository));
 
@@ -350,6 +356,60 @@ public class CommentServiceTests
 
         var notification = Assert.Single(_notificationRepository.Notifications);
         Assert.Equal(_otherMemberId, notification.UserId);
+    }
+
+    private void Follow(params Guid[] userIds)
+    {
+        foreach (var userId in userIds)
+        {
+            var follower = TaskFollower.Create(_task.Id, userId);
+            follower.SetFollowing(true);
+            _followerRepository.Followers.Add(follower);
+        }
+    }
+
+    [Fact]
+    public async Task Comment_notifies_followers_but_not_its_author()
+    {
+        Follow(_adminId, _memberId, _viewerId);
+        _followerRepository.Followers[0].SetFollowing(false);
+
+        await CommentAsync(_memberId, "Texto privado");
+
+        var notification = Assert.Single(_notificationRepository.Notifications);
+        Assert.Equal(_viewerId, notification.UserId);
+        Assert.Equal(NotificationType.TaskComment, notification.Type);
+        Assert.Equal(_task.Id, notification.TaskId);
+        Assert.Equal("María Pérez comentó en la tarea 'Tarea'.", notification.Message);
+        Assert.Single(_notificationRepository.Emails);
+        Assert.Equal(1, _emailQueue.AddedCount);
+    }
+
+    [Fact]
+    public async Task Mentioned_follower_gets_only_the_mention()
+    {
+        Follow(_adminId, _otherMemberId);
+
+        await CommentAsync(_memberId, "Hola @carlos");
+
+        Assert.Equal(
+            [(_adminId, NotificationType.Mention), (_otherMemberId, NotificationType.TaskComment)],
+            _notificationRepository.Notifications.Select(item => (item.UserId, item.Type)));
+        Assert.Equal(1, _emailQueue.AddedCount);
+    }
+
+    [Fact]
+    public async Task Editing_or_reacting_does_not_notify_followers()
+    {
+        var comment = await CommentAsync(_memberId);
+        Follow(_adminId);
+
+        await _sut.UpdateAsync(
+            _memberId, _task.Id, comment.Id, new SaveCommentRequest("Otro"));
+        await _sut.AddReactionAsync(
+            _memberId, _task.Id, comment.Id, new AddReactionRequest("👍"));
+
+        Assert.Empty(_notificationRepository.Notifications);
     }
 
     [Fact]

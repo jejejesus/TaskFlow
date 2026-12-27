@@ -132,7 +132,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 - [x] Archivos adjuntos.
 - [x] Seguidores de una tarea.
 - [ ] Historial de cambios por campo.
-- [ ] Notificar asignaciones, comentarios y fechas próximas.
+- [x] Notificar asignaciones, comentarios y fechas próximas.
 - [ ] Actualizaciones en tiempo real entre integrantes.
 
 ### Productividad

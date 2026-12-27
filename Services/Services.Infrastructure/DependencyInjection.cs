@@ -130,6 +130,7 @@ public static class DependencyInjection
         services.AddScoped<IActivityRepository, ActivityRepository>();
         services.AddScoped<IMentionRepository, MentionRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IDueReminderRepository, DueReminderRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IStoredFileRepository, StoredFileRepository>();
         services.AddScoped<IScheduledJobRepository, ScheduledJobRepository>();
@@ -184,6 +185,10 @@ public static class DependencyInjection
             configuration,
             CleanUnusedFilesJob.JobName,
             TimeSpan.FromHours(6));
+        services.AddScheduledJob<SendDueRemindersJob>(
+            configuration,
+            SendDueRemindersJob.JobName,
+            TimeSpan.FromHours(1));
 
         services.AddSingleton<ScheduledJobRunner>();
         services.AddHostedService<ScheduledJobsService>();

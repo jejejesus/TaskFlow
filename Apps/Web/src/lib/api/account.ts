@@ -7,6 +7,8 @@ export interface UserResponse {
   email: string;
   phoneNumber: string | null;
   profilePhotoUrl: string | null;
+  /** Zona del navegador, como America/Mexico_City; es null si todavía no se guarda. */
+  timeZone: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -82,6 +82,7 @@ La API hace este trabajo por su cuenta mientras está encendida. Su estado se gu
 | Nombre | Qué hace | Intervalo predeterminado |
 | --- | --- | --- |
 | `CleanUnusedFiles` | Elimina los archivos que nadie usa | Seis horas |
+| `SendDueReminders` | Avisa a los responsables de las tareas [por vencer y vencidas](#notificaciones-de-tareas) | Una hora |
 | `SendEmails` | Envía los correos de las notificaciones. Salen enseguida; el intervalo solo sirve para buscar los que dejó otra copia de la API | Seis horas |
 
 - Si una tarea falla, queda en el registro de la API y se reintenta después de 1, 5, 15 y 60 minutos, y luego cada hora, sin pasar de su intervalo.
@@ -89,7 +90,7 @@ La API hace este trabajo por su cuenta mientras está encendida. Su estado se gu
 - Con `Email:Enabled` en `false` no se guardan correos. Con `SendEmails` desactivado sí se guardan, y salen al activarlo.
 - Con varias copias de la API, solo una hace cada trabajo. Si se cae, otra lo puede retomar después de cinco minutos.
 - Un correo puede llegar dos veces si la API se cae, o el servidor de correo deja de responder, justo después de recibirlo.
-- Entre una ejecución y otra no se consulta la base de datos, para que Neon la pueda suspender. Un intervalo menor a cinco minutos la mantiene siempre activa y puede agotar las horas de cómputo del plan gratuito.
+- Entre una ejecución y otra no se consulta la base de datos, para que Neon la pueda suspender. Un intervalo menor a cinco minutos la mantiene siempre activa y puede agotar las horas de cómputo del plan gratuito. Con 0.25 CU, `SendDueReminders` gasta unas 15 horas al mes si se ejecuta cada hora, o unas 5 si lo hace cada tres.
 
 Para agregar una tarea programada, crea una clase que implemente `IScheduledJobHandler` y regístrala en `AddBackgroundWork`, en `Services.Infrastructure/DependencyInjection.cs`:
 
@@ -338,7 +339,23 @@ Quien crea una tarea, es su responsable o la comenta la sigue de forma automáti
 - Dejar de ser responsable o eliminar un comentario no cambia el seguimiento.
 - Quien sale del equipo deja de seguir todas sus tareas. Si una tarea pasa a otro equipo o a un proyecto personal, solo la siguen quienes todavía tienen acceso.
 - Las subtareas tienen sus propios seguidores.
-- Seguir una tarea todavía no envía notificaciones.
+- Quien sigue una tarea recibe una notificación por cada comentario nuevo.
+
+### Notificaciones de tareas
+
+| Qué pasa | Quién recibe el aviso |
+| --- | --- |
+| Asignan una tarea de equipo | Cada responsable nuevo |
+| Comentan una tarea | Quienes la siguen |
+| Faltan dos días o menos para la fecha límite | Sus responsables |
+| La tarea venció, desde el día siguiente a la fecha límite | Sus responsables |
+
+- Nadie recibe avisos de sus propias asignaciones o comentarios. Los de fechas llegan también a quien puso la fecha.
+- Cada cambio avisa una sola vez a cada persona. En un comentario, la mención reemplaza al aviso del comentario; al guardar una tarea, la asignación reemplaza al de la mención.
+- Los avisos de fechas se envían desde las 8 AM de cada persona, según `timeZone` en su perfil, que la web guarda sola. Sin ese dato se usa UTC.
+- Cada aviso de fecha se envía una vez por persona, tarea y fecha límite. Si la fecha cambia, se calcula con la nueva.
+- No se avisa de tareas terminadas ni de las que vencieron hace más de dos días.
+- En las preferencias de correo, `emailForAssignments`, `emailForComments` y `emailForDueDates` conservan su valor si no se envían.
 
 ### Comentarios
 
@@ -364,7 +381,7 @@ Cualquiera con acceso a una tarea o subtarea puede ver y descargar sus archivos.
 
 ### Actualización del perfil
 
-- Con `PATCH`, los campos ausentes no cambian. `phoneNumber`, `profilePhotoUrl` y `secondSurname` se borran al enviarlos como `null`.
+- Con `PATCH`, los campos ausentes no cambian. `phoneNumber`, `profilePhotoUrl` y `secondSurname` se borran al enviarlos como `null`. `timeZone` acepta un nombre de la base de datos IANA, como `America/Mexico_City`.
 - Con `PUT`, `phoneNumber` y `profilePhotoUrl` se conservan si no se envían y se borran con `null`. Si se envía algún campo del nombre, se reconstruye el nombre completo.
 - La foto se sube con `PUT /api/users/me/photo`, con la imagen JPEG, PNG o WebP como cuerpo, de hasta 5 MB y 40 megapíxeles. La API la recorta a 512 × 512 y le quita los metadatos. `profilePhotoUrl` devuelve su ruta en la web, `/media/{id}`.
 - `PUT` y `PATCH` rechazan un `profilePhotoUrl` nuevo. Las direcciones externas que ya existían se conservan.

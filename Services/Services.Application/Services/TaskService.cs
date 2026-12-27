@@ -18,7 +18,8 @@ public sealed class TaskService(
     IActivityService? activityService = null,
     IMentionService? mentionService = null,
     IAuditLogService? auditLogService = null,
-    ITaskFollowerService? followerService = null
+    ITaskFollowerService? followerService = null,
+    ITaskNotificationService? notificationService = null
 ) : ITaskService
 {
     public const int MaxSubtasksPerTask = 100;
@@ -41,6 +42,8 @@ public sealed class TaskService(
             GetTaskIds(request.ParentTaskId),
             () => SaveNewAsync(userId, request, title, description, cancellationToken),
             cancellationToken);
+
+        notificationService?.SendEmails();
 
         await RecordActivityAsync(
             userId,
@@ -70,6 +73,7 @@ public sealed class TaskService(
         await ProcessMentionsAsync(
             userId,
             task,
+            previousAssignees: [],
             teamId,
             cancellationToken);
 
@@ -150,6 +154,13 @@ public sealed class TaskService(
             ],
             cancellationToken);
 
+        await NotifyAssignedAsync(
+            userId,
+            task,
+            previousAssignees: [],
+            teamId,
+            cancellationToken);
+
         return (task, teamId);
     }
 
@@ -216,6 +227,8 @@ public sealed class TaskService(
                 () => SaveChangesAsync(userId, taskId, request, cancellationToken),
                 cancellationToken);
 
+        notificationService?.SendEmails();
+
         await RecordActivityAsync(
             userId,
             ActivityEventType.TaskUpdated,
@@ -256,6 +269,7 @@ public sealed class TaskService(
         await ProcessMentionsAsync(
             userId,
             task,
+            previousAssignees,
             teamId,
             cancellationToken);
 
@@ -417,6 +431,13 @@ public sealed class TaskService(
 
         await AddFollowersAsync(teamId, newAssignees, cancellationToken);
 
+        await NotifyAssignedAsync(
+            userId,
+            task,
+            previousAssignees,
+            teamId,
+            cancellationToken);
+
         // AssignToProject solo cambia el identificador; el teamId ya se
         // resolvió a partir del proyecto destino.
         return new UpdatedTask(
@@ -443,6 +464,32 @@ public sealed class TaskService(
     {
         return followerService?.AddAsync(teamId, followers, cancellationToken)
             ?? Task.CompletedTask;
+    }
+
+    private Task NotifyAssignedAsync(
+        Guid userId,
+        TaskItem task,
+        IReadOnlyCollection<TaskAssignee> previousAssignees,
+        Guid? teamId,
+        CancellationToken cancellationToken)
+    {
+        return notificationService?.NotifyAssignedAsync(
+                userId,
+                task,
+                teamId,
+                GetNewAssigneeIds(task, previousAssignees),
+                cancellationToken)
+            ?? Task.CompletedTask;
+    }
+
+    private static List<Guid> GetNewAssigneeIds(
+        TaskItem task,
+        IReadOnlyCollection<TaskAssignee> previousAssignees)
+    {
+        return task.Assignees
+            .Select(assignee => assignee.UserId)
+            .Except(previousAssignees.Select(assignee => assignee.UserId))
+            .ToList();
     }
 
     private sealed record UpdatedTask(
@@ -1288,9 +1335,11 @@ public sealed class TaskService(
             cancellationToken: cancellationToken);
     }
 
+    /// <summary>Los responsables nuevos ya recibieron el aviso de la asignación.</summary>
     private async Task ProcessMentionsAsync(
         Guid userId,
         TaskItem task,
+        IReadOnlyCollection<TaskAssignee> previousAssignees,
         Guid? teamId,
         CancellationToken cancellationToken)
     {
@@ -1309,6 +1358,7 @@ public sealed class TaskService(
             task.Title.Value,
             teamId,
             text,
+            GetNewAssigneeIds(task, previousAssignees),
             cancellationToken);
     }
 

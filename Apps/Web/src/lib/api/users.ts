@@ -20,6 +20,12 @@ export const getUser = {
       body: JSON.stringify(request),
     });
   },
+  saveTimeZone(timeZone: string): Promise<UserResponse> {
+    return serverApiFetch<UserResponse>("/users/me", {
+      method: "PATCH",
+      body: JSON.stringify({ timeZone }),
+    });
+  },
   /** Sube la foto de perfil o reemplaza la actual (PUT /api/users/me/photo). */
   async uploadPhoto(file: File): Promise<UserResponse> {
     return serverApiFetch<UserResponse>("/users/me/photo", {

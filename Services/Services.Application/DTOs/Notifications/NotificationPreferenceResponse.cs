@@ -6,4 +6,7 @@ public sealed record NotificationPreferenceResponse(
     bool EmailForMentions,
     bool EmailForInvitations,
     bool EmailForTeamActivity,
+    bool EmailForAssignments,
+    bool EmailForComments,
+    bool EmailForDueDates,
     DateTimeOffset UpdatedAt);

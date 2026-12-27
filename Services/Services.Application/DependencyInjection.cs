@@ -26,6 +26,8 @@ public static class DependencyInjection
         services.AddScoped<IActivityService, ActivityService>();
         services.AddScoped<IMentionService, MentionService>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<ITaskNotificationService, TaskNotificationService>();
+        services.AddScoped<IDueReminderService, DueReminderService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
 
         return services;

@@ -12,6 +12,12 @@ public sealed class NotificationPreference
 
     public bool EmailForTeamActivity { get; private set; }
 
+    public bool EmailForAssignments { get; private set; }
+
+    public bool EmailForComments { get; private set; }
+
+    public bool EmailForDueDates { get; private set; }
+
     public DateTimeOffset UpdatedAt { get; private set; }
 
     public User? User { get; private set; }
@@ -41,6 +47,9 @@ public sealed class NotificationPreference
         EmailForMentions = emailForMentions;
         EmailForInvitations = emailForInvitations;
         EmailForTeamActivity = emailForTeamActivity;
+        EmailForAssignments = true;
+        EmailForComments = true;
+        EmailForDueDates = true;
         UpdatedAt = utcNow;
     }
 
@@ -57,17 +66,24 @@ public sealed class NotificationPreference
             utcNow ?? DateTimeOffset.UtcNow);
     }
 
+    /// <summary>Las preferencias que se omiten conservan su valor.</summary>
     public void Update(
         bool emailEnabled,
         bool emailForMentions,
         bool emailForInvitations,
         bool emailForTeamActivity,
+        bool? emailForAssignments = null,
+        bool? emailForComments = null,
+        bool? emailForDueDates = null,
         DateTimeOffset? utcNow = null)
     {
         EmailEnabled = emailEnabled;
         EmailForMentions = emailForMentions;
         EmailForInvitations = emailForInvitations;
         EmailForTeamActivity = emailForTeamActivity;
+        EmailForAssignments = emailForAssignments ?? EmailForAssignments;
+        EmailForComments = emailForComments ?? EmailForComments;
+        EmailForDueDates = emailForDueDates ?? EmailForDueDates;
         UpdatedAt = utcNow ?? DateTimeOffset.UtcNow;
     }
 }

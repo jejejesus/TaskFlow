@@ -15,6 +15,8 @@ public sealed class NotificationService(
     IEmailQueue emailQueue
 ) : INotificationService
 {
+    private bool _hasNewEmails;
+
     public async Task<PagedResponse<NotificationResponse>> GetAsync(
         Guid userId,
         NotificationQuery query,
@@ -144,7 +146,10 @@ public sealed class NotificationService(
                 request.EmailEnabled,
                 request.EmailForMentions,
                 request.EmailForInvitations,
-                request.EmailForTeamActivity);
+                request.EmailForTeamActivity,
+                request.EmailForAssignments,
+                request.EmailForComments,
+                request.EmailForDueDates);
 
             await notificationRepository.AddPreferencesAsync(
                 preferences,
@@ -156,7 +161,10 @@ public sealed class NotificationService(
                 request.EmailEnabled,
                 request.EmailForMentions,
                 request.EmailForInvitations,
-                request.EmailForTeamActivity);
+                request.EmailForTeamActivity,
+                request.EmailForAssignments,
+                request.EmailForComments,
+                request.EmailForDueDates);
 
             await notificationRepository.UpdatePreferencesAsync(
                 preferences,
@@ -199,11 +207,7 @@ public sealed class NotificationService(
                 recipientUserId,
                 type,
                 cancellationToken)
-            ? PendingEmail.Create(
-                recipient.Email.Value,
-                notification.Title,
-                notification.Message,
-                notification.CreatedAt)
+            ? CreateEmail(recipient, notification)
             : null;
 
         await notificationRepository.AddAsync(
@@ -228,6 +232,81 @@ public sealed class NotificationService(
         return MapToResponse(notification);
     }
 
+    public async Task AddAsync(
+        IReadOnlyCollection<Guid> recipientUserIds,
+        NewNotification content,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        var recipients = await userRepository.GetByIdsAsync(
+            recipientUserIds,
+            cancellationToken);
+
+        if (recipients.Count == 0)
+        {
+            return;
+        }
+
+        var preferences = emailQueue.IsEnabled
+            ? (await notificationRepository.GetPreferencesAsync(
+                    recipientUserIds,
+                    cancellationToken))
+                .ToDictionary(item => item.UserId)
+            : [];
+        var notifications = new List<Notification>();
+        var emails = new List<PendingEmail>();
+
+        foreach (var recipient in recipients)
+        {
+            var notification = Notification.Create(
+                userId: recipient.Id,
+                type: content.Type,
+                title: content.Title,
+                message: content.Message,
+                actorUserId: content.ActorUserId,
+                teamId: content.TeamId,
+                projectId: content.ProjectId,
+                taskId: content.TaskId);
+
+            notifications.Add(notification);
+
+            if (emailQueue.IsEnabled
+                && AllowsEmail(
+                    preferences.GetValueOrDefault(recipient.Id)
+                        ?? NotificationPreference.CreateDefault(recipient.Id),
+                    content.Type))
+            {
+                emails.Add(CreateEmail(recipient, notification));
+            }
+        }
+
+        await notificationRepository.AddRangeAsync(
+            notifications,
+            emails,
+            cancellationToken);
+
+        _hasNewEmails |= emails.Count > 0;
+    }
+
+    public void SendEmails()
+    {
+        if (_hasNewEmails)
+        {
+            _hasNewEmails = false;
+            emailQueue.NotifyAdded();
+        }
+    }
+
+    private static PendingEmail CreateEmail(User recipient, Notification notification)
+    {
+        return PendingEmail.Create(
+            recipient.Email.Value,
+            notification.Title,
+            notification.Message,
+            notification.CreatedAt);
+    }
+
     private async Task<bool> ShouldSendEmailAsync(
         Guid userId,
         NotificationType type,
@@ -243,16 +322,21 @@ public sealed class NotificationService(
             cancellationToken)
             ?? NotificationPreference.CreateDefault(userId);
 
-        if (!preferences.EmailEnabled)
-        {
-            return false;
-        }
+        return AllowsEmail(preferences, type);
+    }
 
-        return type switch
+    private static bool AllowsEmail(
+        NotificationPreference preferences,
+        NotificationType type)
+    {
+        return preferences.EmailEnabled && type switch
         {
             NotificationType.Mention => preferences.EmailForMentions,
             NotificationType.TeamInvitation => preferences.EmailForInvitations,
             NotificationType.TeamActivity => preferences.EmailForTeamActivity,
+            NotificationType.TaskAssigned => preferences.EmailForAssignments,
+            NotificationType.TaskComment => preferences.EmailForComments,
+            NotificationType.TaskDue => preferences.EmailForDueDates,
             _ => true
         };
     }
@@ -325,6 +409,9 @@ public sealed class NotificationService(
             EmailForMentions: preferences.EmailForMentions,
             EmailForInvitations: preferences.EmailForInvitations,
             EmailForTeamActivity: preferences.EmailForTeamActivity,
+            EmailForAssignments: preferences.EmailForAssignments,
+            EmailForComments: preferences.EmailForComments,
+            EmailForDueDates: preferences.EmailForDueDates,
             UpdatedAt: preferences.UpdatedAt);
     }
 }

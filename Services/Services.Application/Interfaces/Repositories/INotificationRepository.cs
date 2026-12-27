@@ -11,6 +11,12 @@ public interface INotificationRepository
         PendingEmail? email,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Guarda todas las notificaciones y sus correos, o nada.</summary>
+    Task AddRangeAsync(
+        IReadOnlyCollection<Notification> notifications,
+        IReadOnlyCollection<PendingEmail> emails,
+        CancellationToken cancellationToken = default);
+
     Task<(IReadOnlyList<Notification> Items, int TotalCount)> GetPagedByUserIdAsync(
         Guid userId,
         NotificationQuery query,
@@ -40,6 +46,11 @@ public interface INotificationRepository
 
     Task<NotificationPreference?> GetPreferencesAsync(
         Guid userId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Solo incluye a quienes han guardado sus preferencias.</summary>
+    Task<IReadOnlyList<NotificationPreference>> GetPreferencesAsync(
+        IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default);
 
     Task AddPreferencesAsync(
