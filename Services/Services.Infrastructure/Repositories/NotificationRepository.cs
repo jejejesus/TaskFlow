@@ -13,6 +13,7 @@ public sealed class NotificationRepository(
 {
     public async Task AddAsync(
         Notification notification,
+        PendingEmail? email,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(notification);
@@ -20,6 +21,11 @@ public sealed class NotificationRepository(
         await dbContext.Notifications.AddAsync(
             notification,
             cancellationToken);
+
+        if (email is not null)
+        {
+            dbContext.PendingEmails.Add(email);
+        }
 
         try
         {

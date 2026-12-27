@@ -43,7 +43,7 @@ public class CommentServiceTests
             new NotificationService(
                 _notificationRepository,
                 _userRepository,
-                new FakeEmailSender()));
+                new FakeEmailQueue()));
         _sut = new CommentService(
             _commentRepository,
             _taskRepository,

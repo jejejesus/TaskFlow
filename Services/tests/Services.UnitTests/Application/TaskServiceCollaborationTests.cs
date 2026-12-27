@@ -16,7 +16,7 @@ public class TaskServiceCollaborationTests
     private readonly FakeAuditLogRepository _auditLogRepository = new();
     private readonly FakeUserRepository _userRepository = new();
     private readonly FakeNotificationRepository _notificationRepository = new();
-    private readonly FakeEmailSender _emailSender = new();
+    private readonly FakeEmailQueue _emailQueue = new();
     private readonly TaskService _sut;
 
     private readonly Guid _actorId;
@@ -29,7 +29,7 @@ public class TaskServiceCollaborationTests
         var notificationService = new NotificationService(
             _notificationRepository,
             _userRepository,
-            _emailSender);
+            _emailQueue);
 
         var mentionService = new MentionService(
             _mentionRepository,
