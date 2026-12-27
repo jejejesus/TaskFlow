@@ -13,7 +13,7 @@ public class NotificationServiceTests
 {
     private readonly FakeNotificationRepository _notificationRepository = new();
     private readonly FakeUserRepository _userRepository = new();
-    private readonly FakeEmailSender _emailSender = new();
+    private readonly FakeEmailQueue _emailQueue = new();
     private readonly NotificationService _sut;
 
     private readonly Guid _recipientId;
@@ -24,7 +24,7 @@ public class NotificationServiceTests
         _sut = new NotificationService(
             _notificationRepository,
             _userRepository,
-            _emailSender);
+            _emailQueue);
 
         _recipientId = AddUser("recipient@example.com", "Receptora").Id;
         _actorId = AddUser("actor@example.com", "Actor").Id;
@@ -43,7 +43,7 @@ public class NotificationServiceTests
     }
 
     [Fact]
-    public async Task CreateAsync_creates_notification_and_sends_email()
+    public async Task CreateAsync_creates_notification_and_queues_its_email()
     {
         var notification = await _sut.CreateAsync(
             _recipientId,
@@ -56,8 +56,10 @@ public class NotificationServiceTests
         Assert.Equal(NotificationType.Mention, notification.Type);
         Assert.False(notification.IsRead);
 
-        var sent = Assert.Single(_emailSender.Sent);
-        Assert.Equal("recipient@example.com", sent.To);
+        var email = Assert.Single(_notificationRepository.Emails);
+        Assert.Equal("recipient@example.com", email.Recipient);
+        Assert.Equal("Te mencionaron", email.Subject);
+        Assert.Equal(1, _emailQueue.AddedCount);
     }
 
     [Fact]
@@ -80,7 +82,24 @@ public class NotificationServiceTests
             "Mensaje",
             _actorId);
 
-        Assert.Empty(_emailSender.Sent);
+        Assert.Empty(_notificationRepository.Emails);
+        Assert.Equal(0, _emailQueue.AddedCount);
+    }
+
+    [Fact]
+    public async Task CreateAsync_does_not_store_emails_when_sending_is_off()
+    {
+        _emailQueue.IsEnabled = false;
+
+        await _sut.CreateAsync(
+            _recipientId,
+            NotificationType.Mention,
+            "Título",
+            "Mensaje",
+            _actorId);
+
+        Assert.Single(_notificationRepository.Notifications);
+        Assert.Empty(_notificationRepository.Emails);
     }
 
     [Fact]

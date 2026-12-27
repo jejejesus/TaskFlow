@@ -5,8 +5,10 @@ namespace Services.Application.Interfaces.Repositories;
 
 public interface INotificationRepository
 {
+    /// <summary>Guarda la notificación y su correo, si lo hay: los dos o ninguno.</summary>
     Task AddAsync(
         Notification notification,
+        PendingEmail? email,
         CancellationToken cancellationToken = default);
 
     Task<(IReadOnlyList<Notification> Items, int TotalCount)> GetPagedByUserIdAsync(

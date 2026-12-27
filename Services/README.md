@@ -9,7 +9,7 @@ API REST de TaskFlow, hecha con ASP.NET Core 10, Entity Framework Core y Postgre
 | `Services.Api` | Controladores, configuración HTTP y documentación OpenAPI |
 | `Services.Application` | Casos de uso, permisos, DTOs e interfaces |
 | `Services.Domain` | Entidades, enumeraciones y objetos de valor |
-| `Services.Infrastructure` | PostgreSQL, migraciones, JWT, contraseñas y correo SMTP |
+| `Services.Infrastructure` | PostgreSQL, migraciones, JWT, contraseñas, correo SMTP y trabajo en segundo plano |
 | `tests/Services.UnitTests` | Pruebas unitarias con xUnit |
 
 Las reglas de negocio y los permisos viven en `Domain` y `Application`. Los controladores solo traducen entre HTTP y los servicios.
@@ -46,6 +46,8 @@ dotnet user-secrets set "Jwt:SecretKey" "TU_CLAVE_BASE64"
 | `Email:Host`, `Email:Port`, `Email:UseSsl` | Con correo activo | Servidor SMTP; puerto 587 con SSL de forma predeterminada |
 | `Email:UserName`, `Email:Password` | Según el servidor | Credenciales SMTP |
 | `Email:FromAddress`, `Email:FromName` | No | Remitente de los correos |
+| `BackgroundJobs:{nombre}:Enabled` | No | Activa un [trabajo en segundo plano](#trabajo-en-segundo-plano); `true` si no se indica |
+| `BackgroundJobs:{nombre}:Interval` | No | Cada cuánto se ejecuta, entre 1 minuto y 30 días: `06:00:00` son seis horas y `1.00:00:00`, un día |
 | `Storage:Provider` | No | Dónde se guardan los archivos: `Local` (predeterminado) o `S3` |
 | `Storage:LocalPath` | No | Carpeta del disco local; `App_Data/storage` dentro de `Services.Api` si no se indica |
 | `Storage:S3:ServiceUrl`, `Storage:S3:Region`, `Storage:S3:Bucket` | Con `S3` | Datos del bucket |
@@ -70,8 +72,32 @@ dotnet user-secrets set "Storage:S3:SecretKey" "S3_SECRET_ACCESS_KEY"
 
 - Si falta algún dato del bucket, la API no inicia. Si el bucket no responde o rechaza la credencial, la causa queda en el registro de la API, los archivos devuelven `503` y lo demás sigue funcionando.
 - Cambiar de almacenamiento no mueve los archivos. Para conservarlos, copia las carpetas `profile-photos`, `attachments`, `attachment-previews` y `comment-images` al nuevo lugar con los mismos nombres.
-- Cada seis horas se eliminan los archivos con más de un día que nadie usa. Dos API con la misma base de datos deben usar el mismo almacenamiento y la misma versión: una anterior a la migración `AddTaskAttachments` borraría los archivos de las tareas.
+- Cada seis horas, de forma predeterminada, se eliminan los archivos con más de un día que nadie usa. Dos API con la misma base de datos deben usar el mismo almacenamiento y la misma versión: una anterior a la migración `AddTaskAttachments` borraría los archivos de las tareas.
 - El plan gratuito de Neon incluye 5 GB de archivos y 5 GB de transferencia al mes, compartidos con la base de datos. Al agotar la transferencia, Neon suspende la base hasta el siguiente periodo.
+
+## Trabajo en segundo plano
+
+La API hace este trabajo por su cuenta mientras está encendida. Su estado se guarda en PostgreSQL, así que lo pendiente se retoma al reiniciarla.
+
+| Nombre | Qué hace | Intervalo predeterminado |
+| --- | --- | --- |
+| `CleanUnusedFiles` | Elimina los archivos que nadie usa | Seis horas |
+| `SendEmails` | Envía los correos de las notificaciones. Salen enseguida; el intervalo solo sirve para buscar los que dejó otra copia de la API | Seis horas |
+
+- Si una tarea falla, queda en el registro de la API y se reintenta después de 1, 5, 15 y 60 minutos, y luego cada hora, sin pasar de su intervalo.
+- Un correo se reintenta hasta cinco veces, durante unas 15 horas. Después, o si el servidor rechaza la dirección, se descarta y queda como error en el registro.
+- Con `Email:Enabled` en `false` no se guardan correos. Con `SendEmails` desactivado sí se guardan, y salen al activarlo.
+- Con varias copias de la API, solo una hace cada trabajo. Si se cae, otra lo puede retomar después de cinco minutos.
+- Un correo puede llegar dos veces si la API se cae, o el servidor de correo deja de responder, justo después de recibirlo.
+- Entre una ejecución y otra no se consulta la base de datos, para que Neon la pueda suspender. Un intervalo menor a cinco minutos la mantiene siempre activa y puede agotar las horas de cómputo del plan gratuito.
+
+Para agregar una tarea programada, crea una clase que implemente `IScheduledJobHandler` y regístrala en `AddBackgroundWork`, en `Services.Infrastructure/DependencyInjection.cs`:
+
+```csharp
+services.AddScheduledJob<MiTarea>(configuration, "MiTarea", TimeSpan.FromHours(1));
+```
+
+La tarea se puede interrumpir y repetir, así que debe guardar su trabajo por partes completas y no rehacer lo que ya terminó.
 
 ## Ejecutar
 

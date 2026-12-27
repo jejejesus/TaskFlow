@@ -8,13 +8,22 @@ public sealed class FakeNotificationRepository : INotificationRepository
 {
     public List<Notification> Notifications { get; } = new();
 
+    public List<PendingEmail> Emails { get; } = new();
+
     public List<NotificationPreference> Preferences { get; } = new();
 
     public Task AddAsync(
         Notification notification,
+        PendingEmail? email,
         CancellationToken cancellationToken = default)
     {
         Notifications.Add(notification);
+
+        if (email is not null)
+        {
+            Emails.Add(email);
+        }
+
         return Task.CompletedTask;
     }
 

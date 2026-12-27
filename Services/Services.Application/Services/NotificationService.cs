@@ -12,7 +12,7 @@ namespace Services.Application.Services;
 public sealed class NotificationService(
     INotificationRepository notificationRepository,
     IUserRepository userRepository,
-    IEmailSender emailSender
+    IEmailQueue emailQueue
 ) : INotificationService
 {
     public async Task<PagedResponse<NotificationResponse>> GetAsync(
@@ -194,20 +194,26 @@ public sealed class NotificationService(
             projectId: projectId,
             taskId: taskId);
 
-        await notificationRepository.AddAsync(
-            notification,
-            cancellationToken);
-
-        if (await ShouldSendEmailAsync(
+        // El correo se envía después, en segundo plano, para no hacer esperar a la petición.
+        var email = await ShouldSendEmailAsync(
                 recipientUserId,
                 type,
-                cancellationToken))
-        {
-            await emailSender.SendAsync(
+                cancellationToken)
+            ? PendingEmail.Create(
                 recipient.Email.Value,
                 notification.Title,
                 notification.Message,
-                cancellationToken);
+                notification.CreatedAt)
+            : null;
+
+        await notificationRepository.AddAsync(
+            notification,
+            email,
+            cancellationToken);
+
+        if (email is not null)
+        {
+            emailQueue.NotifyAdded();
         }
 
         if (actorUserId.HasValue)
@@ -227,6 +233,11 @@ public sealed class NotificationService(
         NotificationType type,
         CancellationToken cancellationToken)
     {
+        if (!emailQueue.IsEnabled)
+        {
+            return false;
+        }
+
         var preferences = await notificationRepository.GetPreferencesAsync(
             userId,
             cancellationToken)
