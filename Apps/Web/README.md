@@ -72,7 +72,8 @@ src/
 ├── actions/              # Server Actions: autenticación, comentarios, cuenta, equipos, espacios, menciones, notificaciones, proyectos y tareas
 ├── app/
 │   ├── (auth)/           # Acceso y registro
-│   └── (protected)/      # Páginas que requieren sesión
+│   ├── (protected)/      # Páginas que requieren sesión
+│   └── media/[id]/       # Fotos guardadas en la API
 ├── components/
 │   ├── activity-page/    # Lista y filtros de la actividad
 │   ├── account-page/     # Perfil, contraseña y preferencias
@@ -98,6 +99,7 @@ src/
 ## Cómo se comunica con la API
 
 - El navegador no llama a la API. Las páginas y las Server Actions lo hacen desde el servidor con `serverApiFetch`, en `src/lib/api/server.ts`.
+- `/media/{id}` entrega las fotos que guarda la API, porque el navegador no tiene el token para pedirlas. Es la única ruta que no es una página.
 - El JWT se guarda en la cookie `auth_token`, que es `httpOnly`, por lo que el código del navegador no puede leerla.
 - `src/proxy.ts` solo comprueba que la cookie exista. La API es la que valida el token y los permisos.
 - La API no indica qué puede modificar cada persona. `src/lib/api/workspace.ts` lo deduce del rol en el equipo y marca proyectos y tareas con `readOnly`.

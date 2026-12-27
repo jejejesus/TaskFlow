@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  getPhotoError,
   PASSWORD_MAX_LENGTH,
   passwordRules,
   PROFILE_MAX_LENGTHS,
@@ -15,7 +16,7 @@ import { serverNotifications } from "@/lib/api/server";
 import { getUser } from "@/lib/api/users";
 
 const REQUIRED_FIELDS = ["name", "firstSurname", "email"] as const;
-const OPTIONAL_FIELDS = ["secondSurname", "phoneNumber", "profilePhotoUrl"] as const;
+const OPTIONAL_FIELDS = ["secondSurname", "phoneNumber"] as const;
 
 /** Actualiza solo los campos recibidos; un campo opcional vacío se borra. */
 export async function updateProfile(
@@ -43,6 +44,20 @@ export async function updateProfile(
   }
 
   return toResult(() => getUser.update(request));
+}
+
+export async function uploadProfilePhoto(formData: FormData): Promise<ActionResult<UserResponse>> {
+  const file = formData.get("photo");
+  if (!(file instanceof File)) return { ok: false, error: "Elige una imagen." };
+
+  const error = getPhotoError(file);
+  if (error) return { ok: false, error };
+
+  return toResult(() => getUser.uploadPhoto(file));
+}
+
+export async function removeProfilePhoto(): Promise<ActionResult<UserResponse>> {
+  return toResult(() => getUser.removePhoto());
 }
 
 export async function changePassword(input: ChangePasswordRequest): Promise<ActionResult<void>> {

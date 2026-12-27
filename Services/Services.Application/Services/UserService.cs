@@ -138,7 +138,7 @@ public sealed class UserService(
             user.ChangeFullName(CreateFullName(name, firstSurname, secondSurname));
         }
 
-        // phoneNumber / profilePhotoUrl: si se envían, reemplazan; null => borrar; ausente => conservar.
+        // phoneNumber: si se envía, reemplaza. En ambos, null => borrar; ausente => conservar.
         if (request.PhoneNumber.HasValue)
         {
             var phone = request.PhoneNumber.Value;
@@ -151,12 +151,7 @@ public sealed class UserService(
 
         if (request.ProfilePhotoUrl.HasValue)
         {
-            var photo = request.ProfilePhotoUrl.Value;
-
-            user.ChangeProfilePhoto(
-                string.IsNullOrWhiteSpace(photo)
-                    ? null
-                    : CreateProfilePhotoUrl(photo));
+            ChangeProfilePhoto(user, request.ProfilePhotoUrl.Value);
         }
 
         await ApplyPasswordChangeAsync(
@@ -233,12 +228,7 @@ public sealed class UserService(
 
         if (request.ProfilePhotoUrl.HasValue)
         {
-            var photo = request.ProfilePhotoUrl.Value;
-
-            user.ChangeProfilePhoto(
-                string.IsNullOrWhiteSpace(photo)
-                    ? null
-                    : CreateProfilePhotoUrl(photo));
+            ChangeProfilePhoto(user, request.ProfilePhotoUrl.Value);
         }
 
         var newPassword = request.NewPassword.HasValue
@@ -472,15 +462,20 @@ public sealed class UserService(
         }
     }
 
-    private static ProfilePhotoUrl CreateProfilePhotoUrl(string value)
+    // Aquí la foto solo se conserva o se quita; las nuevas se suben como archivo.
+    // Si era un archivo de TaskFlow, lo elimina la limpieza periódica.
+    private static void ChangeProfilePhoto(User user, string? photo)
     {
-        try
+        if (string.IsNullOrWhiteSpace(photo))
         {
-            return ProfilePhotoUrl.Create(value);
+            user.ChangeProfilePhoto(null);
+            return;
         }
-        catch (ArgumentException exception)
+
+        if (photo.Trim() != user.ProfilePhotoUrl?.Value)
         {
-            throw new ValidationException(exception.Message);
+            throw new ValidationException(
+                "Para cambiar la foto, súbela con PUT /api/users/me/photo.");
         }
     }
 
@@ -492,7 +487,7 @@ public sealed class UserService(
         }
     }
 
-    private static UserResponse MapToResponse(User user)
+    internal static UserResponse MapToResponse(User user)
     {
         return new UserResponse(
             Id: user.Id,

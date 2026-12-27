@@ -16,7 +16,7 @@ import {
   type UserResponse,
 } from "@/lib/api/account";
 import AccountField from "./account-field";
-import ProfilePhotoPreview from "./profile-photo-preview";
+import ProfilePhotoField from "./profile-photo-field";
 
 type ProfileField = keyof ProfileValues;
 type ProfileErrors = Partial<Record<ProfileField, string>>;
@@ -69,7 +69,7 @@ export default function ProfileForm({ user }: { user: UserResponse }) {
         setSaved(next);
         setValues(next);
         toast.add({ title: "Perfil actualizado", type: "success" });
-        // Actualiza el nombre, el correo y la foto de la barra lateral.
+        // Actualiza el nombre y el correo de la barra lateral.
         router.refresh();
       } catch {
         setError("No se pudo conectar con el servidor.");
@@ -110,17 +110,9 @@ export default function ProfileForm({ user }: { user: UserResponse }) {
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
-            <ProfilePhotoPreview
-              url={values.profilePhotoUrl.trim()}
+            <ProfilePhotoField
+              photoUrl={user.profilePhotoUrl}
               name={`${values.name} ${values.firstSurname}`}
-            />
-            <AccountField
-              {...fieldProps("profilePhotoUrl")}
-              label="Foto"
-              type="url"
-              placeholder="https://"
-              autoComplete="photo"
-              description="Dirección web de la imagen. Déjala vacía para mostrar tus iniciales."
             />
             <AccountField
               {...fieldProps("name")}
