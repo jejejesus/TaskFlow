@@ -6,6 +6,9 @@ public sealed class UserMention
 
     public Guid TaskId { get; private set; }
 
+    /// <summary>Es null si la mención está en el título o la descripción de la tarea.</summary>
+    public Guid? CommentId { get; private set; }
+
     public Guid? TeamId { get; private set; }
 
     public Guid MentionedUserId { get; private set; }
@@ -29,6 +32,7 @@ public sealed class UserMention
 
     private UserMention(
         Guid taskId,
+        Guid? commentId,
         Guid? teamId,
         Guid mentionedUserId,
         Guid mentionedByUserId,
@@ -64,6 +68,7 @@ public sealed class UserMention
 
         Id = Guid.NewGuid();
         TaskId = taskId;
+        CommentId = commentId;
         TeamId = teamId == Guid.Empty ? null : teamId;
         MentionedUserId = mentionedUserId;
         MentionedByUserId = mentionedByUserId;
@@ -75,10 +80,12 @@ public sealed class UserMention
         Guid mentionedUserId,
         Guid mentionedByUserId,
         Guid? teamId = null,
-        DateTimeOffset? utcNow = null)
+        DateTimeOffset? utcNow = null,
+        Guid? commentId = null)
     {
         return new UserMention(
             taskId,
+            commentId,
             teamId,
             mentionedUserId,
             mentionedByUserId,

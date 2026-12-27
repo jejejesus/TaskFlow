@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Services.Application.DTOs.Notifications;
 using Services.Application.Interfaces.Repositories;
 using Services.Domain.Entities;
@@ -20,7 +21,20 @@ public sealed class NotificationRepository(
             notification,
             cancellationToken);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.ForeignKeyViolation,
+                ConstraintName: "FK_Notifications_Tasks_TaskId"
+            })
+        {
+            // Alguien eliminó la tarea antes de que se enviara el aviso.
+            throw new KeyNotFoundException("La tarea no existe.", exception);
+        }
     }
 
     public async Task<(IReadOnlyList<Notification> Items, int TotalCount)>

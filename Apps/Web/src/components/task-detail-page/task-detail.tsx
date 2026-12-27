@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { changeTaskStatus } from "@/actions/tasks-actions";
 import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
@@ -15,10 +15,13 @@ export default function TaskDetail({
   task,
   subtasks,
   statuses,
+  comments,
 }: {
   task: TaskResponse;
   subtasks: TaskResponse[];
   statuses: StatusOption[];
+  /** Sección de comentarios, que se carga aparte. */
+  comments: ReactNode;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -98,6 +101,7 @@ export default function TaskDetail({
           {!task.parentTaskId && (
             <TaskSubtasks task={task} subtasks={subtasks} onChanged={reload} />
           )}
+          {comments}
         </div>
       </div>
       <TaskFormDrawer open={formOpen} onOpenChange={setFormOpen} task={task} onSaved={reload} />

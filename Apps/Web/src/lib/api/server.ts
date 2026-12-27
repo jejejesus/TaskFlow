@@ -44,6 +44,7 @@ import type {
   TeamRole,
 } from "./teams";
 import type { MentionSuggestionResponse } from "./mentions";
+import type { CommentPageResponse, CommentResponse } from "./comments";
 import { fetchServerApi } from "./fetch-server";
 
 function apiBaseUrl(): string {
@@ -134,6 +135,47 @@ export const serverTasks = {
     return serverApiFetch<void>(`/tasks/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
 };
+
+export const serverComments = {
+  /** Los más recientes o, con `cursor`, los anteriores a los de esa respuesta. */
+  list(taskId: string, cursor: string | null = null) {
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+    return serverApiFetch<CommentPageResponse>(`${commentsPath(taskId)}${query}`);
+  },
+  create(taskId: string, body: string) {
+    return serverApiFetch<CommentResponse>(commentsPath(taskId), {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    });
+  },
+  update(taskId: string, id: string, body: string) {
+    return serverApiFetch<CommentResponse>(`${commentsPath(taskId)}/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify({ body }),
+    });
+  },
+  remove(taskId: string, id: string) {
+    return serverApiFetch<void>(`${commentsPath(taskId)}/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+  addReaction(taskId: string, id: string, emoji: string) {
+    return serverApiFetch<CommentResponse>(
+      `${commentsPath(taskId)}/${encodeURIComponent(id)}/reactions`,
+      { method: "POST", body: JSON.stringify({ emoji }) },
+    );
+  },
+  removeReaction(taskId: string, id: string, emoji: string) {
+    return serverApiFetch<CommentResponse>(
+      `${commentsPath(taskId)}/${encodeURIComponent(id)}/reactions?emoji=${encodeURIComponent(emoji)}`,
+      { method: "DELETE" },
+    );
+  },
+};
+
+function commentsPath(taskId: string) {
+  return `/tasks/${encodeURIComponent(taskId)}/comments`;
+}
 
 export const serverProjects = {
   list() {
