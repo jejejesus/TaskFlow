@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Services.Application.DTOs.Realtime;
 using Services.Application.DTOs.Notifications;
 using Services.Application.Exceptions;
 using Services.Application.Services;
@@ -14,6 +15,7 @@ public class NotificationServiceTests
     private readonly FakeNotificationRepository _notificationRepository = new();
     private readonly FakeUserRepository _userRepository = new();
     private readonly FakeEmailQueue _emailQueue = new();
+    private readonly FakeRealtimeNotifier _realtime = new();
     private readonly NotificationService _sut;
 
     private readonly Guid _recipientId;
@@ -24,7 +26,8 @@ public class NotificationServiceTests
         _sut = new NotificationService(
             _notificationRepository,
             _userRepository,
-            _emailQueue);
+            _emailQueue,
+            _realtime);
 
         _recipientId = AddUser("recipient@example.com", "Receptora").Id;
         _actorId = AddUser("actor@example.com", "Actor").Id;
@@ -174,8 +177,8 @@ public class NotificationServiceTests
 
         // Los correos no salen hasta que se confirma la transacción.
         Assert.Equal(0, _emailQueue.AddedCount);
-        _sut.SendEmails();
-        _sut.SendEmails();
+        _sut.Deliver();
+        _sut.Deliver();
         Assert.Equal(1, _emailQueue.AddedCount);
     }
 
@@ -264,5 +267,45 @@ public class NotificationServiceTests
             () => _sut.GetAsync(
                 _recipientId,
                 new NotificationQuery { PageSize = 0 }));
+    }
+
+    [Fact]
+    public async Task New_notifications_are_announced_only_when_delivered()
+    {
+        await _sut.AddAsync(
+            [_recipientId, _actorId],
+            new NewNotification(NotificationType.TaskDue, "Título", "Mensaje"));
+        Assert.Empty(_realtime.UserChanges);
+
+        _sut.Deliver();
+        _sut.Deliver();
+
+        var (userIds, change) = Assert.Single(_realtime.UserChanges);
+        Assert.Equal(RealtimeEventType.Notifications, change.Type);
+        Assert.Equal(
+            new HashSet<Guid> { _recipientId, _actorId },
+            userIds.ToHashSet());
+    }
+
+    [Fact]
+    public async Task Reading_and_deleting_are_announced_to_their_owner()
+    {
+        var notification = await _sut.CreateAsync(
+            _recipientId,
+            NotificationType.System,
+            "Título",
+            "Mensaje");
+        _realtime.UserChanges.Clear();
+
+        await _sut.MarkAsReadAsync(_recipientId, notification.Id);
+        // Ya estaba leída, así que nada cambió.
+        await _sut.MarkAsReadAsync(_recipientId, notification.Id);
+        await _sut.MarkAllAsReadAsync(_recipientId);
+        await _sut.DeleteAsync(_recipientId, notification.Id);
+
+        Assert.Equal(3, _realtime.UserChanges.Count);
+        Assert.All(
+            _realtime.UserChanges,
+            item => Assert.Equal([_recipientId], item.UserIds));
     }
 }

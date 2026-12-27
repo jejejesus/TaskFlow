@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.IO.Compression;
+using Services.Application.DTOs.Realtime;
 using Services.Application.DTOs.Attachments;
 using Services.Application.Exceptions;
 using Services.Application.Services;
@@ -25,6 +26,7 @@ public class AttachmentServiceTests
     private readonly FakeActivityRepository _activity = new();
     private readonly FakeAuditLogRepository _audit = new();
     private readonly FakeAttachmentRepository _attachments;
+    private readonly FakeRealtimeNotifier _realtime = new();
     private readonly AttachmentService _sut;
     private readonly CommentImageService _commentImages;
 
@@ -43,7 +45,8 @@ public class AttachmentServiceTests
             fileService,
             _images,
             new ActivityService(_activity, _teams),
-            new AuditLogService(_audit, _teams));
+            new AuditLogService(_audit, _teams),
+            _realtime);
         _commentImages = new CommentImageService(_tasks, fileService, _images);
 
         _adminId = AddUser("carlos@example.com", "Carlos", TeamRole.Admin);
@@ -311,5 +314,18 @@ public class AttachmentServiceTests
         Assert.Equal($"/media/{file.Id}", response.Url);
         Assert.Equal(StoredFilePurpose.CommentImage, file.Purpose);
         Assert.Equal(FakeImageProcessor.Result, Assert.Single(_storage.Contents).Value);
+    }
+
+    [Fact]
+    public async Task Adding_and_deleting_are_announced()
+    {
+        var attachment = await UploadAsync(_memberId);
+        await _sut.DeleteAsync(_memberId, _task.Id, attachment.Id);
+        await Assert.ThrowsAsync<ForbiddenException>(() => UploadAsync(_viewerId));
+
+        Assert.Equal(2, _realtime.TeamChanges.Count);
+        Assert.All(_realtime.TeamChanges, item => Assert.Equal(
+            (RealtimeEventType.Attachments, _task.Id),
+            (item.Change.Type, item.Change.TaskId)));
     }
 }

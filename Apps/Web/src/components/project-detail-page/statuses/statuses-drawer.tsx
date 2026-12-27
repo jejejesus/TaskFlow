@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useOpenKey } from "@/hooks/use-open-key";
+import { useRefreshHold } from "@/hooks/use-realtime";
 import StatusesEditor from "./statuses-editor";
 
 /** Drawer para configurar los estatus de un proyecto. Cada cambio se guarda al momento. */
@@ -27,6 +28,7 @@ export default function StatusesDrawer({
 }) {
   const isMobile = useIsMobile();
   const contentKey = useOpenKey(open);
+  useRefreshHold(open);
   const [saving, setSaving] = useState(false);
 
   return (

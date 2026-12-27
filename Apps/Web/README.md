@@ -63,7 +63,7 @@ Todavía no hay pruebas automatizadas para la web.
 | `/account` | Lista | Perfil y cambio de contraseña |
 | `/account?tab=preferences` | Lista | Preferencias de notificaciones por correo |
 
-El selector de la barra lateral elige el espacio personal o un equipo, y se guarda en la cookie `workspace`. La barra lateral y `/projects` muestran solo los proyectos de ese espacio; la barra muestra hasta cinco. El inicio, `/my-tasks` y `/activity` reúnen todos los espacios. La campana del encabezado muestra cuántas notificaciones hay sin leer y abre un Popover con las cinco más recientes. El contador se actualiza al cargar la página, al abrir la campana y al leer o eliminar. Al escribir `@` en el título o la descripción de una tarea de un proyecto de equipo, el formulario sugiere integrantes; los comentarios también. Los comentarios aceptan Markdown: el HTML se muestra como texto. Las imágenes se pegan, se arrastran o se eligen, y se guardan en TaskFlow; las de otros sitios se muestran como enlaces. Las tareas de equipo pueden tener varios responsables, que se eligen en el formulario; el inicio, la lista y el kanban muestran sus fotos o iniciales. En la página de una tarea de equipo, cualquier integrante puede seguirla o dejar de seguirla. La lista y el kanban muestran solo tareas principales, con el avance de sus subtareas; al buscar o filtrar en la lista por estatus, prioridad o responsable, también aparecen las subtareas que coinciden. Al terminar una tarea con subtareas abiertas, la web pide confirmar. El inicio, la lista y el kanban señalan las tareas vencidas y las que vencen en los próximos dos días, según la zona horaria del navegador. La web guarda esa zona en la cuenta, para que los avisos de fechas límite lleguen por la mañana de cada persona. El buscador del encabezado aún no tiene función.
+El selector de la barra lateral elige el espacio personal o un equipo, y se guarda en la cookie `workspace`. La barra lateral y `/projects` muestran solo los proyectos de ese espacio; la barra muestra hasta cinco. El inicio, `/my-tasks` y `/activity` reúnen todos los espacios. La campana del encabezado muestra cuántas notificaciones hay sin leer y abre un Popover con las cinco más recientes. El contador se actualiza solo. Al escribir `@` en el título o la descripción de una tarea de un proyecto de equipo, el formulario sugiere integrantes; los comentarios también. Los comentarios aceptan Markdown: el HTML se muestra como texto. Las imágenes se pegan, se arrastran o se eligen, y se guardan en TaskFlow; las de otros sitios se muestran como enlaces. Las tareas de equipo pueden tener varios responsables, que se eligen en el formulario; el inicio, la lista y el kanban muestran sus fotos o iniciales. En la página de una tarea de equipo, cualquier integrante puede seguirla o dejar de seguirla. La lista y el kanban muestran solo tareas principales, con el avance de sus subtareas; al buscar o filtrar en la lista por estatus, prioridad o responsable, también aparecen las subtareas que coinciden. Al terminar una tarea con subtareas abiertas, la web pide confirmar. El inicio, la lista y el kanban señalan las tareas vencidas y las que vencen en los próximos dos días, según la zona horaria del navegador. La web guarda esa zona en la cuenta, para que los avisos de fechas límite lleguen por la mañana de cada persona. El buscador del encabezado aún no tiene función.
 
 ## Estructura
 
@@ -73,6 +73,7 @@ src/
 ├── app/
 │   ├── (auth)/           # Acceso y registro
 │   ├── (protected)/      # Páginas que requieren sesión
+│   ├── api/events/       # Avisos en tiempo real
 │   ├── api/tasks/[id]/   # Subida y descarga de archivos
 │   └── media/[id]/       # Fotos e imágenes guardadas en la API
 ├── components/
@@ -85,6 +86,7 @@ src/
 │   ├── notifications-popover/ # Notificaciones recientes que abre la campana
 │   ├── project-detail-page/ # Encabezado, resumen, estatus y listas de un proyecto
 │   ├── projects-page/    # Tarjetas y formulario de proyectos
+│   ├── realtime/         # Conexión en tiempo real
 │   ├── team-audit-page/  # Tabla y filtros de la auditoría
 │   ├── team-detail-page/ # Proyectos, integrantes e invitaciones de un equipo
 │   ├── teams-page/       # Tarjetas, formulario e invitaciones recibidas
@@ -102,10 +104,28 @@ src/
 - El navegador no llama a la API. Las páginas y las Server Actions lo hacen desde el servidor con `serverApiFetch`, en `src/lib/api/server.ts`.
 - `/media/{id}` entrega las fotos e imágenes que guarda la API, porque el navegador no tiene el token para pedirlas.
 - `/api/tasks/{id}/attachments` y `/api/tasks/{id}/images` pasan los archivos a la API. No son Server Actions porque estas no informan el progreso de la subida.
+- `/api/events` pasa los [avisos en tiempo real](#tiempo-real) de la API.
 - El JWT se guarda en la cookie `auth_token`, que es `httpOnly`, por lo que el código del navegador no puede leerla.
 - `src/proxy.ts` solo comprueba que la cookie exista. La API es la que valida el token y los permisos.
 - La API no indica qué puede modificar cada persona. `src/lib/api/workspace.ts` lo deduce del rol en el equipo y marca proyectos y tareas con `readOnly`.
 - Los errores de la API se convierten en `ApiError`, con el mensaje que recibió el servidor.
+
+## Tiempo real
+
+`RealtimeConnection`, en el layout de las páginas con sesión, mantiene una conexión con `/api/events`. Los avisos solo dicen qué cambió, y cada componente vuelve a pedir lo que muestra con los hooks de `src/hooks/use-realtime.ts`:
+
+| Hook | Uso |
+| --- | --- |
+| `useRealtimeRefresh` | Actualiza la página cuando llega un aviso que le afecta |
+| `useRealtimeReload` | Vuelve a pedir solo los datos de un componente |
+| `useRealtimeEvents` | Recibe cada aviso |
+| `useRefreshHold` | Aplaza la actualización de la página mientras alguien escribe o arrastra |
+
+- Todo formulario que se pierda o cambie al actualizar la página debe usar `useRefreshHold`.
+- Los avisos que llegan juntos se atienden una sola vez, y entre una actualización y otra pasan al menos dos segundos.
+- Una pestaña oculta se desconecta a los 30 segundos, o en cuanto otra se conecta, porque el navegador limita las conexiones por sitio. Al volver a ella, se pone al día.
+- Si la conexión se corta, reintenta cada vez con más espera, hasta cinco minutos. Mientras tanto, la web funciona sin actualizarse sola.
+- Si dos personas editan la misma tarea, se conserva lo último que se guardó. El formulario avisa si la tarea cambió mientras estaba abierto.
 
 ## Convenciones
 

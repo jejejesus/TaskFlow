@@ -26,7 +26,8 @@ public class MentionServiceTests
         var notificationService = new NotificationService(
             _notificationRepository,
             _userRepository,
-            _emailQueue);
+            _emailQueue,
+            new FakeRealtimeNotifier());
 
         _sut = new MentionService(
             _mentionRepository,

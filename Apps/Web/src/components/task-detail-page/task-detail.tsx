@@ -5,9 +5,12 @@ import { useRouter } from "next/navigation";
 import { changeTaskStatus } from "@/actions/tasks-actions";
 import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
 import { toast } from "@/components/ui/toast";
+import { useRealtimeRefresh } from "@/hooks/use-realtime";
 import { hasStatus, withStatus, type StatusOption } from "@/lib/api/statuses";
 import type { TaskResponse } from "@/lib/api/tasks";
+import { affectsTask } from "@/lib/realtime";
 import TaskHeader, { getParentPath } from "./task-header";
+import TaskChangesNotice from "./task-changes-notice";
 import TaskProperties from "./task-properties";
 import TaskSubtasks from "./task-subtasks";
 
@@ -34,6 +37,8 @@ export default function TaskDetail({
   const [formOpen, setFormOpen] = useState(false);
   // El estatus cambia de inmediato y regresa solo si la API lo rechaza.
   const [shownTask, setStatus] = useOptimistic(task, withStatus);
+
+  const hasChanges = useRealtimeRefresh((event) => affectsTask(event, task));
 
   function reload() {
     startTransition(() => router.refresh());
@@ -74,6 +79,7 @@ export default function TaskDetail({
 
   return (
     <article className="flex flex-col gap-6">
+      {hasChanges && !formOpen && <TaskChangesNotice taskId={task.id} />}
       <TaskHeader
         task={shownTask}
         onEdit={() => setFormOpen(true)}

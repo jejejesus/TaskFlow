@@ -29,7 +29,8 @@ public class TaskServiceCollaborationTests
         var notificationService = new NotificationService(
             _notificationRepository,
             _userRepository,
-            _emailQueue);
+            _emailQueue,
+            new FakeRealtimeNotifier());
 
         var mentionService = new MentionService(
             _mentionRepository,

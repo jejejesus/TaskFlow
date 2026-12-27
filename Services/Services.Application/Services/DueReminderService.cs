@@ -65,7 +65,7 @@ public sealed class DueReminderService(
             },
             cancellationToken);
 
-        notificationService.SendEmails();
+        notificationService.Deliver();
 
         return count;
     }

@@ -25,7 +25,11 @@ public class DueReminderServiceTests
         _sut = new DueReminderService(
             _reminders,
             _tasks,
-            new NotificationService(_notifications, _users, new FakeEmailQueue()),
+            new NotificationService(
+                _notifications,
+                _users,
+                new FakeEmailQueue(),
+                new FakeRealtimeNotifier()),
             _time);
     }
 

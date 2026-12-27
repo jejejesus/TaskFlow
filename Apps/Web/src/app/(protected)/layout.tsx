@@ -1,4 +1,5 @@
 import NotificationsBell from "@/components/notifications-bell";
+import RealtimeConnection from "@/components/realtime/realtime-connection";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import TimeZoneSync from "@/components/time-zone-sync";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -46,12 +47,13 @@ async function AuthenticatedSidebar() {
 
 async function UnreadBell() {
   const unread = await getUnreadCount();
-  return <NotificationsBell unread={unread.ok ? unread.data : undefined} />;
+  return <NotificationsBell counter={unread.ok ? { unread: unread.data } : undefined} />;
 }
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <SidebarProvider>
+      <RealtimeConnection />
       <Suspense
         fallback={<AppSidebar user={undefined} workspace={undefined} projects={undefined} />}
       >

@@ -14,6 +14,7 @@ using Services.Infrastructure.BackgroundJobs;
 using Services.Infrastructure.Emailing;
 using Services.Infrastructure.Identity;
 using Services.Infrastructure.Persistence;
+using Services.Infrastructure.Realtime;
 using Services.Infrastructure.Repositories;
 using Services.Infrastructure.Security;
 using Services.Infrastructure.Storage;
@@ -116,6 +117,12 @@ public static class DependencyInjection
 
         services.AddFileStorage(configuration);
         services.AddBackgroundWork(configuration);
+
+        // Tiempo real
+        services.AddSingleton<RealtimeConnections>();
+        services.AddSingleton<IRealtimeStream>(provider =>
+            provider.GetRequiredService<RealtimeConnections>());
+        services.AddScoped<IRealtimeNotifier, RealtimeNotifier>();
 
         // Repositories
         services.AddScoped<IProjectRepository, ProjectRepository>();

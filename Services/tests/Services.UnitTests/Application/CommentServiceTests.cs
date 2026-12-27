@@ -1,3 +1,4 @@
+using Services.Application.DTOs.Realtime;
 using Services.Application.DTOs.Comments;
 using Services.Application.Exceptions;
 using Services.Application.Services;
@@ -23,6 +24,7 @@ public class CommentServiceTests
     private readonly FakeStoredFileRepository _fileRepository = new();
     private readonly FakeTaskFollowerRepository _followerRepository;
     private readonly MentionService _mentionService;
+    private readonly FakeRealtimeNotifier _realtime = new();
     private readonly CommentService _sut;
 
     private readonly Guid _teamId;
@@ -39,7 +41,8 @@ public class CommentServiceTests
         var notificationService = new NotificationService(
             _notificationRepository,
             _userRepository,
-            _emailQueue);
+            _emailQueue,
+            _realtime);
         _mentionService = new MentionService(
             _mentionRepository,
             _teamRepository,
@@ -51,14 +54,15 @@ public class CommentServiceTests
             _taskRepository,
             _teamRepository,
             _fileRepository,
-            new TaskFollowerService(_followerRepository, _taskRepository),
+            new TaskFollowerService(_followerRepository, _taskRepository, _realtime),
             _mentionService,
             new TaskNotificationService(
                 notificationService,
                 _followerRepository,
                 _userRepository),
             new ActivityService(_activityRepository, _teamRepository),
-            new AuditLogService(_auditLogRepository, _teamRepository));
+            new AuditLogService(_auditLogRepository, _teamRepository),
+            _realtime);
 
         _adminId = AddUser("carlos@example.com", "Carlos");
         _memberId = AddUser("maria@example.com", "María");
@@ -500,5 +504,41 @@ public class CommentServiceTests
         Assert.True(comment.CanDelete);
         Assert.Empty(_mentionRepository.Mentions);
         Assert.Empty(_notificationRepository.Notifications);
+    }
+
+    [Fact]
+    public async Task Changes_are_announced_to_the_team_once_saved()
+    {
+        var comment = await CommentAsync(_memberId);
+
+        Assert.All(_realtime.TeamChanges, item =>
+        {
+            Assert.Equal(_memberId, item.ActorUserId);
+            Assert.Equal(_teamId, item.TeamId);
+            Assert.Equal(_task.Id, item.Change.TaskId);
+            Assert.Equal(_task.ProjectId, item.Change.ProjectId);
+        });
+        // Quien comenta empieza a seguir la tarea.
+        Assert.Equal(
+            [RealtimeEventType.Comments, RealtimeEventType.Followers],
+            _realtime.TeamChanges.Select(item => item.Change.Type));
+
+        _realtime.TeamChanges.Clear();
+        await CommentAsync(_memberId, "Otra vez");
+        await _sut.AddReactionAsync(_adminId, _task.Id, comment.Id, new AddReactionRequest("👍"));
+        await _sut.DeleteAsync(_memberId, _task.Id, comment.Id);
+
+        Assert.Equal(
+            [RealtimeEventType.Comments, RealtimeEventType.Comments, RealtimeEventType.Comments],
+            _realtime.TeamChanges.Select(item => item.Change.Type));
+    }
+
+    [Fact]
+    public async Task Rejected_comments_are_not_announced()
+    {
+        await Assert.ThrowsAsync<ForbiddenException>(() => CommentAsync(_viewerId));
+
+        Assert.Empty(_realtime.TeamChanges);
+        Assert.Empty(_realtime.UserChanges);
     }
 }

@@ -11,9 +11,11 @@ import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProjectLists } from "@/hooks/use-project-lists";
+import { useRealtimeReload } from "@/hooks/use-realtime";
 import { parseListFilter, WITHOUT_LIST, type ListFilterValue } from "@/lib/api/lists";
 import type { ProjectResponse } from "@/lib/api/projects";
 import type { TaskResponse } from "@/lib/api/tasks";
+import { affectsTasks } from "@/lib/realtime";
 import { cn } from "@/lib/util/utils";
 
 /** Kanban y lista de las tareas del usuario o, si se indica `project`, solo las de ese proyecto. */
@@ -35,6 +37,11 @@ export default function ViewTasks({
   const [editingTask, setEditingTask] = useState<TaskResponse | null>(null);
   // Al incrementarse, la vista activa vuelve a pedir sus tareas.
   const [reloadKey, setReloadKey] = useState(0);
+
+  useRealtimeReload(
+    (event) => affectsTasks(event, project?.id),
+    () => setReloadKey((current) => current + 1),
+  );
 
   const view = searchParams.get("view") === "list" ? "list" : "kanban";
 

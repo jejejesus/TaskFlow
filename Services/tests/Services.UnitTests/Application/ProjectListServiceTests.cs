@@ -24,7 +24,8 @@ public class ProjectListServiceTests
         _lists,
         _teams,
         new ActivityService(_activity, _teams),
-        new AuditLogService(_audit, _teams));
+        new AuditLogService(_audit, _teams),
+        new FakeRealtimeNotifier());
 
     private Project AddProject(TeamRole? role = null)
     {

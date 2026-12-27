@@ -19,10 +19,10 @@ public interface ITaskFollowerService
     /// <summary>
     /// Agrega seguidores de forma automática. Omite a quien ya se le aplicó la misma razón o ya no
     /// es del equipo. Se debe llamar dentro de ITaskRepository.RunExclusiveAsync, con las tareas
-    /// ya guardadas.
+    /// ya guardadas. Devuelve si alguien empezó a seguir una tarea.
     /// </summary>
     /// <param name="teamId">Equipo de las tareas, o null si son personales.</param>
-    Task AddAsync(
+    Task<bool> AddAsync(
         Guid? teamId,
         IReadOnlyCollection<NewFollower> followers,
         CancellationToken cancellationToken = default);

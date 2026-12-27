@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useOpenKey } from "@/hooks/use-open-key";
+import { useRefreshHold } from "@/hooks/use-realtime";
 import {
   TEAM_DESCRIPTION_MAX_LENGTH,
   TEAM_NAME_MAX_LENGTH,
@@ -40,6 +41,7 @@ export default function TeamFormDrawer({
 }) {
   const isMobile = useIsMobile();
   const formKey = useOpenKey(open);
+  useRefreshHold(open);
   const [saving, setSaving] = useState(false);
 
   return (

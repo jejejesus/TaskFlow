@@ -43,7 +43,7 @@ public interface IMentionService
 
     /// <summary>
     /// Se llama en la misma transacción que guarda el comentario. Al confirmarla hay que llamar a
-    /// <see cref="INotificationService.SendEmails"/>.
+    /// <see cref="INotificationService.Deliver"/>.
     /// </summary>
     Task NotifyCommentMentionsAsync(
         Guid actorUserId,

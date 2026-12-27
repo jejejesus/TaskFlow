@@ -29,6 +29,7 @@ export default function KanbanBoard({
   showStatus,
   onEdit,
   onStatusChange,
+  onDraggingChange,
   onChanged,
 }: {
   tasks: TaskResponse[];
@@ -37,6 +38,7 @@ export default function KanbanBoard({
   showStatus: boolean;
   onEdit: (task: TaskResponse) => void;
   onStatusChange: (task: TaskResponse, status: StatusOption) => void;
+  onDraggingChange: (dragging: boolean) => void;
   onChanged: () => void;
 }) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -53,8 +55,14 @@ export default function KanbanBoard({
     useSensor(KeyboardSensor, { coordinateGetter: moveBetweenColumns }),
   );
 
-  function handleDragEnd({ active, over }: DragEndEvent) {
+  function handleDragEnd(event: DragEndEvent) {
     setDraggedId(null);
+    drop(event);
+    // Después de guardar el cambio, para que no se actualice entre uno y otro.
+    onDraggingChange(false);
+  }
+
+  function drop({ active, over }: DragEndEvent) {
     const task = tasks.find((item) => item.id === active.id);
     const status = columns.find((column) => column.value === over?.id);
     if (!task || !status) return;
@@ -73,9 +81,15 @@ export default function KanbanBoard({
       id="my-tasks-kanban"
       sensors={sensors}
       collisionDetection={detectColumn}
-      onDragStart={({ active }) => setDraggedId(String(active.id))}
+      onDragStart={({ active }) => {
+        setDraggedId(String(active.id));
+        onDraggingChange(true);
+      }}
       onDragEnd={handleDragEnd}
-      onDragCancel={() => setDraggedId(null)}
+      onDragCancel={() => {
+        setDraggedId(null);
+        onDraggingChange(false);
+      }}
       accessibility={{ announcements: getAnnouncements(tasks, columns), screenReaderInstructions }}
     >
       <div className="grid flex-1 grid-cols-1 gap-4 pt-2 md:auto-cols-[minmax(16rem,1fr)] md:grid-flow-col md:grid-cols-none">

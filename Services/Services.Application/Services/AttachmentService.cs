@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Services.Application.DTOs.Activity;
 using Services.Application.DTOs.Attachments;
+using Services.Application.DTOs.Realtime;
 using Services.Application.DTOs.Tasks;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
@@ -16,7 +17,8 @@ public sealed class AttachmentService(
     IStoredFileService fileService,
     IImageProcessor imageProcessor,
     IActivityService activityService,
-    IAuditLogService auditLogService
+    IAuditLogService auditLogService,
+    IRealtimeNotifier realtimeNotifier
 ) : IAttachmentService
 {
     public const int MaxUploadBytes = 10 * 1024 * 1024;
@@ -82,6 +84,9 @@ public sealed class AttachmentService(
                 preview.Content.Length,
                 utcNow);
 
+        AttachmentResponse response;
+        TaskAccess access;
+
         try
         {
             await fileService.SaveForTaskAsync(file, content, cancellationToken);
@@ -94,7 +99,7 @@ public sealed class AttachmentService(
                     cancellationToken);
             }
 
-            return await taskRepository.RunExclusiveAsync(
+            (response, access) = await taskRepository.RunExclusiveAsync(
                 [taskId],
                 async () =>
                 {
@@ -118,7 +123,7 @@ public sealed class AttachmentService(
                             TaskId: taskId),
                         cancellationToken);
 
-                    return MapToResponse(attachment, access);
+                    return (MapToResponse(attachment, access), access);
                 },
                 cancellationToken);
         }
@@ -127,6 +132,10 @@ public sealed class AttachmentService(
             await DeleteFilesAsync(file, previewFile);
             throw;
         }
+
+        await NotifyChangedAsync(access);
+
+        return response;
     }
 
     public async Task<AttachmentContent> OpenAsync(
@@ -155,7 +164,7 @@ public sealed class AttachmentService(
         Guid attachmentId,
         CancellationToken cancellationToken = default)
     {
-        var attachment = await taskRepository.RunExclusiveAsync(
+        var (attachment, access) = await taskRepository.RunExclusiveAsync(
             [taskId],
             async () =>
             {
@@ -190,11 +199,23 @@ public sealed class AttachmentService(
                         cancellationToken: cancellationToken);
                 }
 
-                return attachment;
+                return (attachment, access);
             },
             cancellationToken);
 
+        await NotifyChangedAsync(access);
         await DeleteFilesAsync(attachment.File, attachment.PreviewFile);
+    }
+
+    private Task NotifyChangedAsync(TaskAccess access)
+    {
+        return realtimeNotifier.NotifyAsync(
+            access.UserId,
+            access.TeamId,
+            new RealtimeEvent(
+                RealtimeEventType.Attachments,
+                access.TaskId,
+                ProjectId: access.ProjectId));
     }
 
     private async Task<ProcessedImage?> CreatePreviewAsync(

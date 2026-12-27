@@ -1,4 +1,5 @@
 using Services.Application.DTOs.Followers;
+using Services.Application.DTOs.Realtime;
 using Services.Application.DTOs.Tasks;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
@@ -9,7 +10,8 @@ namespace Services.Application.Services;
 
 public sealed class TaskFollowerService(
     ITaskFollowerRepository followerRepository,
-    ITaskRepository taskRepository
+    ITaskRepository taskRepository,
+    IRealtimeNotifier realtimeNotifier
 ) : ITaskFollowerService
 {
     public async Task<TaskFollowersResponse> GetAsync(
@@ -22,13 +24,13 @@ public sealed class TaskFollowerService(
         return await GetResponseAsync(userId, taskId, cancellationToken);
     }
 
-    public Task<TaskFollowersResponse> SetFollowingAsync(
+    public async Task<TaskFollowersResponse> SetFollowingAsync(
         Guid userId,
         Guid taskId,
         bool isFollowing,
         CancellationToken cancellationToken = default)
     {
-        return taskRepository.RunExclusiveAsync(
+        var (response, access) = await taskRepository.RunExclusiveAsync(
             [taskId],
             async () =>
             {
@@ -64,19 +66,31 @@ public sealed class TaskFollowerService(
 
                 await followerRepository.SaveAsync(added, removed: [], cancellationToken);
 
-                return await GetResponseAsync(userId, taskId, cancellationToken);
+                return (
+                    await GetResponseAsync(userId, taskId, cancellationToken),
+                    access);
             },
             cancellationToken);
+
+        await realtimeNotifier.NotifyAsync(
+            userId,
+            access.TeamId,
+            new RealtimeEvent(
+                RealtimeEventType.Followers,
+                taskId,
+                ProjectId: access.ProjectId));
+
+        return response;
     }
 
-    public async Task AddAsync(
+    public async Task<bool> AddAsync(
         Guid? teamId,
         IReadOnlyCollection<NewFollower> followers,
         CancellationToken cancellationToken = default)
     {
         if (followers.Count == 0)
         {
-            return;
+            return false;
         }
 
         var allowed = followers.Select(item => item.UserId).ToHashSet();
@@ -94,6 +108,7 @@ public sealed class TaskFollowerService(
                 cancellationToken))
             .ToDictionary(item => (item.TaskId, item.UserId));
         var added = new List<TaskFollower>();
+        var hasNew = false;
 
         foreach (var item in followers.Where(item => allowed.Contains(item.UserId)))
         {
@@ -104,10 +119,14 @@ public sealed class TaskFollowerService(
                 added.Add(follower);
             }
 
+            var wasFollowing = follower.IsFollowing;
             follower.Apply(item.Reason);
+            hasNew |= follower.IsFollowing && !wasFollowing;
         }
 
         await followerRepository.SaveAsync(added, removed: [], cancellationToken);
+
+        return hasNew;
     }
 
     public async Task RemoveWithoutAccessAsync(

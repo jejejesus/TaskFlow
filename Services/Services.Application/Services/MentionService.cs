@@ -112,7 +112,7 @@ public sealed partial class MentionService(
             teamId,
             cancellationToken);
 
-        notificationService.SendEmails();
+        notificationService.Deliver();
 
         return mentionedUserIds;
     }

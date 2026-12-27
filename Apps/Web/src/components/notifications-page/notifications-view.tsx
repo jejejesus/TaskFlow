@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import PageNavigation from "@/components/page-navigation";
+import { useRealtimeRefresh } from "@/hooks/use-realtime";
 import type { PagedResponse } from "@/lib/api/helper";
 import type { GetNotificationsQuery, NotificationItem } from "@/lib/api/notifications";
 import MarkAllReadButton from "./mark-all-read-button";
@@ -23,6 +24,7 @@ export default function NotificationsView({
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
+  useRealtimeRefresh(({ type }) => type === "notifications");
   const hasFilters = query.Type !== undefined || query.IsRead !== undefined;
 
   function navigate({ Type, IsRead, Page = 1 }: GetNotificationsQuery) {
