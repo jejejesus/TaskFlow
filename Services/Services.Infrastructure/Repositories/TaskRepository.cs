@@ -18,16 +18,25 @@ public sealed class TaskRepository(
         Func<Task<T>> action,
         CancellationToken cancellationToken = default)
     {
-        if (taskIds.Count == 0)
-        {
-            return await action();
-        }
-
-        var ids = taskIds.ToArray();
-
         await using var transaction = await dbContext.Database
             .BeginTransactionAsync(cancellationToken);
 
+        if (taskIds.Count > 0)
+        {
+            await LockTasksAsync(taskIds.ToArray(), cancellationToken);
+        }
+
+        var result = await action();
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return result;
+    }
+
+    private async Task LockTasksAsync(
+        Guid[] ids,
+        CancellationToken cancellationToken)
+    {
         // Espera a que termine quien esté cambiando los estatus o las listas del proyecto, porque
         // eso también modifica sus tareas.
         await dbContext.Database.ExecuteSqlAsync(
@@ -49,12 +58,6 @@ public sealed class TaskRepository(
             FOR NO KEY UPDATE
             """,
             cancellationToken);
-
-        var result = await action();
-
-        await transaction.CommitAsync(cancellationToken);
-
-        return result;
     }
 
     public async Task AddAsync(

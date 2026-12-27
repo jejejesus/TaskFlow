@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddScoped<IProjectStatusService, ProjectStatusService>();
         services.AddScoped<IProjectListService, ProjectListService>();
         services.AddScoped<ITaskService, TaskService>();
+        services.AddScoped<ITaskFollowerService, TaskFollowerService>();
         services.AddScoped<ICommentService, CommentService>();
         services.AddScoped<ICommentImageService, CommentImageService>();
         services.AddScoped<IAttachmentService, AttachmentService>();

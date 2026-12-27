@@ -17,14 +17,18 @@ import {
 import { getTaskStatus, type StatusOption } from "@/lib/api/statuses";
 import { leavesOpenSubtasks, type TaskResponse } from "@/lib/api/tasks";
 import { DEFAULT_PROJECT_COLOR, priorityLabels, priorityStyles } from "@/lib/util/constants";
+import TaskProperty from "./task-property";
 
 export default function TaskProperties({
   task,
   statuses,
+  followers,
   onStatusChange,
 }: {
   task: TaskResponse;
   statuses: StatusOption[];
+  /** Dato de los seguidores, que se carga aparte. */
+  followers: ReactNode;
   onStatusChange: (status: StatusOption) => void;
 }) {
   const statusRef = useRef<HTMLButtonElement>(null);
@@ -42,7 +46,7 @@ export default function TaskProperties({
 
   return (
     <dl className="grid h-fit gap-4 rounded-lg border p-4 text-sm sm:max-lg:grid-cols-2">
-      <Property label="Estatus">
+      <TaskProperty label="Estatus">
         {task.readOnly ? (
           <TaskStatusBadge task={task} />
         ) : (
@@ -79,8 +83,8 @@ export default function TaskProperties({
             if (finishStatus) onStatusChange(finishStatus);
           }}
         />
-      </Property>
-      <Property label="Responsables">
+      </TaskProperty>
+      <TaskProperty label="Responsables">
         {task.assignees.length > 0 ? (
           <ul className="flex min-w-0 flex-col gap-1.5">
             {task.assignees.map((assignee) => (
@@ -93,25 +97,26 @@ export default function TaskProperties({
         ) : (
           "Sin asignar"
         )}
-      </Property>
-      <Property label="Prioridad">
+      </TaskProperty>
+      {followers}
+      <TaskProperty label="Prioridad">
         <Badge className={priorityStyles[task.priority]}>{priorityLabels[task.priority]}</Badge>
-      </Property>
-      <Property label="Vencimiento">
+      </TaskProperty>
+      <TaskProperty label="Vencimiento">
         <LocalDateTime value={task.dueDate} />
         <TaskDueBadge task={task} />
-      </Property>
+      </TaskProperty>
       {task.parentTaskId && (
-        <Property label="Tarea principal">
+        <TaskProperty label="Tarea principal">
           <Link
             href={`/tasks/${task.parentTaskId}`}
             className="min-w-0 wrap-anywhere hover:underline"
           >
             {task.parentTaskTitle}
           </Link>
-        </Property>
+        </TaskProperty>
       )}
-      <Property label="Proyecto">
+      <TaskProperty label="Proyecto">
         {task.projectId ? (
           <Badge
             variant="outline"
@@ -127,35 +132,26 @@ export default function TaskProperties({
         ) : (
           "Sin proyecto"
         )}
-      </Property>
+      </TaskProperty>
       {task.listId && (
-        <Property label="Lista">
+        <TaskProperty label="Lista">
           <Link
             href={`/projects/${task.projectId}?view=kanban&list=${task.listId}`}
             className="min-w-0 wrap-anywhere hover:underline"
           >
             {task.listName}
           </Link>
-        </Property>
+        </TaskProperty>
       )}
-      <Property label="Creada por">
+      <TaskProperty label="Creada por">
         <span className="min-w-0 wrap-anywhere">{task.createdByName ?? "Usuario"}</span>
-      </Property>
-      <Property label="Creada el">
+      </TaskProperty>
+      <TaskProperty label="Creada el">
         <LocalDateTime value={task.createdAt} withTime />
-      </Property>
-      <Property label="Última edición">
+      </TaskProperty>
+      <TaskProperty label="Última edición">
         <LocalDateTime value={task.updatedAt} withTime />
-      </Property>
+      </TaskProperty>
     </dl>
-  );
-}
-
-function Property({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="flex min-w-0 flex-wrap items-center gap-2">{children}</dd>
-    </div>
   );
 }

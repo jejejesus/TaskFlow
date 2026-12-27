@@ -1,5 +1,6 @@
 ﻿using Services.Application.DTOs;
 using Services.Application.DTOs.Activity;
+using Services.Application.DTOs.Followers;
 using Services.Application.DTOs.Tasks;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
@@ -16,7 +17,8 @@ public sealed class TaskService(
     ITeamRepository? teamRepository = null,
     IActivityService? activityService = null,
     IMentionService? mentionService = null,
-    IAuditLogService? auditLogService = null
+    IAuditLogService? auditLogService = null,
+    ITaskFollowerService? followerService = null
 ) : ITaskService
 {
     public const int MaxSubtasksPerTask = 100;
@@ -139,6 +141,14 @@ public sealed class TaskService(
             cancellationToken));
 
         await taskRepository.AddAsync(task, cancellationToken);
+
+        await AddFollowersAsync(
+            teamId,
+            [
+                new NewFollower(task.Id, userId, FollowReasons.Creator),
+                .. GetNewAssignees(task, previousIds: [])
+            ],
+            cancellationToken);
 
         return (task, teamId);
     }
@@ -352,6 +362,8 @@ public sealed class TaskService(
         var previousGroup = task.Status;
 
         var projectChanged = projectId != task.ProjectId;
+        var teamChanged = teamId != task.Project?.TeamId;
+        var newAssignees = new List<NewFollower>();
 
         task.AssignToProject(projectId, status);
 
@@ -363,15 +375,22 @@ public sealed class TaskService(
 
         task.SetAssignees(assigneeIds);
 
+        newAssignees.AddRange(GetNewAssignees(
+            task,
+            previousAssignees.Select(assignee => assignee.UserId).ToList()));
+
         foreach (var subtask in subtasks)
         {
             if (projectChanged)
             {
                 var subtaskGroup = subtask.Status;
+                var previousIds = subtask.Assignees
+                    .Select(assignee => assignee.UserId)
+                    .ToList();
                 var subtaskStatus = FindEquivalentStatus(statuses, subtask);
                 var subtaskAssigneeIds = await ResolveAssigneesAsync(
                     requestedIds: null,
-                    subtask.Assignees.Select(assignee => assignee.UserId).ToList(),
+                    previousIds,
                     teamId,
                     ownerId,
                     cancellationToken);
@@ -379,12 +398,24 @@ public sealed class TaskService(
                 subtask.AssignToProject(projectId, subtaskStatus);
                 SetStatus(subtask, subtaskStatus, subtaskGroup);
                 subtask.SetAssignees(subtaskAssigneeIds);
+                newAssignees.AddRange(GetNewAssignees(subtask, previousIds));
             }
 
             subtask.SetList(list);
         }
 
         await taskRepository.UpdateAsync(task, cancellationToken);
+
+        if (teamChanged && followerService is not null)
+        {
+            await followerService.RemoveWithoutAccessAsync(
+                [task.Id, .. subtasks.Select(subtask => subtask.Id)],
+                teamId,
+                ownerId,
+                cancellationToken);
+        }
+
+        await AddFollowersAsync(teamId, newAssignees, cancellationToken);
 
         // AssignToProject solo cambia el identificador; el teamId ya se
         // resolvió a partir del proyecto destino.
@@ -393,6 +424,25 @@ public sealed class TaskService(
             teamId,
             StatusChanged: task.StatusId != previousStatusId || task.Status != previousGroup,
             previousAssignees);
+    }
+
+    private static IEnumerable<NewFollower> GetNewAssignees(
+        TaskItem task,
+        IReadOnlyCollection<Guid> previousIds)
+    {
+        return task.Assignees
+            .Select(assignee => assignee.UserId)
+            .Except(previousIds)
+            .Select(userId => new NewFollower(task.Id, userId, FollowReasons.Assignee));
+    }
+
+    private Task AddFollowersAsync(
+        Guid? teamId,
+        IReadOnlyCollection<NewFollower> followers,
+        CancellationToken cancellationToken)
+    {
+        return followerService?.AddAsync(teamId, followers, cancellationToken)
+            ?? Task.CompletedTask;
     }
 
     private sealed record UpdatedTask(

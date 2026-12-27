@@ -11,6 +11,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<TaskAssignee> TaskAssignees => Set<TaskAssignee>();
 
+    public DbSet<TaskFollower> TaskFollowers => Set<TaskFollower>();
+
     public DbSet<TaskComment> TaskComments => Set<TaskComment>();
 
     public DbSet<CommentReaction> CommentReactions => Set<CommentReaction>();
@@ -52,6 +54,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
         modelBuilder.ApplyConfiguration(new TaskItemConfiguration());
         modelBuilder.ApplyConfiguration(new TaskAssigneeConfiguration());
+        modelBuilder.ApplyConfiguration(new TaskFollowerConfiguration());
         modelBuilder.ApplyConfiguration(new TaskCommentConfiguration());
         modelBuilder.ApplyConfiguration(new CommentReactionConfiguration());
         modelBuilder.ApplyConfiguration(new CommentImageConfiguration());

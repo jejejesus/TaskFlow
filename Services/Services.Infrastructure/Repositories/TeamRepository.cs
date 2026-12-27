@@ -123,6 +123,7 @@ public sealed class TeamRepository(
         return await SaveMembershipAsync(
             membership,
             unassign: !membership.CanBeAssigned,
+            unfollow: false,
             cancellationToken);
     }
 
@@ -135,16 +136,18 @@ public sealed class TeamRepository(
         return await SaveMembershipAsync(
             membership,
             unassign: true,
+            unfollow: true,
             cancellationToken);
     }
 
     /// <summary>
-    /// La membresía se guarda primero: si alguien está asignando a esta persona, se espera a que
-    /// termine y esa asignación también se quita.
+    /// La membresía se guarda primero: si alguien está asignando a esta persona o la está haciendo
+    /// seguidora, se espera a que termine y eso también se quita.
     /// </summary>
     private async Task<int> SaveMembershipAsync(
         TeamMembership membership,
         bool unassign,
+        bool unfollow,
         CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database
@@ -160,6 +163,16 @@ public sealed class TeamRepository(
                             && task.Project!.TeamId == membership.TeamId))
                 .ExecuteDeleteAsync(cancellationToken)
             : 0;
+
+        if (unfollow)
+        {
+            await dbContext.TaskFollowers
+                .Where(follower => follower.UserId == membership.UserId
+                    && dbContext.Tasks.Any(
+                        task => task.Id == follower.TaskId
+                            && task.Project!.TeamId == membership.TeamId))
+                .ExecuteDeleteAsync(cancellationToken);
+        }
 
         await transaction.CommitAsync(cancellationToken);
 

@@ -20,6 +20,7 @@ public class CommentServiceTests
     private readonly FakeAuditLogRepository _auditLogRepository = new();
     private readonly FakeNotificationRepository _notificationRepository = new();
     private readonly FakeStoredFileRepository _fileRepository = new();
+    private readonly FakeTaskFollowerRepository _followerRepository;
     private readonly MentionService _mentionService;
     private readonly CommentService _sut;
 
@@ -33,6 +34,7 @@ public class CommentServiceTests
     public CommentServiceTests()
     {
         _commentRepository = new FakeCommentRepository(_userRepository);
+        _followerRepository = new FakeTaskFollowerRepository(_teamRepository);
         _mentionService = new MentionService(
             _mentionRepository,
             _teamRepository,
@@ -47,6 +49,7 @@ public class CommentServiceTests
             _taskRepository,
             _teamRepository,
             _fileRepository,
+            new TaskFollowerService(_followerRepository, _taskRepository),
             _mentionService,
             new ActivityService(_activityRepository, _teamRepository),
             new AuditLogService(_auditLogRepository, _teamRepository));
@@ -98,6 +101,16 @@ public class CommentServiceTests
     private Task<CommentResponse> CommentAsync(Guid userId, string body = "Hola")
     {
         return _sut.CreateAsync(userId, _task.Id, new SaveCommentRequest(body));
+    }
+
+    [Fact]
+    public async Task CreateAsync_makes_the_author_a_follower_and_deleting_keeps_it()
+    {
+        var comment = await CommentAsync(_memberId);
+        Assert.Equal([_memberId], _followerRepository.Following(_task.Id));
+
+        await _sut.DeleteAsync(_memberId, _task.Id, comment.Id);
+        Assert.Equal([_memberId], _followerRepository.Following(_task.Id));
     }
 
     [Fact]
