@@ -78,7 +78,7 @@ export function AppSidebar({
   workspace: ActionResult<Workspace> | undefined;
 }) {
   return (
-    <Sidebar variant="inset" collapsible="icon" {...props}>
+    <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>

@@ -113,6 +113,21 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.ToTable("AuditLogEntries", (string)null);
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.CommentImage", b =>
+                {
+                    b.Property<Guid>("CommentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("CommentId", "FileId");
+
+                    b.HasIndex("FileId");
+
+                    b.ToTable("CommentImages", (string)null);
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.CommentReaction", b =>
                 {
                     b.Property<Guid>("CommentId")
@@ -361,6 +376,9 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid?>("TaskId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("UploadedByUserId")
                         .HasColumnType("uuid");
 
@@ -368,6 +386,8 @@ namespace Services.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Key")
                         .IsUnique();
+
+                    b.HasIndex("TaskId");
 
                     b.HasIndex("UploadedByUserId");
 
@@ -390,6 +410,46 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("TaskAssignees", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("PreviewFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FileId")
+                        .IsUnique();
+
+                    b.HasIndex("PreviewFileId")
+                        .IsUnique();
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.HasIndex("TaskId", "CreatedAt");
+
+                    b.ToTable("TaskAttachments", (string)null);
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.TaskComment", b =>
@@ -741,6 +801,21 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("Team");
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.CommentImage", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.TaskComment", null)
+                        .WithMany("Images")
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.StoredFile", null)
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.CommentReaction", b =>
                 {
                     b.HasOne("Services.Domain.Entities.TaskComment", null)
@@ -836,6 +911,11 @@ namespace Services.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Services.Domain.Entities.StoredFile", b =>
                 {
+                    b.HasOne("Services.Domain.Entities.TaskItem", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Services.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UploadedByUserId")
@@ -858,6 +938,38 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskAttachment", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.StoredFile", "File")
+                        .WithOne()
+                        .HasForeignKey("Services.Domain.Entities.TaskAttachment", "FileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.StoredFile", "PreviewFile")
+                        .WithOne()
+                        .HasForeignKey("Services.Domain.Entities.TaskAttachment", "PreviewFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Services.Domain.Entities.TaskItem", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.User", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("File");
+
+                    b.Navigation("PreviewFile");
+
+                    b.Navigation("UploadedBy");
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.TaskComment", b =>
@@ -1002,6 +1114,8 @@ namespace Services.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Services.Domain.Entities.TaskComment", b =>
                 {
+                    b.Navigation("Images");
+
                     b.Navigation("Reactions");
                 });
 

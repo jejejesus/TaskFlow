@@ -23,6 +23,12 @@ public sealed class StoredFile
 
     public Guid UploadedByUserId { get; private set; }
 
+    /// <summary>
+    /// Tarea que da acceso al archivo. Es null en las fotos de perfil, y también cuando la tarea
+    /// se elimina: así nadie lo puede abrir, y la limpieza todavía encuentra su contenido.
+    /// </summary>
+    public Guid? TaskId { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     private StoredFile()
@@ -36,6 +42,83 @@ public sealed class StoredFile
         long sizeBytes,
         DateTimeOffset utcNow)
     {
+        return Create(
+            StoredFilePurpose.ProfilePhoto,
+            "profile-photos",
+            taskId: null,
+            userId,
+            contentType,
+            sizeBytes,
+            utcNow);
+    }
+
+    public static StoredFile CreateAttachment(
+        Guid taskId,
+        Guid userId,
+        string contentType,
+        long sizeBytes,
+        DateTimeOffset utcNow)
+    {
+        return Create(
+            StoredFilePurpose.Attachment,
+            "attachments",
+            taskId,
+            userId,
+            contentType,
+            sizeBytes,
+            utcNow);
+    }
+
+    public static StoredFile CreateAttachmentPreview(
+        Guid taskId,
+        Guid userId,
+        string contentType,
+        long sizeBytes,
+        DateTimeOffset utcNow)
+    {
+        return Create(
+            StoredFilePurpose.AttachmentPreview,
+            "attachment-previews",
+            taskId,
+            userId,
+            contentType,
+            sizeBytes,
+            utcNow);
+    }
+
+    public static StoredFile CreateCommentImage(
+        Guid taskId,
+        Guid userId,
+        string contentType,
+        long sizeBytes,
+        DateTimeOffset utcNow)
+    {
+        return Create(
+            StoredFilePurpose.CommentImage,
+            "comment-images",
+            taskId,
+            userId,
+            contentType,
+            sizeBytes,
+            utcNow);
+    }
+
+    private static StoredFile Create(
+        StoredFilePurpose purpose,
+        string folder,
+        Guid? taskId,
+        Guid userId,
+        string contentType,
+        long sizeBytes,
+        DateTimeOffset utcNow)
+    {
+        if (taskId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "El identificador de la tarea es obligatorio.",
+                nameof(taskId));
+        }
+
         if (userId == Guid.Empty)
         {
             throw new ArgumentException(
@@ -50,11 +133,12 @@ public sealed class StoredFile
         {
             Id = Guid.NewGuid(),
             // Clave aleatoria: no revela el nombre original ni a la persona.
-            Key = $"profile-photos/{Guid.NewGuid():N}",
+            Key = $"{folder}/{Guid.NewGuid():N}",
             ContentType = contentType,
             SizeBytes = sizeBytes,
-            Purpose = StoredFilePurpose.ProfilePhoto,
+            Purpose = purpose,
             UploadedByUserId = userId,
+            TaskId = taskId,
             CreatedAt = utcNow
         };
     }

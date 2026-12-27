@@ -1,7 +1,9 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
+import ImageViewer from "@/components/image-viewer";
 import remarkImageLinks from "@/lib/util/remark-image-links";
+import { isStoredImage } from "@/lib/util/stored-image";
 
 const SAFE_URL = /^(?:https?:\/\/|mailto:)/i;
 
@@ -26,6 +28,17 @@ const components: Components = {
     ) : (
       <span>{children}</span>
     ),
+  img: ({ src, alt }) =>
+    isStoredImage(src) ? (
+      <ImageViewer src={src} name={alt || "Imagen"} className="inline-block max-w-full">
+        <img
+          src={src}
+          alt={alt || "Imagen"}
+          loading="lazy"
+          className="max-h-80 max-w-full rounded-md border object-contain"
+        />
+      </ImageViewer>
+    ) : null,
   ul: ({ children, className }) => (
     <ul className={className ? "flex flex-col gap-1" : "list-disc pl-5"}>{children}</ul>
   ),
@@ -58,7 +71,7 @@ const components: Components = {
 
 /**
  * Muestra Markdown escrito por una persona. El HTML aparece como texto y solo se enlaza a
- * direcciones web y de correo.
+ * direcciones web y de correo. De las imágenes, solo se cargan las subidas a TaskFlow.
  */
 export default function Markdown({ children }: { children: string }) {
   return (
@@ -66,7 +79,9 @@ export default function Markdown({ children }: { children: string }) {
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkBreaks, remarkImageLinks]}
         remarkRehypeOptions={{ footnoteLabel: "Notas" }}
-        urlTransform={(url) => (SAFE_URL.test(url) ? url : "")}
+        urlTransform={(url, key) =>
+          SAFE_URL.test(url) || (key === "src" && isStoredImage(url)) ? url : ""
+        }
         components={components}
       >
         {children}

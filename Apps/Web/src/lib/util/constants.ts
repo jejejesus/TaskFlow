@@ -96,6 +96,7 @@ export const auditActionLabels: Record<AuditAction, string> = {
   [AuditAction.TaskUpdated]: "Tarea actualizada",
   [AuditAction.TaskDeleted]: "Tarea eliminada",
   [AuditAction.CommentDeleted]: "Comentario eliminado",
+  [AuditAction.AttachmentDeleted]: "Archivo eliminado",
   [AuditAction.NotificationPreferencesUpdated]: "Preferencias de notificaciones actualizadas",
 };
 
@@ -118,6 +119,7 @@ export const activityTypeLabels: Record<ActivityEventType, string> = {
   [ActivityEventType.TaskStatusChanged]: "Estatus cambiado",
   [ActivityEventType.TaskAssigneesChanged]: "Responsables cambiados",
   [ActivityEventType.TaskCommented]: "Comentario",
+  [ActivityEventType.TaskAttachmentAdded]: "Archivo adjuntado",
   [ActivityEventType.TaskDeleted]: "Tarea eliminada",
   [ActivityEventType.MentionCreated]: "Mención creada",
 };

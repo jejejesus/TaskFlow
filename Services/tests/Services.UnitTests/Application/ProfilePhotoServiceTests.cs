@@ -123,5 +123,8 @@ public class ProfilePhotoServiceTests
     {
         public Task<ProcessedImage> CreateProfilePhotoAsync(byte[] content, CancellationToken cancellationToken = default)
             => Task.FromResult(new ProcessedImage(content, "image/webp"));
+
+        public Task<ProcessedImage> CreatePreviewAsync(byte[] content, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
     }
 }

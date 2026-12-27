@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import type { ComponentProps, RefObject } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { useMentions } from "@/hooks/use-mentions";
 import MentionPopover from "./mention-popover";
@@ -11,12 +11,14 @@ export default function MentionTextarea({
   onValueChange,
   teamId,
   maxLength,
+  fieldRef,
   ...props
 }: Omit<ComponentProps<typeof Textarea>, "value" | "maxLength" | "ref"> & {
   value: string;
   onValueChange: (value: string) => void;
   teamId: string | null;
   maxLength: number;
+  fieldRef?: RefObject<HTMLTextAreaElement | null>;
 }) {
   const mentions = useMentions({ value, onValueChange, teamId, maxLength });
 
@@ -28,6 +30,7 @@ export default function MentionTextarea({
         {...mentions.fieldProps}
         ref={(field) => {
           mentions.fieldRef.current = field;
+          if (fieldRef) fieldRef.current = field;
         }}
         value={value}
         maxLength={maxLength}

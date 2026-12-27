@@ -21,5 +21,6 @@ public enum ActivityEventType
     TaskDeleted = 17,
     MentionCreated = 18,
     TaskAssigneesChanged = 19,
-    TaskCommented = 20
+    TaskCommented = 20,
+    TaskAttachmentAdded = 21
 }

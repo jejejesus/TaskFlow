@@ -13,6 +13,7 @@ public sealed class CommentService(
     ICommentRepository commentRepository,
     ITaskRepository taskRepository,
     ITeamRepository teamRepository,
+    IStoredFileRepository fileRepository,
     IMentionService mentionService,
     IActivityService activityService,
     IAuditLogService auditLogService
@@ -75,6 +76,7 @@ public sealed class CommentService(
             {
                 var comment = TaskComment.Create(taskId, userId, request.Body);
 
+                await EnsureImagesExistAsync(comment, cancellationToken);
                 await commentRepository.AddAsync(comment, cancellationToken);
 
                 await activityService.RecordAsync(
@@ -128,6 +130,7 @@ public sealed class CommentService(
 
                 if (comment.Edit(request.Body))
                 {
+                    await EnsureImagesExistAsync(comment, cancellationToken);
                     await commentRepository.SaveChangesAsync(cancellationToken);
 
                     mentionedUserIds = await AddMentionsAsync(
@@ -335,6 +338,29 @@ public sealed class CommentService(
                 commentId,
                 cancellationToken)
             ?? throw new KeyNotFoundException("El comentario no existe.");
+    }
+
+    /// <summary>Solo se aceptan imágenes subidas a la misma tarea, que sus lectores pueden ver.</summary>
+    private async Task EnsureImagesExistAsync(
+        TaskComment comment,
+        CancellationToken cancellationToken)
+    {
+        if (comment.Images.Count == 0)
+        {
+            return;
+        }
+
+        var fileIds = comment.Images.Select(image => image.FileId).ToList();
+        var count = await fileRepository.CountCommentImagesAsync(
+            comment.TaskId,
+            fileIds,
+            cancellationToken);
+
+        if (count != fileIds.Count)
+        {
+            throw new ValidationException(
+                "Una imagen del comentario ya no está disponible en esta tarea. Quítala o vuelve a subirla.");
+        }
     }
 
     private Task<IReadOnlyList<Guid>> AddMentionsAsync(

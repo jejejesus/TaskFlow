@@ -1,5 +1,6 @@
 using Services.Application.Interfaces.Repositories;
 using Services.Domain.Entities;
+using Services.Domain.Enums;
 
 namespace Services.UnitTests.Fakes;
 
@@ -13,6 +14,11 @@ public sealed class FakeStoredFileRepository : IStoredFileRepository
 
     public Task<StoredFile?> GetByIdAsync(Guid fileId, CancellationToken cancellationToken = default)
         => Task.FromResult(Files.FirstOrDefault(file => file.Id == fileId));
+
+    public Task<int> CountCommentImagesAsync(Guid taskId, IReadOnlyCollection<Guid> fileIds, CancellationToken cancellationToken = default)
+        => Task.FromResult(Files.Count(file => fileIds.Contains(file.Id)
+            && file.TaskId == taskId
+            && file.Purpose == StoredFilePurpose.CommentImage));
 
     public Task<IReadOnlyList<StoredFile>> GetUnusedAsync(DateTimeOffset createdBefore, CancellationToken cancellationToken = default)
     {

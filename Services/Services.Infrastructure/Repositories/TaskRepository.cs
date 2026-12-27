@@ -99,6 +99,37 @@ public sealed class TaskRepository(
             );
     }
 
+    public async Task<TaskAccess?> GetAccessAsync(
+        Guid taskId,
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        var access = await TasksAccessibleTo(userId)
+            .Where(task => task.Id == taskId)
+            .Select(task => new
+            {
+                task.Title,
+                task.ProjectId,
+                TeamId = task.Project == null ? null : task.Project.TeamId,
+                Role = dbContext.TeamMemberships
+                    .Where(membership => membership.TeamId == task.Project!.TeamId
+                        && membership.UserId == userId)
+                    .Select(membership => (TeamRole?)membership.Role)
+                    .FirstOrDefault()
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return access is null
+            ? null
+            : new TaskAccess(
+                userId,
+                taskId,
+                access.Title.Value,
+                access.ProjectId,
+                access.TeamId,
+                access.Role);
+    }
+
     public async Task<IReadOnlyList<TaskItem>> GetSubtasksAsync(
         Guid parentTaskId,
         CancellationToken cancellationToken = default)

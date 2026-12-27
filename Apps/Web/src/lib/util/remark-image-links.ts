@@ -1,3 +1,5 @@
+import { isStoredImage } from "./stored-image";
+
 interface MarkdownNode {
   type: string;
   value?: string;
@@ -8,7 +10,8 @@ interface MarkdownNode {
 
 /**
  * Cambia cada imagen por un enlace a ella: cargarla revelaría la dirección IP de quien lee al
- * sitio que la aloja. Dentro de otro enlace queda solo su texto.
+ * sitio que la aloja. Dentro de otro enlace queda solo su texto. Las imágenes subidas a TaskFlow
+ * no cambian.
  */
 export default function remarkImageLinks() {
   return (tree: MarkdownNode) => replaceImages(tree, false);
@@ -24,6 +27,7 @@ function replaceImages(node: MarkdownNode, insideLink: boolean) {
     }
     const text = { type: "text", value: child.alt || child.url || "Imagen" };
     if (inLink) return text;
+    if (child.type === "image" && isStoredImage(child.url)) return child;
     return {
       ...child,
       type: child.type === "image" ? "link" : "linkReference",

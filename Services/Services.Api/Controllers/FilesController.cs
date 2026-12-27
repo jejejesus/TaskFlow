@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Services.Application.Exceptions;
@@ -18,9 +19,16 @@ public sealed class FilesController(IStoredFileService fileService) : Controller
         Guid id,
         CancellationToken cancellationToken)
     {
+        if (!Guid.TryParse(
+                User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value,
+                out var userId))
+        {
+            return Unauthorized();
+        }
+
         try
         {
-            var file = await fileService.OpenAsync(id, cancellationToken);
+            var file = await fileService.OpenAsync(userId, id, cancellationToken);
 
             // Un archivo nunca cambia: una foto nueva tiene otro identificador.
             Response.Headers.CacheControl = "private, max-age=31536000, immutable";
