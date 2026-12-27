@@ -7,7 +7,13 @@ import { notificationTypeLabels } from "@/lib/util/constants";
 /** La API todavía no crea notificaciones de los demás tipos. */
 const typeOptions = [
   { value: ALL, label: "Todos" },
-  ...[NotificationType.Mention, NotificationType.TeamInvitation].map((type) => ({
+  ...[
+    NotificationType.TaskAssigned,
+    NotificationType.TaskComment,
+    NotificationType.Mention,
+    NotificationType.TaskDue,
+    NotificationType.TeamInvitation,
+  ].map((type) => ({
     value: String(type),
     label: notificationTypeLabels[type],
   })),

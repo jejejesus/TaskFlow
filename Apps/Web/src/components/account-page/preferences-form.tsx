@@ -22,9 +22,24 @@ type PreferenceKey = keyof NotificationPreferences;
 
 const EMAIL_TYPES: { key: PreferenceKey; label: string; description: string }[] = [
   {
+    key: "emailForAssignments",
+    label: "Asignaciones",
+    description: "Cuando alguien te asigna una tarea.",
+  },
+  {
+    key: "emailForComments",
+    label: "Comentarios",
+    description: "Cuando alguien comenta una tarea que sigues.",
+  },
+  {
     key: "emailForMentions",
     label: "Menciones",
-    description: "Cuando alguien te menciona en una tarea.",
+    description: "Cuando alguien te menciona en una tarea o en un comentario.",
+  },
+  {
+    key: "emailForDueDates",
+    label: "Fechas límite",
+    description: "Dos días antes de que venza una tarea tuya, y cuando ya venció.",
   },
   {
     key: "emailForInvitations",

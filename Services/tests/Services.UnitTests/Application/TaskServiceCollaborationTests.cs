@@ -51,7 +51,11 @@ public class TaskServiceCollaborationTests
             _teamRepository,
             activityService,
             mentionService,
-            auditLogService);
+            auditLogService,
+            notificationService: new TaskNotificationService(
+                notificationService,
+                new FakeTaskFollowerRepository(_teamRepository),
+                _userRepository));
 
         var actor = User.Create(
             Email.Create("carlos@example.com"),
@@ -111,5 +115,66 @@ public class TaskServiceCollaborationTests
         var notification = Assert.Single(
             _notificationRepository.Notifications);
         Assert.Equal(NotificationType.Mention, notification.Type);
+    }
+
+    private CreateTaskRequest NewTask(params Guid[] assigneeIds) =>
+        new("Revisar", null, TaskPriority.Medium, null, _projectId, AssigneeIds: assigneeIds);
+
+    [Fact]
+    public async Task Creating_notifies_the_assignees_except_the_actor()
+    {
+        var task = await _sut.CreateAsync(_actorId, NewTask(_actorId, _mentionedId));
+
+        var notification = Assert.Single(_notificationRepository.Notifications);
+        Assert.Equal(_mentionedId, notification.UserId);
+        Assert.Equal(NotificationType.TaskAssigned, notification.Type);
+        Assert.Equal(task.Id, notification.TaskId);
+        Assert.Equal(_actorId, notification.ActorUserId);
+        Assert.Equal("Carlos Pérez te asignó la tarea 'Revisar'.", notification.Message);
+        Assert.Equal(1, _emailQueue.AddedCount);
+    }
+
+    [Fact]
+    public async Task Assigning_and_mentioning_at_once_notifies_only_the_assignment()
+    {
+        await _sut.CreateAsync(
+            _actorId,
+            NewTask(_mentionedId) with { Description = "Hola @maria" });
+
+        Assert.Single(_mentionRepository.Mentions);
+        Assert.Equal(
+            NotificationType.TaskAssigned,
+            Assert.Single(_notificationRepository.Notifications).Type);
+    }
+
+    [Fact]
+    public async Task Updating_notifies_only_new_assignees()
+    {
+        var task = await _sut.CreateAsync(_actorId, NewTask());
+
+        async Task SaveAsync(string title, params Guid[] assigneeIds) =>
+            await _sut.UpdateAsync(_actorId, task.Id, new UpdateTaskRequest(
+                title, null, TaskPriority.Medium, null, _projectId, AssigneeIds: assigneeIds));
+
+        await SaveAsync("Revisar", _mentionedId);
+        Assert.Single(_notificationRepository.Notifications);
+
+        await SaveAsync("Otro título", _mentionedId);
+        await SaveAsync("Otro título");
+        Assert.Single(_notificationRepository.Notifications);
+
+        // Volver a asignarla es otro hecho.
+        await SaveAsync("Otro título", _mentionedId);
+        Assert.Equal(2, _notificationRepository.Notifications.Count);
+    }
+
+    [Fact]
+    public async Task Personal_tasks_do_not_notify_assignments()
+    {
+        _taskRepository.ProjectTeamId = null;
+
+        await _sut.CreateAsync(_actorId, NewTask(_actorId));
+
+        Assert.Empty(_notificationRepository.Notifications);
     }
 }

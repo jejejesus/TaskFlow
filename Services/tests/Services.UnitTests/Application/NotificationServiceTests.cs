@@ -132,6 +132,54 @@ public class NotificationServiceTests
     }
 
     [Fact]
+    public async Task UpdatePreferencesAsync_keeps_the_preferences_that_are_missing()
+    {
+        var request = new UpdateNotificationPreferencesRequest(true, true, true, true);
+
+        await _sut.UpdatePreferencesAsync(
+            _recipientId,
+            request with { EmailForComments = false });
+        var response = await _sut.UpdatePreferencesAsync(_recipientId, request);
+
+        Assert.True(response.EmailForAssignments);
+        Assert.False(response.EmailForComments);
+        Assert.True(response.EmailForDueDates);
+    }
+
+    [Theory]
+    [InlineData(NotificationType.TaskAssigned)]
+    [InlineData(NotificationType.TaskComment)]
+    [InlineData(NotificationType.TaskDue)]
+    public async Task AddAsync_respects_the_preferences_of_each_person(NotificationType type)
+    {
+        var preferences = NotificationPreference.CreateDefault(_recipientId);
+        preferences.Update(
+            true,
+            true,
+            true,
+            true,
+            emailForAssignments: type != NotificationType.TaskAssigned,
+            emailForComments: type != NotificationType.TaskComment,
+            emailForDueDates: type != NotificationType.TaskDue);
+        _notificationRepository.Preferences.Add(preferences);
+
+        await _sut.AddAsync(
+            [_recipientId, _actorId],
+            new NewNotification(type, "Título", "Mensaje"));
+
+        Assert.Equal(2, _notificationRepository.Notifications.Count);
+        Assert.Equal(
+            "actor@example.com",
+            Assert.Single(_notificationRepository.Emails).Recipient);
+
+        // Los correos no salen hasta que se confirma la transacción.
+        Assert.Equal(0, _emailQueue.AddedCount);
+        _sut.SendEmails();
+        _sut.SendEmails();
+        Assert.Equal(1, _emailQueue.AddedCount);
+    }
+
+    [Fact]
     public async Task MarkAsReadAsync_marks_notification_as_read()
     {
         var notification = await _sut.CreateAsync(

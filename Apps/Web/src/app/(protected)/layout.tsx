@@ -1,5 +1,6 @@
 import NotificationsBell from "@/components/notifications-bell";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
+import TimeZoneSync from "@/components/time-zone-sync";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -15,9 +16,10 @@ async function AuthenticatedSidebar() {
   let email = "";
   let name = "";
   let profilePhotoUrl: string | null = null;
+  let me: UserResponse | null = null;
 
   try {
-    const me: UserResponse = await getUser.me();
+    me = await getUser.me();
     if (me.email) email = me.email.trim();
     if (me.fullName?.trim()) name = me.fullName.trim();
     else if (me.name?.trim())
@@ -34,7 +36,12 @@ async function AuthenticatedSidebar() {
   };
 
   const [workspace, projects] = await workspaceRequest;
-  return <AppSidebar user={user} workspace={workspace} projects={projects} />;
+  return (
+    <>
+      {me && <TimeZoneSync key={me.id} timeZone={me.timeZone} />}
+      <AppSidebar user={user} workspace={workspace} projects={projects} />
+    </>
+  );
 }
 
 async function UnreadBell() {

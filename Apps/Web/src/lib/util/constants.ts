@@ -129,4 +129,7 @@ export const notificationTypeLabels: Record<NotificationType, string> = {
   [NotificationType.TeamInvitation]: "Invitación",
   [NotificationType.TeamActivity]: "Actividad del equipo",
   [NotificationType.System]: "Sistema",
+  [NotificationType.TaskAssigned]: "Asignación",
+  [NotificationType.TaskComment]: "Comentario",
+  [NotificationType.TaskDue]: "Fecha límite",
 };

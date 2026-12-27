@@ -17,6 +17,7 @@ public sealed class CommentService(
     IStoredFileRepository fileRepository,
     ITaskFollowerService followerService,
     IMentionService mentionService,
+    ITaskNotificationService notificationService,
     IActivityService activityService,
     IAuditLogService auditLogService
 ) : ICommentService
@@ -71,7 +72,7 @@ public sealed class CommentService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var (access, comment, mentionedUserIds) = await RunExclusiveAsync(
+        var response = await RunExclusiveAsync(
             userId,
             taskId,
             async access =>
@@ -96,16 +97,25 @@ public sealed class CommentService(
                         TaskId: taskId),
                     cancellationToken);
 
-                return (
+                var mentionedUserIds = await SaveMentionsAsync(
                     access,
                     comment,
-                    await AddMentionsAsync(access, comment, cancellationToken));
+                    cancellationToken);
+
+                await notificationService.NotifyCommentAsync(
+                    userId,
+                    access.Task,
+                    access.TeamId,
+                    mentionedUserIds,
+                    cancellationToken);
+
+                return MapToResponse(comment, access);
             },
             cancellationToken);
 
-        await NotifyMentionsAsync(access, mentionedUserIds, cancellationToken);
+        notificationService.SendEmails();
 
-        return MapToResponse(comment, access);
+        return response;
     }
 
     public async Task<CommentResponse> UpdateAsync(
@@ -117,7 +127,7 @@ public sealed class CommentService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var (access, comment, mentionedUserIds) = await RunExclusiveAsync(
+        var response = await RunExclusiveAsync(
             userId,
             taskId,
             async access =>
@@ -133,26 +143,21 @@ public sealed class CommentService(
                         "Solo quien escribió el comentario puede editarlo.");
                 }
 
-                IReadOnlyList<Guid> mentionedUserIds = [];
-
                 if (comment.Edit(request.Body))
                 {
                     await EnsureImagesExistAsync(comment, cancellationToken);
                     await commentRepository.SaveChangesAsync(cancellationToken);
 
-                    mentionedUserIds = await AddMentionsAsync(
-                        access,
-                        comment,
-                        cancellationToken);
+                    await SaveMentionsAsync(access, comment, cancellationToken);
                 }
 
-                return (access, comment, mentionedUserIds);
+                return MapToResponse(comment, access);
             },
             cancellationToken);
 
-        await NotifyMentionsAsync(access, mentionedUserIds, cancellationToken);
+        notificationService.SendEmails();
 
-        return MapToResponse(comment, access);
+        return response;
     }
 
     public async Task DeleteAsync(
@@ -370,36 +375,31 @@ public sealed class CommentService(
         }
     }
 
-    private Task<IReadOnlyList<Guid>> AddMentionsAsync(
+    /// <summary>
+    /// Guarda y notifica las menciones nuevas del comentario. Devuelve a quienes se mencionó.
+    /// </summary>
+    private async Task<IReadOnlyList<Guid>> SaveMentionsAsync(
         CommentAccess access,
         TaskComment comment,
         CancellationToken cancellationToken)
     {
-        return mentionService.AddCommentMentionsAsync(
+        var mentionedUserIds = await mentionService.AddCommentMentionsAsync(
             access.UserId,
             access.Task.Id,
             comment.Id,
             access.TeamId,
             comment.Body,
             cancellationToken);
-    }
 
-    /// <summary>
-    /// Se llama después de guardar el comentario, para no enviar correos mientras la tarea está
-    /// bloqueada.
-    /// </summary>
-    private Task NotifyMentionsAsync(
-        CommentAccess access,
-        IReadOnlyList<Guid> mentionedUserIds,
-        CancellationToken cancellationToken)
-    {
-        return mentionService.NotifyCommentMentionsAsync(
+        await mentionService.NotifyCommentMentionsAsync(
             access.UserId,
             mentionedUserIds,
             access.Task.Id,
             access.Task.Title.Value,
             access.TeamId,
             cancellationToken);
+
+        return mentionedUserIds;
     }
 
     private static string GetAuthorName(TaskComment comment)

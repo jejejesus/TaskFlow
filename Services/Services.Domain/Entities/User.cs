@@ -7,6 +7,7 @@ public sealed class User
     public const int MaxFailedAccessAttempts = 5;
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
     public const int PasswordHashMaxLength = 512;
+    public const int TimeZoneMaxLength = 64;
 
     public Guid Id { get; private set; }
 
@@ -28,6 +29,11 @@ public sealed class User
     public PhoneNumber? PhoneNumber { get; private set; }
 
     public ProfilePhotoUrl? ProfilePhotoUrl { get; private set; }
+
+    /// <summary>
+    /// Zona horaria del navegador, como America/Mexico_City. Es null si todavía no se conoce.
+    /// </summary>
+    public string? TimeZone { get; private set; }
 
     public string PasswordHash { get; private set; } = null!;
 
@@ -109,6 +115,26 @@ public sealed class User
     public void ChangeProfilePhoto(ProfilePhotoUrl? profilePhotoUrl)
     {
         ProfilePhotoUrl = profilePhotoUrl;
+        Touch();
+    }
+
+    public void ChangeTimeZone(string timeZone)
+    {
+        if (string.IsNullOrWhiteSpace(timeZone)
+            || timeZone.Length > TimeZoneMaxLength
+            || !TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out _))
+        {
+            throw new ArgumentException(
+                "La zona horaria no es válida.",
+                nameof(timeZone));
+        }
+
+        if (TimeZone == timeZone)
+        {
+            return;
+        }
+
+        TimeZone = timeZone;
         Touch();
     }
 

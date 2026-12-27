@@ -50,6 +50,9 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
                 value => value == null ? null : ProfilePhotoUrl.Create(value))
             .HasMaxLength(ProfilePhotoUrl.MaxLength);
 
+        builder.Property(user => user.TimeZone)
+            .HasMaxLength(User.TimeZoneMaxLength);
+
         builder.Property(user => user.PasswordHash)
             .IsRequired()
             .HasMaxLength(User.PasswordHashMaxLength);

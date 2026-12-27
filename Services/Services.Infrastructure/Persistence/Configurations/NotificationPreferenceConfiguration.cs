@@ -28,6 +28,15 @@ public sealed class NotificationPreferenceConfiguration
         builder.Property(preferences => preferences.EmailForTeamActivity)
             .IsRequired();
 
+        builder.Property(preferences => preferences.EmailForAssignments)
+            .IsRequired();
+
+        builder.Property(preferences => preferences.EmailForComments)
+            .IsRequired();
+
+        builder.Property(preferences => preferences.EmailForDueDates)
+            .IsRequired();
+
         builder.Property(preferences => preferences.UpdatedAt)
             .IsRequired();
 
