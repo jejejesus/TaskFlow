@@ -37,12 +37,14 @@ public sealed class MentionRepository(AppDbContext dbContext) : IMentionReposito
 
     public async Task<bool> ExistsAsync(
         Guid taskId,
+        Guid? commentId,
         Guid mentionedUserId,
         CancellationToken cancellationToken = default)
     {
         return await dbContext.UserMentions
             .AnyAsync(
                 mention => mention.TaskId == taskId
+                    && mention.CommentId == commentId
                     && mention.MentionedUserId == mentionedUserId,
                 cancellationToken);
     }

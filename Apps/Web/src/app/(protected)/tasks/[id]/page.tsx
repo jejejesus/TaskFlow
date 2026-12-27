@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import ProjectsError from "@/components/projects-page/projects-error";
 import { ProjectsLoading } from "@/components/projects-page/projects-states";
+import CommentsLoading from "@/components/task-detail-page/comments/comments-loading";
+import TaskComments from "@/components/task-detail-page/comments/task-comments";
 import TaskDetail from "@/components/task-detail-page/task-detail";
 import TaskNotFound from "@/components/task-detail-page/task-not-found";
 import { getErrorMessage, isGuid } from "@/lib/api/action-result";
@@ -31,6 +33,11 @@ async function TaskData({ params }: { params: Promise<{ id: string }> }) {
         task={shownTask}
         subtasks={markReadOnlyTasks(subtasks, readOnlyProjects)}
         statuses={statuses}
+        comments={
+          <Suspense fallback={<CommentsLoading />}>
+            <TaskComments task={shownTask} />
+          </Suspense>
+        }
       />
     );
   } catch (error) {

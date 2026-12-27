@@ -113,6 +113,28 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.ToTable("AuditLogEntries", (string)null);
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.CommentReaction", b =>
+                {
+                    b.Property<Guid>("CommentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Emoji")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("CommentId", "UserId", "Emoji");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("CommentReactions", (string)null);
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -331,6 +353,37 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("TaskAssignees", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("character varying(5000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("TaskId", "CreatedAt", "Id");
+
+                    b.ToTable("TaskComments", (string)null);
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>
@@ -564,6 +617,9 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("CommentId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -587,8 +643,13 @@ namespace Services.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TeamId");
 
+                    b.HasIndex("CommentId", "MentionedUserId")
+                        .IsUnique()
+                        .HasFilter("\"CommentId\" IS NOT NULL");
+
                     b.HasIndex("TaskId", "MentionedUserId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"CommentId\" IS NULL");
 
                     b.ToTable("UserMentions", (string)null);
                 });
@@ -641,6 +702,21 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("Actor");
 
                     b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.CommentReaction", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.TaskComment", null)
+                        .WithMany("Reactions")
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.Notification", b =>
@@ -738,6 +814,23 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.TaskComment", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.TaskItem", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>
                 {
                     b.HasOne("Services.Domain.Entities.ProjectList", "List")
@@ -817,6 +910,11 @@ namespace Services.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Services.Domain.Entities.UserMention", b =>
                 {
+                    b.HasOne("Services.Domain.Entities.TaskComment", null)
+                        .WithMany()
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Services.Domain.Entities.User", "MentionedBy")
                         .WithMany()
                         .HasForeignKey("MentionedByUserId")
@@ -854,6 +952,11 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("Statuses");
 
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskComment", b =>
+                {
+                    b.Navigation("Reactions");
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>

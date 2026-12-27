@@ -22,7 +22,7 @@ export default function NotificationsEmpty({ onClear }: { onClear?: () => void }
         <EmptyDescription>
           {onClear
             ? "Ninguna notificación coincide con los filtros."
-            : "Aquí aparecerán tus invitaciones a equipos y las menciones en tareas."}
+            : "Aquí aparecerán tus invitaciones a equipos y las menciones en tareas y comentarios."}
         </EmptyDescription>
       </EmptyHeader>
       {onClear && (

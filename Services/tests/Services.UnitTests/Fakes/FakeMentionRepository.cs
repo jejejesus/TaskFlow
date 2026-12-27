@@ -23,9 +23,11 @@ public sealed class FakeMentionRepository : IMentionRepository
 
     public Task<bool> ExistsAsync(
         Guid taskId,
+        Guid? commentId,
         Guid mentionedUserId,
         CancellationToken cancellationToken = default)
         => Task.FromResult(Mentions.Any(
             mention => mention.TaskId == taskId
+                && mention.CommentId == commentId
                 && mention.MentionedUserId == mentionedUserId));
 }
