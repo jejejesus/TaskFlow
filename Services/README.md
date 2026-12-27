@@ -130,6 +130,7 @@ Las tareas y los proyectos personales solo los ve su dueño. Cuando un proyecto 
 | --- | --- | --- | --- |
 | Ver proyectos y tareas del equipo | Sí | Sí | Sí |
 | Crear, editar y eliminar proyectos y tareas | Sí | Sí | No |
+| Seguir tareas | Sí | Sí | Sí |
 | Ser responsable de tareas | Sí | Sí | No |
 | Comentar y reaccionar; editar y eliminar los comentarios propios | Sí | Sí | No |
 | Eliminar comentarios de otras personas | Sí | No | No |
@@ -172,6 +173,9 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `PUT` | `/api/tasks/{id}` | Actualizar una tarea, sus responsables, moverla de lista o proyecto, o convertirla en subtarea |
 | `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus, con `statusId` o con el grupo en `status` |
 | `DELETE` | `/api/tasks/{id}` | Eliminar una tarea y sus subtareas |
+| `GET` | `/api/tasks/{taskId}/followers` | Listar quiénes siguen una tarea |
+| `POST` | `/api/tasks/{taskId}/followers/me` | Seguir una tarea |
+| `DELETE` | `/api/tasks/{taskId}/followers/me` | Dejar de seguir una tarea |
 | `GET` | `/api/tasks/{taskId}/mentions` | Listar las menciones de una tarea y de sus comentarios |
 | `GET` | `/api/tasks/{taskId}/comments` | Listar los comentarios, del más reciente al más antiguo |
 | `POST` | `/api/tasks/{taskId}/comments` | Comentar una tarea |
@@ -299,6 +303,16 @@ Al crear o editar una tarea, `assigneeIds` indica quiénes son sus responsables.
 - Una tarea personal siempre está asignada a su dueño, y la API rechaza cualquier otra lista.
 - Sin `assigneeIds`, una tarea nueva de equipo queda sin asignar. Al editarla o moverla de proyecto, conserva a quienes todavía se pueden asignar.
 - Quien sale del equipo, o pasa a Viewer, deja de ser responsable de todas las tareas de ese equipo.
+
+### Seguidores
+
+Quien crea una tarea, es su responsable o la comenta la sigue de forma automática. Cualquier persona con acceso, también un Viewer, puede seguirla o dejar de seguirla.
+
+- Cada razón automática se aplica una sola vez por persona y tarea. Quien deja de seguirla no se vuelve a agregar por la misma razón, pero sí por una nueva.
+- Dejar de ser responsable o eliminar un comentario no cambia el seguimiento.
+- Quien sale del equipo deja de seguir todas sus tareas. Si una tarea pasa a otro equipo o a un proyecto personal, solo la siguen quienes todavía tienen acceso.
+- Las subtareas tienen sus propios seguidores.
+- Seguir una tarea todavía no envía notificaciones.
 
 ### Comentarios
 

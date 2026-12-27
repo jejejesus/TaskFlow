@@ -15,12 +15,15 @@ export default function TaskDetail({
   task,
   subtasks,
   statuses,
+  followers,
   attachments,
   comments,
 }: {
   task: TaskResponse;
   subtasks: TaskResponse[];
   statuses: StatusOption[];
+  /** Dato de los seguidores, que se carga aparte. */
+  followers: ReactNode;
   /** Sección de archivos, que se carga aparte. */
   attachments: ReactNode;
   /** Sección de comentarios, que se carga aparte. */
@@ -85,6 +88,7 @@ export default function TaskDetail({
           <TaskProperties
             task={shownTask}
             statuses={statuses}
+            followers={followers}
             onStatusChange={handleStatusChange}
           />
         </aside>

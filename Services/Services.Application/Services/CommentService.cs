@@ -1,5 +1,6 @@
 using Services.Application.DTOs.Activity;
 using Services.Application.DTOs.Comments;
+using Services.Application.DTOs.Followers;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
@@ -14,6 +15,7 @@ public sealed class CommentService(
     ITaskRepository taskRepository,
     ITeamRepository teamRepository,
     IStoredFileRepository fileRepository,
+    ITaskFollowerService followerService,
     IMentionService mentionService,
     IActivityService activityService,
     IAuditLogService auditLogService
@@ -78,6 +80,11 @@ public sealed class CommentService(
 
                 await EnsureImagesExistAsync(comment, cancellationToken);
                 await commentRepository.AddAsync(comment, cancellationToken);
+
+                await followerService.AddAsync(
+                    access.TeamId,
+                    [new NewFollower(taskId, userId, FollowReasons.Commenter)],
+                    cancellationToken);
 
                 await activityService.RecordAsync(
                     new ActivityEventRequest(

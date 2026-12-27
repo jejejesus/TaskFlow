@@ -55,7 +55,8 @@ public interface ITeamRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// También quita a la persona de las tareas del equipo. Devuelve de cuántas.
+    /// También quita a la persona de las tareas del equipo, como responsable y como seguidora.
+    /// Devuelve de cuántas era responsable.
     /// </summary>
     Task<int> DeleteMembershipAsync(
         TeamMembership membership,

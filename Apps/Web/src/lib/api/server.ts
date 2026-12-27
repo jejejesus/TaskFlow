@@ -46,6 +46,7 @@ import type {
 import type { MentionSuggestionResponse } from "./mentions";
 import type { CommentPageResponse, CommentResponse } from "./comments";
 import type { AttachmentResponse } from "./attachments";
+import type { TaskFollowersResponse } from "./followers";
 import { fetchServerApi } from "./fetch-server";
 
 function apiBaseUrl(): string {
@@ -187,6 +188,24 @@ export const serverAttachments = {
     });
   },
 };
+
+export const serverFollowers = {
+  list(taskId: string) {
+    return serverApiFetch<TaskFollowersResponse>(followersPath(taskId));
+  },
+  follow(taskId: string) {
+    return serverApiFetch<TaskFollowersResponse>(`${followersPath(taskId)}/me`, { method: "POST" });
+  },
+  unfollow(taskId: string) {
+    return serverApiFetch<TaskFollowersResponse>(`${followersPath(taskId)}/me`, {
+      method: "DELETE",
+    });
+  },
+};
+
+function followersPath(taskId: string) {
+  return `/tasks/${encodeURIComponent(taskId)}/followers`;
+}
 
 export function attachmentsPath(taskId: string) {
   return `/tasks/${encodeURIComponent(taskId)}/attachments`;

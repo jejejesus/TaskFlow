@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { startTransition, useState } from "react";
+import { useRouter } from "next/navigation";
 import { listComments } from "@/actions/comments-actions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ export default function CommentsSection({
   readOnly: boolean;
   initial: ActionResult<CommentPageResponse>;
 }) {
+  const router = useRouter();
   const [page, setPage] = useState(initial.ok ? initial.data : null);
   const [error, setError] = useState(initial.ok ? null : initial.error);
   const [loading, setLoading] = useState(false);
@@ -60,6 +62,8 @@ export default function CommentsSection({
           totalCount: current.totalCount + 1,
         },
     );
+    // Quien comenta empieza a seguir la tarea.
+    startTransition(() => router.refresh());
   }
 
   function handleChanged(comment: CommentResponse) {

@@ -5,6 +5,8 @@ import AttachmentsLoading from "@/components/task-detail-page/attachments/attach
 import TaskAttachments from "@/components/task-detail-page/attachments/task-attachments";
 import CommentsLoading from "@/components/task-detail-page/comments/comments-loading";
 import TaskComments from "@/components/task-detail-page/comments/task-comments";
+import FollowersLoading from "@/components/task-detail-page/followers/followers-loading";
+import TaskFollowers from "@/components/task-detail-page/followers/task-followers";
 import TaskDetail from "@/components/task-detail-page/task-detail";
 import TaskNotFound from "@/components/task-detail-page/task-not-found";
 import { getErrorMessage, isGuid } from "@/lib/api/action-result";
@@ -35,6 +37,11 @@ async function TaskData({ params }: { params: Promise<{ id: string }> }) {
         task={shownTask}
         subtasks={markReadOnlyTasks(subtasks, readOnlyProjects)}
         statuses={statuses}
+        followers={
+          <Suspense fallback={shownTask.projectId && <FollowersLoading />}>
+            <TaskFollowers task={shownTask} />
+          </Suspense>
+        }
         attachments={
           <Suspense fallback={<AttachmentsLoading />}>
             <TaskAttachments task={shownTask} />
