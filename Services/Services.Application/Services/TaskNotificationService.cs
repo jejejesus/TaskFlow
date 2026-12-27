@@ -58,9 +58,9 @@ public sealed class TaskNotificationService(
             cancellationToken);
     }
 
-    public void SendEmails()
+    public void Deliver()
     {
-        notificationService.SendEmails();
+        notificationService.Deliver();
     }
 
     /// <summary><paramref name="action"/> va entre el nombre de la persona y el de la tarea.</summary>

@@ -270,6 +270,12 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `GET` | `/api/notifications/preferences` | Consultar las preferencias de correo |
 | `PUT` | `/api/notifications/preferences` | Actualizar las preferencias de correo |
 
+### Tiempo real
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/api/realtime` | Recibir un aviso de cada cambio, por [una conexión que queda abierta](#avisos-en-tiempo-real) |
+
 Los contratos completos de cada petición y respuesta están en Scalar.
 
 ## Detalles de uso
@@ -356,6 +362,26 @@ Quien crea una tarea, es su responsable o la comenta la sigue de forma automáti
 - Cada aviso de fecha se envía una vez por persona, tarea y fecha límite. Si la fecha cambia, se calcula con la nueva.
 - No se avisa de tareas terminadas ni de las que vencieron hace más de dos días.
 - En las preferencias de correo, `emailForAssignments`, `emailForComments` y `emailForDueDates` conservan su valor si no se envían.
+
+### Avisos en tiempo real
+
+`GET /api/realtime` responde con `text/event-stream` (Server-Sent Events) y no termina. Cada mensaje es un JSON con `type` y los identificadores de lo que cambió. No incluye el contenido: quien lo recibe lo pide a la ruta de siempre, que revisa los permisos.
+
+| `type` | Qué pasó | Identificadores |
+| --- | --- | --- |
+| `ready` | La conexión ya recibe avisos. Es siempre el primero | Ninguno |
+| `ping` | Nada; mantiene viva la conexión cada 25 segundos | Ninguno |
+| `task` | Una tarea se creó, cambió o se eliminó. Sin identificadores, pudieron ser varias | `taskId`, `parentTaskId`, `projectId` |
+| `comments`, `attachments`, `followers` | Cambiaron los comentarios, archivos o seguidores de una tarea | `taskId`, `parentTaskId`, `projectId` |
+| `project` | Cambió un proyecto, sus estatus o sus listas | `projectId` |
+| `notifications` | Cambiaron las notificaciones propias | Ninguno |
+| `access` | La persona entró a un equipo, salió de él o cambió de rol | Ninguno |
+
+- Los cambios de un equipo llegan a sus integrantes, y los personales, solo a su dueño. También los recibe quien los hizo.
+- Los avisos no se guardan. Al reconectarse, hay que pedir los datos de nuevo.
+- La conexión se cierra cuando vence el token, cuando se apaga la API o si el cliente no alcanza a leer los avisos.
+- Las conexiones están en la memoria de cada copia de la API. Con varias copias, cada una avisa solo a quienes están conectados a ella.
+- Un proxy delante de la API no debe acumular la respuesta ni cerrarla antes de 25 segundos sin datos.
 
 ### Comentarios
 

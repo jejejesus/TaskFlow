@@ -1,5 +1,6 @@
 ﻿using Services.Application.DTOs.Activity;
 using Services.Application.DTOs.Projects;
+using Services.Application.DTOs.Realtime;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
@@ -14,7 +15,8 @@ public sealed class ProjectService(
     IProjectRepository projectRepository,
     ITeamRepository? teamRepository = null,
     IActivityService? activityService = null,
-    IAuditLogService? auditLogService = null
+    IAuditLogService? auditLogService = null,
+    IRealtimeNotifier? realtimeNotifier = null
 ) : IProjectService
 {
     public async Task<ProjectResponse> CreateAsync(
@@ -44,6 +46,8 @@ public sealed class ProjectService(
             project,
             cancellationToken
         );
+
+        await NotifyChangedAsync(userId, project);
 
         await RecordActivityAsync(
             userId,
@@ -166,6 +170,8 @@ public sealed class ProjectService(
             cancellationToken
         );
 
+        await NotifyChangedAsync(userId, project);
+
         await RecordActivityAsync(
             userId,
             ActivityEventType.ProjectUpdated,
@@ -234,6 +240,17 @@ public sealed class ProjectService(
             project,
             cancellationToken
         );
+
+        await NotifyChangedAsync(userId, project);
+    }
+
+    private Task NotifyChangedAsync(Guid userId, Project project)
+    {
+        return realtimeNotifier?.NotifyAsync(
+                userId,
+                project.TeamId,
+                new RealtimeEvent(RealtimeEventType.Project, ProjectId: project.Id))
+            ?? Task.CompletedTask;
     }
 
     private async Task<Project> GetOwnedProjectAsync(

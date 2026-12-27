@@ -224,6 +224,14 @@ export async function changeTaskStatus(
   return toResult(() => serverTasks.changeStatus(id, request));
 }
 
+/** Indica si la tarea existe y la persona todavía tiene acceso. */
+export async function checkTask(id: string): Promise<ActionResult<void>> {
+  if (!isGuid(id)) return { ok: false, error: "La tarea no es válida." };
+  return toResult(async () => {
+    await serverTasks.get(id);
+  });
+}
+
 export async function deleteTask(id: string): Promise<ActionResult<void>> {
   if (!isGuid(id)) return { ok: false, error: "La tarea no es válida." };
   return toResult(() => serverTasks.remove(id));

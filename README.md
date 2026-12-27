@@ -22,6 +22,7 @@ La API va por delante de la web. Esta tabla resume qué se puede usar hoy:
 | Auditoría del equipo | Disponible | Disponible para administradores |
 | Comentarios en las tareas | Disponible | Disponible, con Markdown, imágenes, menciones y reacciones |
 | Archivos adjuntos | Disponible | Disponible, con progreso y vista previa de imágenes |
+| Tiempo real | Disponible, con una sola copia de la API | Disponible; las páginas muestran los cambios de las demás personas sin recargarlas |
 | Menciones | Disponible | Disponible; sugiere integrantes al escribir `@` en una tarea o un comentario |
 | Gantt, metas, sprints y dashboards configurables | Pendiente | Pendiente |
 

@@ -20,6 +20,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useOpenKey } from "@/hooks/use-open-key";
+import { useRefreshHold } from "@/hooks/use-realtime";
 import { TeamRole } from "@/lib/api/teams";
 import { teamRoleDescriptions } from "@/lib/util/constants";
 
@@ -36,6 +37,7 @@ export default function InviteDrawer({
 }) {
   const isMobile = useIsMobile();
   const formKey = useOpenKey(open);
+  useRefreshHold(open);
   const [saving, setSaving] = useState(false);
 
   return (

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Services.Application.DTOs;
 using Services.Application.DTOs.Notifications;
+using Services.Application.DTOs.Realtime;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
@@ -12,9 +13,11 @@ namespace Services.Application.Services;
 public sealed class NotificationService(
     INotificationRepository notificationRepository,
     IUserRepository userRepository,
-    IEmailQueue emailQueue
+    IEmailQueue emailQueue,
+    IRealtimeNotifier realtimeNotifier
 ) : INotificationService
 {
+    private readonly HashSet<Guid> _newRecipientIds = [];
     private bool _hasNewEmails;
 
     public async Task<PagedResponse<NotificationResponse>> GetAsync(
@@ -76,6 +79,8 @@ public sealed class NotificationService(
             await notificationRepository.UpdateAsync(
                 notification,
                 cancellationToken);
+
+            NotifyChanged([userId]);
         }
 
         return MapToResponse(notification);
@@ -91,6 +96,8 @@ public sealed class NotificationService(
             userId,
             DateTimeOffset.UtcNow,
             cancellationToken);
+
+        NotifyChanged([userId]);
     }
 
     public async Task DeleteAsync(
@@ -110,6 +117,8 @@ public sealed class NotificationService(
         await notificationRepository.DeleteAsync(
             notification,
             cancellationToken);
+
+        NotifyChanged([userId]);
     }
 
     public async Task<NotificationPreferenceResponse> GetPreferencesAsync(
@@ -215,6 +224,8 @@ public sealed class NotificationService(
             email,
             cancellationToken);
 
+        NotifyChanged([recipientUserId]);
+
         if (email is not null)
         {
             emailQueue.NotifyAdded();
@@ -286,16 +297,30 @@ public sealed class NotificationService(
             emails,
             cancellationToken);
 
+        _newRecipientIds.UnionWith(recipients.Select(recipient => recipient.Id));
         _hasNewEmails |= emails.Count > 0;
     }
 
-    public void SendEmails()
+    public void Deliver()
     {
+        if (_newRecipientIds.Count > 0)
+        {
+            NotifyChanged(_newRecipientIds);
+            _newRecipientIds.Clear();
+        }
+
         if (_hasNewEmails)
         {
             _hasNewEmails = false;
             emailQueue.NotifyAdded();
         }
+    }
+
+    private void NotifyChanged(IReadOnlyCollection<Guid> userIds)
+    {
+        realtimeNotifier.Notify(
+            userIds,
+            new RealtimeEvent(RealtimeEventType.Notifications));
     }
 
     private static PendingEmail CreateEmail(User recipient, Notification notification)

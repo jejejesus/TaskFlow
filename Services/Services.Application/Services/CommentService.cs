@@ -1,6 +1,7 @@
 using Services.Application.DTOs.Activity;
 using Services.Application.DTOs.Comments;
 using Services.Application.DTOs.Followers;
+using Services.Application.DTOs.Realtime;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
@@ -19,7 +20,8 @@ public sealed class CommentService(
     IMentionService mentionService,
     ITaskNotificationService notificationService,
     IActivityService activityService,
-    IAuditLogService auditLogService
+    IAuditLogService auditLogService,
+    IRealtimeNotifier realtimeNotifier
 ) : ICommentService
 {
     private const int MaxPageSize = 100;
@@ -72,6 +74,7 @@ public sealed class CommentService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        var isNewFollower = false;
         var response = await RunExclusiveAsync(
             userId,
             taskId,
@@ -82,7 +85,7 @@ public sealed class CommentService(
                 await EnsureImagesExistAsync(comment, cancellationToken);
                 await commentRepository.AddAsync(comment, cancellationToken);
 
-                await followerService.AddAsync(
+                isNewFollower = await followerService.AddAsync(
                     access.TeamId,
                     [new NewFollower(taskId, userId, FollowReasons.Commenter)],
                     cancellationToken);
@@ -111,9 +114,10 @@ public sealed class CommentService(
 
                 return MapToResponse(comment, access);
             },
-            cancellationToken);
+            cancellationToken,
+            followersChanged: () => isNewFollower);
 
-        notificationService.SendEmails();
+        notificationService.Deliver();
 
         return response;
     }
@@ -155,7 +159,7 @@ public sealed class CommentService(
             },
             cancellationToken);
 
-        notificationService.SendEmails();
+        notificationService.Deliver();
 
         return response;
     }
@@ -262,15 +266,16 @@ public sealed class CommentService(
 
     /// <summary>
     /// Ejecuta la acción si la persona puede comentar, sin que la tarea se elimine o se mueva
-    /// mientras tanto.
+    /// mientras tanto. Al terminar avisa que los comentarios cambiaron.
     /// </summary>
-    private Task<T> RunExclusiveAsync<T>(
+    private async Task<T> RunExclusiveAsync<T>(
         Guid userId,
         Guid taskId,
         Func<CommentAccess, Task<T>> action,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<bool>? followersChanged = null)
     {
-        return taskRepository.RunExclusiveAsync(
+        var (result, task, teamId) = await taskRepository.RunExclusiveAsync(
             [taskId],
             async () =>
             {
@@ -285,9 +290,26 @@ public sealed class CommentService(
                         "Los usuarios con rol de solo lectura no pueden comentar ni reaccionar.");
                 }
 
-                return await action(access);
+                return (await action(access), access.Task, access.TeamId);
             },
             cancellationToken);
+
+        await NotifyChangedAsync(RealtimeEventType.Comments);
+
+        if (followersChanged?.Invoke() == true)
+        {
+            await NotifyChangedAsync(RealtimeEventType.Followers);
+        }
+
+        return result;
+
+        Task NotifyChangedAsync(RealtimeEventType changed)
+        {
+            return realtimeNotifier.NotifyAsync(
+                userId,
+                teamId,
+                new RealtimeEvent(changed, taskId, task.ParentTaskId, task.ProjectId));
+        }
     }
 
     private async Task<CommentAccess> GetAccessAsync(

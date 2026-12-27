@@ -26,7 +26,7 @@ public class TaskFollowerServiceTests
     public TaskFollowerServiceTests()
     {
         _followers = new FakeTaskFollowerRepository(_teams);
-        _sut = new TaskFollowerService(_followers, _tasks);
+        _sut = new TaskFollowerService(_followers, _tasks, new FakeRealtimeNotifier());
         _taskService = new TaskService(_tasks, _teams, followerService: _sut);
 
         AddMember(_teamId, _ana, TeamRole.Admin);

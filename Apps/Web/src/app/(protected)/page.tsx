@@ -1,6 +1,7 @@
 import Projects from "@/components/main-page/section-projects";
 import { Summary } from "@/components/main-page/section-summary";
 import Tasks from "@/components/main-page/section-tasks";
+import RefreshOnTaskChanges from "@/components/realtime/refresh-on-task-changes";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { serverProjects, serverTasks } from "@/lib/api/server";
 import { ApiError, TaskCurrentStatus } from "@/lib/api/tasks";
@@ -52,6 +53,7 @@ async function DashboardData() {
 export default function MainPage() {
   return (
     <main className="flex flex-1 flex-col p-2 min-h-0">
+      <RefreshOnTaskChanges />
       <Suspense
         fallback={
           <>

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import UploadList from "@/components/upload-list";
 import { useFileDrop } from "@/hooks/use-file-drop";
+import { useRealtimeReload } from "@/hooks/use-realtime";
 import { useUploads } from "@/hooks/use-uploads";
 import type { ActionResult } from "@/lib/api/action-result";
 import {
@@ -17,6 +18,7 @@ import {
   getAttachmentError,
   type AttachmentResponse,
 } from "@/lib/api/attachments";
+import { affectsEverything } from "@/lib/realtime";
 import AttachmentItem from "./attachment-item";
 
 /** Archivos de una tarea. Se eligen o se arrastran a la sección. */
@@ -33,13 +35,40 @@ export default function AttachmentsSection({
   const [attachments, setAttachments] = useState(initial.ok ? initial.data : null);
   const [error, setError] = useState(initial.ok ? null : initial.error);
   const [loading, setLoading] = useState(false);
+  const ownChanges = useRef(0);
   const { uploads, add, retry, remove } = useUploads<AttachmentResponse>({
     getUrl: (file) => `/api/tasks/${taskId}/attachments?name=${encodeURIComponent(file.name)}`,
     getError: getAttachmentError,
-    onUploaded: (attachment) => setAttachments((current) => current && [...current, attachment]),
+    onUploaded: (attachment) => {
+      ownChanges.current += 1;
+      // Pudo llegar antes por tiempo real.
+      setAttachments(
+        (current) =>
+          current && [...current.filter((item) => item.id !== attachment.id), attachment],
+      );
+    },
   });
   const canUpload = !readOnly && attachments !== null;
   const { dragging, dropProps } = useFileDrop(add, !canUpload);
+
+  useRealtimeReload(
+    (event) =>
+      affectsEverything(event) || (event.type === "attachments" && event.taskId === taskId),
+    () => void refresh(),
+  );
+
+  /** Trae los cambios de otras personas. Si falla, se conserva lo que ya se ve. */
+  async function refresh() {
+    if (attachments === null) return;
+    let changes: number;
+    let result: ActionResult<AttachmentResponse[]> | null;
+    do {
+      // Una respuesta anterior a un cambio propio lo desharía en pantalla.
+      changes = ownChanges.current;
+      result = await listAttachments(taskId).catch(() => null);
+    } while (changes !== ownChanges.current);
+    if (result?.ok) setAttachments(result.data);
+  }
 
   async function load() {
     setLoading(true);
@@ -98,11 +127,12 @@ export default function AttachmentsSection({
             <AttachmentItem
               key={attachment.id}
               attachment={attachment}
-              onDeleted={() =>
+              onDeleted={() => {
+                ownChanges.current += 1;
                 setAttachments(
                   (current) => current && current.filter((item) => item.id !== attachment.id),
-                )
-              }
+                );
+              }}
             />
           ))}
         </ul>

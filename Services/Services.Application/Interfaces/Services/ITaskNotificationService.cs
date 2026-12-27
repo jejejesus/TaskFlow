@@ -4,7 +4,7 @@ namespace Services.Application.Interfaces.Services;
 
 /// <summary>
 /// Avisa de lo que alguien hace en una tarea, menos a esa persona. Los avisos se guardan en la
-/// misma transacción que el cambio; al confirmarla hay que llamar a <see cref="SendEmails"/>.
+/// misma transacción que el cambio; al confirmarla hay que llamar a <see cref="Deliver"/>.
 /// </summary>
 public interface ITaskNotificationService
 {
@@ -27,5 +27,5 @@ public interface ITaskNotificationService
         IReadOnlyCollection<Guid> mentionedUserIds,
         CancellationToken cancellationToken = default);
 
-    void SendEmails();
+    void Deliver();
 }

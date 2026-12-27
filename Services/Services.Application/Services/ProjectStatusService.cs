@@ -1,5 +1,6 @@
 using Services.Application.DTOs.Activity;
 using Services.Application.DTOs.Projects;
+using Services.Application.DTOs.Realtime;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
@@ -14,7 +15,8 @@ public sealed class ProjectStatusService(
     IProjectStatusRepository statusRepository,
     ITeamRepository teamRepository,
     IActivityService activityService,
-    IAuditLogService auditLogService
+    IAuditLogService auditLogService,
+    IRealtimeNotifier realtimeNotifier
 ) : IProjectStatusService
 {
     public async Task<IReadOnlyList<ProjectStatusResponse>> GetAllAsync(
@@ -51,7 +53,7 @@ public sealed class ProjectStatusService(
             projectId,
             cancellationToken);
 
-        return await statusRepository.RunExclusiveAsync(projectId, async () =>
+        var response = await statusRepository.RunExclusiveAsync(projectId, async () =>
         {
             var statuses = await statusRepository.GetByProjectIdAsync(
                 projectId,
@@ -82,6 +84,10 @@ public sealed class ProjectStatusService(
 
             return MapToResponse(status, taskCount: 0);
         }, cancellationToken);
+
+        await NotifyChangedAsync(userId, project);
+
+        return response;
     }
 
     public async Task<ProjectStatusResponse> UpdateAsync(
@@ -98,7 +104,7 @@ public sealed class ProjectStatusService(
             projectId,
             cancellationToken);
 
-        return await statusRepository.RunExclusiveAsync(projectId, async () =>
+        var response = await statusRepository.RunExclusiveAsync(projectId, async () =>
         {
             var statuses = await statusRepository.GetByProjectIdAsync(
                 projectId,
@@ -140,6 +146,10 @@ public sealed class ProjectStatusService(
 
             return MapToResponse(status, counts.GetValueOrDefault(status.Id));
         }, cancellationToken);
+
+        await NotifyChangedAsync(userId, project);
+
+        return response;
     }
 
     public async Task DeleteAsync(
@@ -208,6 +218,8 @@ public sealed class ProjectStatusService(
 
             return true;
         }, cancellationToken);
+
+        await NotifyChangedAsync(userId, project);
     }
 
     private async Task<Project> GetProjectAsync(
@@ -292,6 +304,14 @@ public sealed class ProjectStatusService(
             throw new InvalidOperationException(
                 "Ya existe un estatus con ese nombre en el proyecto.");
         }
+    }
+
+    private Task NotifyChangedAsync(Guid userId, Project project)
+    {
+        return realtimeNotifier.NotifyAsync(
+            userId,
+            project.TeamId,
+            new RealtimeEvent(RealtimeEventType.Project, ProjectId: project.Id));
     }
 
     private async Task RecordAsync(
