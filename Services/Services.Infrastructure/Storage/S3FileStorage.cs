@@ -1,6 +1,7 @@
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
+using Microsoft.Extensions.Logging;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Services;
 
@@ -11,9 +12,13 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
 {
     private readonly AmazonS3Client _client;
     private readonly string _bucket;
+    private readonly ILogger<S3FileStorage> _logger;
 
-    public S3FileStorage(S3StorageOptions options)
+    public S3FileStorage(
+        S3StorageOptions options,
+        ILogger<S3FileStorage> logger)
     {
+        _logger = logger;
         _bucket = options.Bucket!;
         _client = new AmazonS3Client(
             new BasicAWSCredentials(options.AccessKey, options.SecretKey),
@@ -107,7 +112,7 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         _client.Dispose();
     }
 
-    private static async Task<T> RunAsync<T>(
+    private async Task<T> RunAsync<T>(
         Func<Task<T>> action,
         CancellationToken cancellationToken)
     {
@@ -117,11 +122,17 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         }
         catch (Exception exception)
             when (!cancellationToken.IsCancellationRequested
-                && exception is AmazonClientException
+                && exception is AmazonServiceException
+                    or AmazonClientException
                     or HttpRequestException
                     or IOException
                     or OperationCanceledException)
         {
+            _logger.LogError(
+                exception,
+                "Falló el almacenamiento en el bucket {Bucket}. Revisa Storage:S3.",
+                _bucket);
+
             throw new StorageUnavailableException(exception);
         }
     }

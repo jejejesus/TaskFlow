@@ -62,13 +62,13 @@ Las fotos de perfil se guardan en el disco local o en un bucket privado compatib
 dotnet user-secrets set "Storage:Provider" "S3"
 dotnet user-secrets set "Storage:S3:ServiceUrl" "https://ENDPOINT_DE_LA_RAMA"
 dotnet user-secrets set "Storage:S3:Region" "us-east-2"
-dotnet user-secrets set "Storage:S3:Bucket" "taskflow-dev"
+dotnet user-secrets set "Storage:S3:Bucket" "taskflow-bucket"
 dotnet user-secrets set "Storage:S3:ForcePathStyle" "true"
 dotnet user-secrets set "Storage:S3:AccessKey" "TOKEN_ID"
 dotnet user-secrets set "Storage:S3:SecretKey" "S3_SECRET_ACCESS_KEY"
 ```
 
-- Si falta algún dato del bucket, la API no inicia. Si el bucket no responde, las fotos devuelven `503` y lo demás sigue funcionando.
+- Si falta algún dato del bucket, la API no inicia. Si el bucket no responde o rechaza la credencial, la causa queda en el registro de la API, las fotos devuelven `503` y lo demás sigue funcionando.
 - Cambiar de almacenamiento no mueve los archivos. Para conservarlos, copia la carpeta `profile-photos` al nuevo lugar con los mismos nombres.
 - Cada seis horas se eliminan los archivos con más de un día que nadie usa. Dos API con la misma base de datos deben usar el mismo almacenamiento.
 

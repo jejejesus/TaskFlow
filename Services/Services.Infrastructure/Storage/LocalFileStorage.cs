@@ -1,10 +1,14 @@
+using Microsoft.Extensions.Logging;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Services;
 
 namespace Services.Infrastructure.Storage;
 
 /// <summary>Guarda los archivos en una carpeta del equipo donde corre la API.</summary>
-public sealed class LocalFileStorage(string rootPath) : IFileStorage
+public sealed class LocalFileStorage(
+    string rootPath,
+    ILogger<LocalFileStorage> logger
+) : IFileStorage
 {
     private readonly string _rootPath = Path.TrimEndingDirectorySeparator(
         Path.GetFullPath(rootPath));
@@ -28,7 +32,7 @@ public sealed class LocalFileStorage(string rootPath) : IFileStorage
         }
         catch (Exception exception) when (IsStorageError(exception))
         {
-            throw new StorageUnavailableException(exception);
+            throw CreateUnavailable(exception);
         }
     }
 
@@ -53,7 +57,7 @@ public sealed class LocalFileStorage(string rootPath) : IFileStorage
         }
         catch (Exception exception) when (IsStorageError(exception))
         {
-            throw new StorageUnavailableException(exception);
+            throw CreateUnavailable(exception);
         }
     }
 
@@ -71,7 +75,7 @@ public sealed class LocalFileStorage(string rootPath) : IFileStorage
         }
         catch (Exception exception) when (IsStorageError(exception))
         {
-            throw new StorageUnavailableException(exception);
+            throw CreateUnavailable(exception);
         }
 
         return Task.CompletedTask;
@@ -91,6 +95,16 @@ public sealed class LocalFileStorage(string rootPath) : IFileStorage
         }
 
         return path;
+    }
+
+    private StorageUnavailableException CreateUnavailable(Exception exception)
+    {
+        logger.LogError(
+            exception,
+            "Falló el almacenamiento en la carpeta {Folder}.",
+            _rootPath);
+
+        return new StorageUnavailableException(exception);
     }
 
     private static bool IsStorageError(Exception exception)

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Services.Infrastructure.Storage;
 
 namespace Services.UnitTests.Infrastructure;
@@ -10,7 +11,9 @@ public sealed class LocalFileStorageTests : IDisposable
 
     public LocalFileStorageTests()
     {
-        _sut = new LocalFileStorage(_root);
+        _sut = new LocalFileStorage(
+            _root,
+            NullLogger<LocalFileStorage>.Instance);
     }
 
     public void Dispose()

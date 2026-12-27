@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Services.Application.Interfaces.Repositories;
 using Services.Application.Interfaces.Services;
@@ -150,14 +151,17 @@ public static class DependencyInjection
                     $"Falta configurar el bucket: {string.Join(", ", missingKeys)}.");
             }
 
-            services.AddSingleton<IFileStorage>(_ => new S3FileStorage(options.S3));
+            services.AddSingleton<IFileStorage>(provider => new S3FileStorage(
+                options.S3,
+                provider.GetRequiredService<ILogger<S3FileStorage>>()));
         }
         else
         {
             services.AddSingleton<IFileStorage>(provider => new LocalFileStorage(
                 Path.Combine(
                     provider.GetRequiredService<IHostEnvironment>().ContentRootPath,
-                    options.LocalPath)));
+                    options.LocalPath),
+                provider.GetRequiredService<ILogger<LocalFileStorage>>()));
         }
 
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
