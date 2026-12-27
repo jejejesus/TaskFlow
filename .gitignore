@@ -58,6 +58,8 @@ connectionstrings.json
 [Oo]ut/
 artifacts/
 .artifacts/
+# Archivos que guarda la API en el disco local
+Services/Services.Api/App_Data/
 packages/
 *.nupkg
 *.snupkg

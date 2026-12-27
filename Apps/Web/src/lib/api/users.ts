@@ -20,4 +20,15 @@ export const getUser = {
       body: JSON.stringify(request),
     });
   },
+  /** Sube la foto de perfil o reemplaza la actual (PUT /api/users/me/photo). */
+  async uploadPhoto(file: File): Promise<UserResponse> {
+    return serverApiFetch<UserResponse>("/users/me/photo", {
+      method: "PUT",
+      headers: { "Content-Type": file.type },
+      body: await file.arrayBuffer(),
+    });
+  },
+  removePhoto(): Promise<UserResponse> {
+    return serverApiFetch<UserResponse>("/users/me/photo", { method: "DELETE" });
+  },
 };

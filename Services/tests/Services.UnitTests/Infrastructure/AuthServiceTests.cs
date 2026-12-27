@@ -57,13 +57,12 @@ public class AuthServiceTests
         var response = await _sut.RegisterAsync(new RegisterRequest(
             "ana@example.com", "S3cret!pass",
             Name: "Ana", FirstSurname: "García", SecondSurname: "López",
-            PhoneNumber: "+34 600 123 456",
-            ProfilePhotoUrl: "https://x.com/a.png"));
+            PhoneNumber: "+34 600 123 456"));
 
         var user = _repository.Users.Single();
         Assert.Equal("Ana García López", user.FullName?.FullName);
         Assert.Equal("+34600123456", user.PhoneNumber?.Value);
-        Assert.Equal("https://x.com/a.png", user.ProfilePhotoUrl?.Value);
+        Assert.Null(user.ProfilePhotoUrl);
     }
 
     [Theory]

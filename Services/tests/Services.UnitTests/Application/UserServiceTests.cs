@@ -47,8 +47,7 @@ public class UserServiceTests
             FirstSurname = "García",
             SecondSurname = "López",
             Email = "nuevo@example.com",
-            PhoneNumber = Optional<string?>.Some("+34 600 123 456"),
-            ProfilePhotoUrl = Optional<string?>.Some("https://x.com/a.png")
+            PhoneNumber = Optional<string?>.Some("+34 600 123 456")
         };
 
         var response = await _sut.UpdateAsync(_userId, _userId, request);
@@ -56,7 +55,6 @@ public class UserServiceTests
         Assert.Equal("Ana García López", response.FullName);
         Assert.Equal("nuevo@example.com", response.Email);
         Assert.Equal("+34600123456", response.PhoneNumber);
-        Assert.Equal("https://x.com/a.png", response.ProfilePhotoUrl);
         Assert.Equal(1, _repository.UpdateCount);
     }
 
@@ -231,14 +229,32 @@ public class UserServiceTests
     }
 
     [Fact]
-    public async Task Patch_sets_profile_photo()
+    public async Task Patch_keeps_the_current_profile_photo()
     {
+        _repository.Users.Single()
+            .ChangeProfilePhoto(ProfilePhotoUrl.Create("https://x.com/a.png"));
+
         var response = await _sut.PatchAsync(_userId, _userId, new PatchUserRequest
         {
             ProfilePhotoUrl = Optional<string?>.Some("https://x.com/a.png")
         });
 
         Assert.Equal("https://x.com/a.png", response.ProfilePhotoUrl);
+    }
+
+    [Theory]
+    [InlineData("https://x.com/b.png")]
+    [InlineData("/media/9f5a4b1e-6f0c-4b51-9f3a-0d5a2f6f7c11")]
+    public async Task Update_and_patch_reject_a_new_profile_photo(string photo)
+    {
+        var value = Optional<string?>.Some(photo);
+
+        await Assert.ThrowsAsync<ValidationException>(() => _sut.UpdateAsync(
+            _userId, _userId, new UpdateUserRequest { ProfilePhotoUrl = value }));
+        await Assert.ThrowsAsync<ValidationException>(() => _sut.PatchAsync(
+            _userId, _userId, new PatchUserRequest { ProfilePhotoUrl = value }));
+
+        Assert.Null(_repository.Users.Single().ProfilePhotoUrl);
     }
 
     [Fact]

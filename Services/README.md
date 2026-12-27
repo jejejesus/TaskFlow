@@ -46,8 +46,31 @@ dotnet user-secrets set "Jwt:SecretKey" "TU_CLAVE_BASE64"
 | `Email:Host`, `Email:Port`, `Email:UseSsl` | Con correo activo | Servidor SMTP; puerto 587 con SSL de forma predeterminada |
 | `Email:UserName`, `Email:Password` | Según el servidor | Credenciales SMTP |
 | `Email:FromAddress`, `Email:FromName` | No | Remitente de los correos |
+| `Storage:Provider` | No | Dónde se guardan los archivos: `Local` (predeterminado) o `S3` |
+| `Storage:LocalPath` | No | Carpeta del disco local; `App_Data/storage` dentro de `Services.Api` si no se indica |
+| `Storage:S3:ServiceUrl`, `Storage:S3:Region`, `Storage:S3:Bucket` | Con `S3` | Datos del bucket |
+| `Storage:S3:AccessKey`, `Storage:S3:SecretKey` | Con `S3` | Credencial del bucket |
+| `Storage:S3:ForcePathStyle` | Según el proveedor | `true` para Neon |
 
 Fuera de Development, usa variables de entorno con doble guion bajo, por ejemplo `Jwt__SecretKey`. `appsettings.Example.json` es solo una plantilla y no se carga. No guardes credenciales reales en Git.
+
+## Archivos
+
+Las fotos de perfil se guardan en el disco local o en un bucket privado compatible con S3. Para usar un bucket de Neon, crea una credencial con `storage:read` y `storage:write`, y configúralo desde `Services.Api/`:
+
+```bash
+dotnet user-secrets set "Storage:Provider" "S3"
+dotnet user-secrets set "Storage:S3:ServiceUrl" "https://ENDPOINT_DE_LA_RAMA"
+dotnet user-secrets set "Storage:S3:Region" "us-east-2"
+dotnet user-secrets set "Storage:S3:Bucket" "taskflow-bucket"
+dotnet user-secrets set "Storage:S3:ForcePathStyle" "true"
+dotnet user-secrets set "Storage:S3:AccessKey" "TOKEN_ID"
+dotnet user-secrets set "Storage:S3:SecretKey" "S3_SECRET_ACCESS_KEY"
+```
+
+- Si falta algún dato del bucket, la API no inicia. Si el bucket no responde o rechaza la credencial, la causa queda en el registro de la API, las fotos devuelven `503` y lo demás sigue funcionando.
+- Cambiar de almacenamiento no mueve los archivos. Para conservarlos, copia la carpeta `profile-photos` al nuevo lugar con los mismos nombres.
+- Cada seis horas se eliminan los archivos con más de un día que nadie usa. Dos API con la misma base de datos deben usar el mismo almacenamiento.
 
 ## Ejecutar
 
@@ -87,7 +110,7 @@ dotnet ef migrations add NombreDeLaMigracion --project Services.Infrastructure -
 
 `POST /api/auth/register` y `POST /api/auth/login` devuelven `accessToken` y `expiresAt`. Las demás rutas requieren el encabezado `Authorization: Bearer <token>`.
 
-- El registro exige `email`, `password`, `name` y `firstSurname`. Son opcionales `secondSurname`, `phoneNumber` y `profilePhotoUrl`.
+- El registro exige `email`, `password`, `name` y `firstSurname`. Son opcionales `secondSurname` y `phoneNumber`.
 - La contraseña necesita al menos ocho caracteres, con mayúscula, minúscula, número y símbolo. Se guarda como hash PBKDF2-SHA256 con sal.
 - La cuenta se bloquea 15 minutos después de cinco intentos fallidos.
 - Cerrar sesión o cambiar la contraseña no invalida los tokens ya emitidos; siguen activos hasta que expiran.
@@ -128,6 +151,9 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `GET` | `/api/users/me`, `/api/users/{id}` | Consultar el perfil propio |
 | `PUT` | `/api/users/me`, `/api/users/{id}` | Actualizar el perfil propio |
 | `PATCH` | `/api/users/me`, `/api/users/{id}` | Actualizar solo los campos enviados |
+| `PUT` | `/api/users/me/photo` | Subir o reemplazar la foto propia |
+| `DELETE` | `/api/users/me/photo` | Quitar la foto propia |
+| `GET` | `/api/files/{id}` | Descargar un archivo guardado |
 | `GET` | `/api/users/directory` | Buscar en el directorio de usuarios |
 | `GET` | `/api/users/directory/{id}` | Consultar un usuario del directorio |
 
@@ -279,6 +305,8 @@ Cualquiera con acceso a una tarea o subtarea puede leer sus comentarios.
 
 - Con `PATCH`, los campos ausentes no cambian. `phoneNumber`, `profilePhotoUrl` y `secondSurname` se borran al enviarlos como `null`.
 - Con `PUT`, `phoneNumber` y `profilePhotoUrl` se conservan si no se envían y se borran con `null`. Si se envía algún campo del nombre, se reconstruye el nombre completo.
+- La foto se sube con `PUT /api/users/me/photo`, con la imagen JPEG, PNG o WebP como cuerpo, de hasta 5 MB y 40 megapíxeles. La API la recorta a 512 × 512 y le quita los metadatos. `profilePhotoUrl` devuelve su ruta en la web, `/media/{id}`.
+- `PUT` y `PATCH` rechazan un `profilePhotoUrl` nuevo. Las direcciones externas que ya existían se conservan.
 - La contraseña se cambia con `newPassword` o `password`. En ambos casos `currentPassword` es obligatorio: sin él la API responde `400`, y `401` si es incorrecto.
 
 ### Menciones
