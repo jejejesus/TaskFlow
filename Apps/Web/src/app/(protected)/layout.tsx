@@ -1,3 +1,4 @@
+import CreateTaskButton from "@/components/main-page/create-task-button";
 import NotificationsBell from "@/components/notifications-bell";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -11,69 +12,63 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Suspense } from "react";
 
 async function AuthenticatedSidebar() {
-  const workspaceRequest = Promise.all([getWorkspace(), getWorkspaceProjects()]);
-  let email = "";
-  let name = "";
-  let profilePhotoUrl: string | null = null;
+    const workspaceRequest = Promise.all([getWorkspace(), getWorkspaceProjects()]);
+    let email = "";
+    let name = "";
+    let profilePhotoUrl: string | null = null;
 
-  try {
-    const me: UserResponse = await getUser.me();
-    if (me.email) email = me.email.trim();
-    if (me.fullName?.trim()) name = me.fullName.trim();
-    else if (me.name?.trim())
-      name = [me.name, me.firstSurname, me.secondSurname].filter(Boolean).join(" ").trim();
-    profilePhotoUrl = me.profilePhotoUrl ?? null;
-  } catch {
-    // sin backend o sin token: usamos lo del JWT
-  }
+    try {
+        const me: UserResponse = await getUser.me();
+        if (me.email) email = me.email.trim();
+        if (me.fullName?.trim()) name = me.fullName.trim();
+        else if (me.name?.trim()) name = [me.name, me.firstSurname, me.secondSurname].filter(Boolean).join(" ").trim();
+        profilePhotoUrl = me.profilePhotoUrl ?? null;
+    } catch {
+        // sin backend o sin token: usamos lo del JWT
+    }
 
-  const user = {
-    name: name || email.split("@")[0] || "Usuario",
-    email,
-    profilePhotoUrl,
-  };
+    const user = {
+        name: name || email.split("@")[0] || "Usuario",
+        email,
+        profilePhotoUrl,
+    };
 
-  const [workspace, projects] = await workspaceRequest;
-  return <AppSidebar user={user} workspace={workspace} projects={projects} />;
+    const [workspace, projects] = await workspaceRequest;
+    return <AppSidebar user={user} workspace={workspace} projects={projects} />;
 }
 
 async function UnreadBell() {
-  const unread = await getUnreadCount();
-  return <NotificationsBell unread={unread.ok ? unread.data : undefined} />;
+    const unread = await getUnreadCount();
+    return <NotificationsBell unread={unread.ok ? unread.data : undefined} />;
 }
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
-  return (
-    <SidebarProvider>
-      <Suspense
-        fallback={<AppSidebar user={undefined} workspace={undefined} projects={undefined} />}
-      >
-        <AuthenticatedSidebar />
-      </Suspense>
-      <SidebarInset className="min-w-0">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2 px-4">
-            <SidebarTrigger className="-ml-1" />
-            <Separator
-              orientation="vertical"
-              className="mr-2 data-vertical:h-4 data-vertical:self-auto"
-            />
-            <InputGroup className="w-full max-w-sm">
-              <InputGroupInput placeholder="Buscar..." />
-              <InputGroupAddon>
-                <HugeiconsIcon icon={Search01Icon} />
-              </InputGroupAddon>
-              {/*<InputGroupAddon align="inline-end">12 results</InputGroupAddon>*/}
-            </InputGroup>
-          </div>
+    return (
+        <SidebarProvider>
+            <Suspense fallback={<AppSidebar user={undefined} workspace={undefined} projects={undefined} />}>
+                <AuthenticatedSidebar />
+            </Suspense>
+            <SidebarInset className="min-w-0">
+                <header className="flex h-16 shrink-0 items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-2 px-4">
+                        <SidebarTrigger className="-ml-1" />
+                        <Separator orientation="vertical" className="mr-2 data-vertical:h-4 data-vertical:self-auto" />
+                        <InputGroup className="w-full max-w-sm">
+                            <InputGroupInput placeholder="Buscar..." />
+                            <InputGroupAddon>
+                                <HugeiconsIcon icon={Search01Icon} />
+                            </InputGroupAddon>
+                            {/*<InputGroupAddon align="inline-end">12 results</InputGroupAddon>*/}
+                        </InputGroup>
+                    </div>
+                    <CreateTaskButton></CreateTaskButton>
+                    <Suspense fallback={<NotificationsBell loading />}>
+                        <UnreadBell />
+                    </Suspense>
+                </header>
 
-          <Suspense fallback={<NotificationsBell loading />}>
-            <UnreadBell />
-          </Suspense>
-        </header>
-
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0">{children}</div>
-      </SidebarInset>
-    </SidebarProvider>
-  );
+                <div className="flex flex-1 flex-col gap-4 p-4 pt-0">{children}</div>
+            </SidebarInset>
+        </SidebarProvider>
+    );
 }
