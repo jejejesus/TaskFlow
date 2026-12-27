@@ -67,6 +67,52 @@ public sealed class SkiaImageProcessorTests : IDisposable
         AssertColor(SKColors.Red, result.GetPixel(128 + 256 * column, 128 + 256 * row));
     }
 
+    [Theory]
+    [InlineData(SKEncodedImageFormat.Jpeg, 3200, 1000, 1600, 500)]
+    [InlineData(SKEncodedImageFormat.Png, 1000, 3200, 500, 1600)]
+    [InlineData(SKEncodedImageFormat.Webp, 100, 60, 100, 60)]
+    [InlineData(SKEncodedImageFormat.Png, 4000, 1, 1600, 1)]
+    public async Task Preview_reduces_without_cropping(
+        SKEncodedImageFormat format, int width, int height, int expectedWidth, int expectedHeight)
+    {
+        var result = await _sut.CreatePreviewAsync(CreateImage(width, height, format));
+
+        using var codec = SKCodec.Create(SKData.CreateCopy(result.Content));
+        Assert.Equal(SKEncodedImageFormat.Webp, codec.EncodedFormat);
+        Assert.Equal(new SKSizeI(expectedWidth, expectedHeight), codec.Info.Size);
+    }
+
+    [Theory]
+    [InlineData(1, 0, 0)]
+    [InlineData(2, 1, 0)]
+    [InlineData(3, 1, 1)]
+    [InlineData(4, 0, 1)]
+    [InlineData(5, 0, 0)]
+    [InlineData(6, 1, 0)]
+    [InlineData(7, 1, 1)]
+    [InlineData(8, 0, 1)]
+    public async Task Preview_applies_the_exif_orientation(ushort orientation, int column, int row)
+    {
+        var jpeg = AddExif(CreateImage(800, 400, SKEncodedImageFormat.Jpeg), orientation);
+
+        var result = await _sut.CreatePreviewAsync(jpeg);
+
+        using var bitmap = SKBitmap.Decode(result.Content);
+        var (width, height) = orientation >= 5 ? (400, 800) : (800, 400);
+        Assert.Equal(new SKSizeI(width, height), bitmap.Info.Size);
+        for (var x = 0; x < 2; x++)
+        {
+            for (var y = 0; y < 2; y++)
+            {
+                AssertColor(
+                    (x, y) == (column, row) ? SKColors.Red : SKColors.Lime,
+                    bitmap.GetPixel(width / 4 + width / 2 * x, height / 4 + height / 2 * y));
+            }
+        }
+
+        Assert.DoesNotContain("exif", Encoding.Latin1.GetString(result.Content), StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public async Task Removes_the_metadata()
     {
@@ -116,9 +162,12 @@ public sealed class SkiaImageProcessorTests : IDisposable
         return SKBitmap.Decode((await _sut.CreateProfilePhotoAsync(content)).Content);
     }
 
-    private Task<ValidationException> AssertRejectedAsync(byte[] content)
+    private async Task<ValidationException> AssertRejectedAsync(byte[] content)
     {
-        return Assert.ThrowsAsync<ValidationException>(
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _sut.CreatePreviewAsync(content));
+
+        return await Assert.ThrowsAsync<ValidationException>(
             () => _sut.CreateProfilePhotoAsync(content));
     }
 

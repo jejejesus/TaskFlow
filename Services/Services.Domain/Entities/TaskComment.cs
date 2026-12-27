@@ -1,9 +1,12 @@
+using System.Text.RegularExpressions;
+
 namespace Services.Domain.Entities;
 
 /// <summary>Comentario de una tarea. El texto es Markdown y se guarda como se escribió.</summary>
-public sealed class TaskComment
+public sealed partial class TaskComment
 {
     public const int MaxBodyLength = 5000;
+    public const int MaxImages = 10;
 
     public Guid Id { get; private set; }
 
@@ -22,6 +25,10 @@ public sealed class TaskComment
 
     public ICollection<CommentReaction> Reactions { get; private set; } =
         new List<CommentReaction>();
+
+    /// <summary>Imágenes de TaskFlow que usa el texto.</summary>
+    public ICollection<CommentImage> Images { get; private set; } =
+        new List<CommentImage>();
 
     private TaskComment()
     {
@@ -48,7 +55,7 @@ public sealed class TaskComment
                 nameof(authorId));
         }
 
-        return new TaskComment
+        var comment = new TaskComment
         {
             Id = Guid.NewGuid(),
             TaskId = taskId,
@@ -56,6 +63,9 @@ public sealed class TaskComment
             Body = NormalizeBody(body),
             CreatedAt = utcNow ?? DateTimeOffset.UtcNow
         };
+        comment.UpdateImages();
+
+        return comment;
     }
 
     /// <summary>Devuelve false si el texto es el mismo.</summary>
@@ -70,6 +80,7 @@ public sealed class TaskComment
 
         Body = normalized;
         EditedAt = utcNow ?? DateTimeOffset.UtcNow;
+        UpdateImages();
 
         return true;
     }
@@ -103,6 +114,35 @@ public sealed class TaskComment
         return Reactions.FirstOrDefault(
             reaction => reaction.UserId == userId && reaction.Emoji == emoji);
     }
+
+    private void UpdateImages()
+    {
+        var fileIds = ImagePath().Matches(Body)
+            .Select(match => Guid.ParseExact(match.Groups[1].ValueSpan, "D"))
+            .ToHashSet();
+
+        if (fileIds.Count > MaxImages)
+        {
+            throw new ArgumentException(
+                $"El comentario no puede tener más de {MaxImages} imágenes.");
+        }
+
+        foreach (var image in Images.Where(image => !fileIds.Contains(image.FileId)).ToList())
+        {
+            Images.Remove(image);
+        }
+
+        foreach (var fileId in fileIds.Except(Images.Select(image => image.FileId)).ToList())
+        {
+            Images.Add(new CommentImage(Id, fileId));
+        }
+    }
+
+    // Dirección de una imagen en la web, sin otro sitio ni carpeta antes.
+    [GeneratedRegex(
+        @"(?<![\w.:/-])/media/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?![\w-])",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ImagePath();
 
     private static string NormalizeBody(string? body)
     {

@@ -8,6 +8,12 @@ public interface IStoredFileRepository
         Guid fileId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Cuántos de estos archivos son imágenes para los comentarios de la tarea.</summary>
+    Task<int> CountCommentImagesAsync(
+        Guid taskId,
+        IReadOnlyCollection<Guid> fileIds,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Archivos creados antes de <paramref name="createdBefore"/> que nadie usa.
     /// </summary>

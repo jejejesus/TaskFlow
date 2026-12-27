@@ -129,7 +129,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 ### Colaboración
 
 - [x] Comentarios con Markdown, menciones, edición y reacciones.
-- [ ] Archivos adjuntos.
+- [x] Archivos adjuntos.
 - [ ] Seguidores de una tarea.
 - [ ] Historial de cambios por campo.
 - [ ] Notificar asignaciones, comentarios y fechas próximas.

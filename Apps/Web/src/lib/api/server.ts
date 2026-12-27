@@ -45,6 +45,7 @@ import type {
 } from "./teams";
 import type { MentionSuggestionResponse } from "./mentions";
 import type { CommentPageResponse, CommentResponse } from "./comments";
+import type { AttachmentResponse } from "./attachments";
 import { fetchServerApi } from "./fetch-server";
 
 function apiBaseUrl(): string {
@@ -175,6 +176,21 @@ export const serverComments = {
     );
   },
 };
+
+export const serverAttachments = {
+  list(taskId: string) {
+    return serverApiFetch<AttachmentResponse[]>(attachmentsPath(taskId));
+  },
+  remove(taskId: string, id: string) {
+    return serverApiFetch<void>(`${attachmentsPath(taskId)}/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+};
+
+export function attachmentsPath(taskId: string) {
+  return `/tasks/${encodeURIComponent(taskId)}/attachments`;
+}
 
 function commentsPath(taskId: string) {
   return `/tasks/${encodeURIComponent(taskId)}/comments`;

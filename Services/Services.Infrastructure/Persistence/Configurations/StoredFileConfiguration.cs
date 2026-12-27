@@ -36,5 +36,11 @@ public sealed class StoredFileConfiguration
             .WithMany()
             .HasForeignKey(file => file.UploadedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Los datos deben sobrevivir a la tarea, para poder borrar el contenido.
+        builder.HasOne<TaskItem>()
+            .WithMany()
+            .HasForeignKey(file => file.TaskId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

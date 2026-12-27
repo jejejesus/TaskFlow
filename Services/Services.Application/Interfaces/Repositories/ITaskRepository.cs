@@ -28,6 +28,15 @@ public interface ITaskRepository
         Guid userId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Lo que la persona puede hacer en la tarea, o null si no existe o no la puede ver. Siempre
+    /// se lee de la base de datos, aunque ya se haya consultado antes.
+    /// </summary>
+    Task<TaskAccess?> GetAccessAsync(
+        Guid taskId,
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Subtareas en orden de creación.</summary>
     Task<IReadOnlyList<TaskItem>> GetSubtasksAsync(
         Guid parentTaskId,

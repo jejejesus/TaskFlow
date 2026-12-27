@@ -19,6 +19,7 @@ public class CommentServiceTests
     private readonly FakeActivityRepository _activityRepository = new();
     private readonly FakeAuditLogRepository _auditLogRepository = new();
     private readonly FakeNotificationRepository _notificationRepository = new();
+    private readonly FakeStoredFileRepository _fileRepository = new();
     private readonly MentionService _mentionService;
     private readonly CommentService _sut;
 
@@ -45,6 +46,7 @@ public class CommentServiceTests
             _commentRepository,
             _taskRepository,
             _teamRepository,
+            _fileRepository,
             _mentionService,
             new ActivityService(_activityRepository, _teamRepository),
             new AuditLogService(_auditLogRepository, _teamRepository));
@@ -131,6 +133,73 @@ public class CommentServiceTests
 
         await Assert.ThrowsAsync<ArgumentException>(
             () => CommentAsync(_memberId, new string('a', TaskComment.MaxBodyLength + 1)));
+    }
+
+    private string AddImage(Guid taskId)
+    {
+        var file = StoredFile.CreateCommentImage(
+            taskId, _memberId, "image/webp", 1, DateTimeOffset.UtcNow);
+        _fileRepository.Files.Add(file);
+        return $"![Imagen](/media/{file.Id})";
+    }
+
+    [Fact]
+    public async Task Images_follow_the_text()
+    {
+        var first = AddImage(_task.Id);
+        var second = AddImage(_task.Id);
+
+        var response = await CommentAsync(_memberId, $"{first} {first} {second}");
+        var comment = Assert.Single(_commentRepository.Comments);
+        Assert.Equal(2, comment.Images.Count);
+
+        await _sut.UpdateAsync(
+            _memberId, _task.Id, response.Id, new SaveCommentRequest($"Solo {second}"));
+        Assert.Contains(Assert.Single(comment.Images).FileId.ToString(), second);
+
+        await _sut.UpdateAsync(
+            _memberId, _task.Id, response.Id, new SaveCommentRequest("Nada"));
+        Assert.Empty(comment.Images);
+    }
+
+    [Fact]
+    public async Task Images_must_belong_to_the_task()
+    {
+        await Assert.ThrowsAsync<ValidationException>(
+            () => CommentAsync(_memberId, AddImage(Guid.NewGuid())));
+        await Assert.ThrowsAsync<ValidationException>(
+            () => CommentAsync(_memberId, $"![x](/media/{Guid.NewGuid()})"));
+
+        var photo = StoredFile.CreateProfilePhoto(
+            _memberId, "image/webp", 1, DateTimeOffset.UtcNow);
+        _fileRepository.Files.Add(photo);
+        await Assert.ThrowsAsync<ValidationException>(
+            () => CommentAsync(_memberId, $"![x](/media/{photo.Id})"));
+
+        Assert.Empty(_commentRepository.Comments);
+    }
+
+    [Fact]
+    public async Task Images_of_other_sites_are_ignored()
+    {
+        await CommentAsync(
+            _memberId,
+            $"![x](https://example.com/media/{Guid.NewGuid()}) y [y](/otra/media/{Guid.NewGuid()})");
+
+        Assert.Empty(Assert.Single(_commentRepository.Comments).Images);
+    }
+
+    [Fact]
+    public async Task Images_are_limited()
+    {
+        var images = Enumerable.Range(0, TaskComment.MaxImages + 1)
+            .Select(_ => AddImage(_task.Id))
+            .ToList();
+
+        await CommentAsync(_memberId, string.Concat(images.Skip(1)));
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => CommentAsync(_memberId, string.Concat(images)));
     }
 
     [Fact]

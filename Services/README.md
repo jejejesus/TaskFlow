@@ -56,7 +56,7 @@ Fuera de Development, usa variables de entorno con doble guion bajo, por ejemplo
 
 ## Archivos
 
-Las fotos de perfil se guardan en el disco local o en un bucket privado compatible con S3. Para usar un bucket de Neon, crea una credencial con `storage:read` y `storage:write`, y configúralo desde `Services.Api/`:
+Las fotos de perfil, los archivos adjuntos y las imágenes de los comentarios se guardan en el disco local o en un bucket privado compatible con S3. Para usar un bucket de Neon, crea una credencial con `storage:read` y `storage:write`, y configúralo desde `Services.Api/`:
 
 ```bash
 dotnet user-secrets set "Storage:Provider" "S3"
@@ -68,9 +68,10 @@ dotnet user-secrets set "Storage:S3:AccessKey" "TOKEN_ID"
 dotnet user-secrets set "Storage:S3:SecretKey" "S3_SECRET_ACCESS_KEY"
 ```
 
-- Si falta algún dato del bucket, la API no inicia. Si el bucket no responde o rechaza la credencial, la causa queda en el registro de la API, las fotos devuelven `503` y lo demás sigue funcionando.
-- Cambiar de almacenamiento no mueve los archivos. Para conservarlos, copia la carpeta `profile-photos` al nuevo lugar con los mismos nombres.
-- Cada seis horas se eliminan los archivos con más de un día que nadie usa. Dos API con la misma base de datos deben usar el mismo almacenamiento.
+- Si falta algún dato del bucket, la API no inicia. Si el bucket no responde o rechaza la credencial, la causa queda en el registro de la API, los archivos devuelven `503` y lo demás sigue funcionando.
+- Cambiar de almacenamiento no mueve los archivos. Para conservarlos, copia las carpetas `profile-photos`, `attachments`, `attachment-previews` y `comment-images` al nuevo lugar con los mismos nombres.
+- Cada seis horas se eliminan los archivos con más de un día que nadie usa. Dos API con la misma base de datos deben usar el mismo almacenamiento y la misma versión: una anterior a la migración `AddTaskAttachments` borraría los archivos de las tareas.
+- El plan gratuito de Neon incluye 5 GB de archivos y 5 GB de transferencia al mes, compartidos con la base de datos. Al agotar la transferencia, Neon suspende la base hasta el siguiente periodo.
 
 ## Ejecutar
 
@@ -132,6 +133,9 @@ Las tareas y los proyectos personales solo los ve su dueño. Cuando un proyecto 
 | Ser responsable de tareas | Sí | Sí | No |
 | Comentar y reaccionar; editar y eliminar los comentarios propios | Sí | Sí | No |
 | Eliminar comentarios de otras personas | Sí | No | No |
+| Ver y descargar archivos | Sí | Sí | Sí |
+| Adjuntar archivos y eliminar los propios | Sí | Sí | No |
+| Eliminar archivos de otras personas | Sí | No | No |
 | Crear, renombrar, ordenar y eliminar listas | Sí | Sí | No |
 | Configurar los estatus de los proyectos | Sí | No | No |
 | Administrar el equipo, integrantes e invitaciones | Sí | No | No |
@@ -153,7 +157,7 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `PATCH` | `/api/users/me`, `/api/users/{id}` | Actualizar solo los campos enviados |
 | `PUT` | `/api/users/me/photo` | Subir o reemplazar la foto propia |
 | `DELETE` | `/api/users/me/photo` | Quitar la foto propia |
-| `GET` | `/api/files/{id}` | Descargar un archivo guardado |
+| `GET` | `/api/files/{id}` | Descargar una foto de perfil, una vista previa o la imagen de un comentario |
 | `GET` | `/api/users/directory` | Buscar en el directorio de usuarios |
 | `GET` | `/api/users/directory/{id}` | Consultar un usuario del directorio |
 
@@ -175,6 +179,11 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `DELETE` | `/api/tasks/{taskId}/comments/{commentId}` | Eliminar un comentario |
 | `POST` | `/api/tasks/{taskId}/comments/{commentId}/reactions` | Reaccionar con un emoji |
 | `DELETE` | `/api/tasks/{taskId}/comments/{commentId}/reactions?emoji=` | Quitar una reacción propia |
+| `POST` | `/api/tasks/{taskId}/images` | Subir una imagen para un comentario |
+| `GET` | `/api/tasks/{taskId}/attachments` | Listar los archivos adjuntos |
+| `POST` | `/api/tasks/{taskId}/attachments?name=` | Adjuntar un archivo |
+| `GET` | `/api/tasks/{taskId}/attachments/{attachmentId}` | Descargar un archivo adjunto |
+| `DELETE` | `/api/tasks/{taskId}/attachments/{attachmentId}` | Eliminar un archivo adjunto |
 
 ### Proyectos
 
@@ -300,6 +309,18 @@ Cualquiera con acceso a una tarea o subtarea puede leer sus comentarios.
 - `editedAt` es `null` si el texto nunca cambió. Reaccionar no lo cambia.
 - Las reacciones disponibles son 👍 👎 ❤️ 🎉 😄 😮 😢 👀. Repetir una, o quitar una que no existe, no cambia nada.
 - Eliminar un comentario es definitivo. Si un administrador elimina el de otra persona, queda en la auditoría sin su texto.
+- Para agregar una imagen, se envía como cuerpo a `POST /api/tasks/{taskId}/images`, en JPEG, PNG o WebP de hasta 10 MB. La API la reduce a 1,600 píxeles por lado, le quita los metadatos y devuelve su `url`, que se usa en el texto: `![Descripción](/media/{id})`.
+- Un comentario puede tener hasta 10 imágenes, y solo de su misma tarea. Una imagen que ningún comentario usa se elimina después de un día.
+
+### Archivos adjuntos
+
+Cualquiera con acceso a una tarea o subtarea puede ver y descargar sus archivos.
+
+- El cuerpo de la petición es el archivo, y `name` su nombre con extensión. Cada uno puede pesar hasta 10 MB, y cada tarea puede tener 20.
+- Se aceptan JPEG, PNG, WebP, GIF, PDF, Word, Excel, PowerPoint, OpenDocument, TXT, CSV, Markdown y ZIP. La API compara la extensión con el contenido, pero no revisa lo que hay dentro de un ZIP ni busca virus.
+- `previewUrl` es la ruta en la web de una versión reducida de la imagen. Es `null` en los demás archivos, en los GIF y en las imágenes que no se pueden abrir.
+- Eliminar un archivo es definitivo. Si un administrador elimina el de otra persona, queda en la auditoría.
+- Al eliminar una tarea, sus archivos dejan de estar disponibles de inmediato, y su contenido se borra en la siguiente limpieza.
 
 ### Actualización del perfil
 

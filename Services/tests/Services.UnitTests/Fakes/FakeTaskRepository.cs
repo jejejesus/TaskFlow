@@ -48,6 +48,23 @@ public sealed class FakeTaskRepository : ITaskRepository
     public Task<TaskItem?> GetByIdAsync(Guid taskId, Guid userId, CancellationToken cancellationToken = default)
         => Task.FromResult(Tasks.FirstOrDefault(t => t.Id == taskId && (t.UserId == userId || TeamUserIds.Contains(userId))));
 
+    /// <summary>Rol de cada persona del equipo. Sin rol, la tarea es personal.</summary>
+    public Dictionary<Guid, TeamRole> TeamRoles { get; } = new();
+
+    public async Task<TaskAccess?> GetAccessAsync(Guid taskId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var task = await GetByIdAsync(taskId, userId, cancellationToken);
+        return task is null
+            ? null
+            : new TaskAccess(
+                userId,
+                taskId,
+                task.Title.Value,
+                task.ProjectId,
+                task.Project?.TeamId,
+                TeamRoles.TryGetValue(userId, out var role) ? role : null);
+    }
+
     public Task UpdateAsync(TaskItem task, CancellationToken cancellationToken = default)
     {
         LoadAssignedUsers(task);

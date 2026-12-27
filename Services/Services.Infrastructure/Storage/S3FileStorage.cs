@@ -33,8 +33,9 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
                     RequestChecksumCalculation.WHEN_REQUIRED,
                 ResponseChecksumValidation =
                     ResponseChecksumValidation.WHEN_REQUIRED,
-                Timeout = TimeSpan.FromSeconds(15),
-                MaxErrorRetry = 2
+                // Un archivo de 10 MB puede tardar en una conexión lenta.
+                Timeout = TimeSpan.FromSeconds(60),
+                MaxErrorRetry = 1
             });
     }
 

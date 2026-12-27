@@ -52,6 +52,7 @@ public sealed class CommentRepository(
         return await dbContext.TaskComments
             .Include(comment => comment.Author)
             .Include(comment => comment.Reactions)
+            .Include(comment => comment.Images)
             .FirstOrDefaultAsync(
                 comment => comment.Id == commentId && comment.TaskId == taskId,
                 cancellationToken);

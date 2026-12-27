@@ -15,11 +15,14 @@ export default function TaskDetail({
   task,
   subtasks,
   statuses,
+  attachments,
   comments,
 }: {
   task: TaskResponse;
   subtasks: TaskResponse[];
   statuses: StatusOption[];
+  /** Sección de archivos, que se carga aparte. */
+  attachments: ReactNode;
   /** Sección de comentarios, que se carga aparte. */
   comments: ReactNode;
 }) {
@@ -101,6 +104,7 @@ export default function TaskDetail({
           {!task.parentTaskId && (
             <TaskSubtasks task={task} subtasks={subtasks} onChanged={reload} />
           )}
+          {attachments}
           {comments}
         </div>
       </div>

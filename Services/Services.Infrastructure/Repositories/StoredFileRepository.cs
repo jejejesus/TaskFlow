@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Services.Application.Interfaces.Repositories;
 using Services.Domain.Entities;
+using Services.Domain.Enums;
 using Services.Domain.ValueObjects;
 using Services.Infrastructure.Persistence;
 
@@ -21,6 +22,19 @@ public sealed class StoredFileRepository(
             .FirstOrDefaultAsync(file => file.Id == fileId, cancellationToken);
     }
 
+    public async Task<int> CountCommentImagesAsync(
+        Guid taskId,
+        IReadOnlyCollection<Guid> fileIds,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.StoredFiles
+            .CountAsync(
+                file => fileIds.Contains(file.Id)
+                    && file.TaskId == taskId
+                    && file.Purpose == StoredFilePurpose.CommentImage,
+                cancellationToken);
+    }
+
     public async Task<IReadOnlyList<StoredFile>> GetUnusedAsync(
         DateTimeOffset createdBefore,
         CancellationToken cancellationToken = default)
@@ -33,7 +47,12 @@ public sealed class StoredFileRepository(
             var batch = await dbContext.StoredFiles
                 .AsNoTracking()
                 .Where(file => file.CreatedAt < createdBefore
-                    && file.Id.CompareTo(lastId) > 0)
+                    && file.Id.CompareTo(lastId) > 0
+                    && !dbContext.TaskAttachments.Any(
+                        attachment => attachment.FileId == file.Id
+                            || attachment.PreviewFileId == file.Id)
+                    && !dbContext.CommentImages.Any(
+                        image => image.FileId == file.Id))
                 .OrderBy(file => file.Id)
                 .Take(BatchSize)
                 .ToListAsync(cancellationToken);
