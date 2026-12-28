@@ -17,6 +17,7 @@ import { TaskStatusBadge } from "@/components/status-label";
 import SubtaskProgress from "@/components/subtask-progress";
 import TaskAssignees from "@/components/task-assignees";
 import TaskDueBadge from "@/components/task-due-badge";
+import TaskIdentifier from "@/components/task-identifier";
 import type { StatusOption } from "@/lib/api/statuses";
 import type { TaskResponse } from "@/lib/api/tasks";
 import ReadOnlyBadge from "@/components/read-only-badge";
@@ -60,6 +61,7 @@ export default function TableTasks({
               <Link href={`/tasks/${task.id}`} className="hover:underline">
                 {task.title}
               </Link>
+              <TaskIdentifier task={task} className="block" />
               {task.parentTaskId && (
                 <p className="truncate text-xs font-normal text-muted-foreground">
                   Subtarea de{" "}

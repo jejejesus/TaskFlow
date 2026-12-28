@@ -10,9 +10,21 @@ public sealed class FakeProjectRepository : IProjectRepository
 
     public bool HasTasks { get; set; }
 
+    /// <summary>Claves actuales y anteriores, por espacio.</summary>
+    public Dictionary<(Guid SpaceId, string Key), Guid> Keys { get; } = new();
+
+    public Task<T> RunExclusiveInSpaceAsync<T>(Guid spaceId, Func<Task<T>> action, CancellationToken cancellationToken = default)
+        => action();
+
+    public Task<IReadOnlyDictionary<string, Guid>> GetKeysAsync(Guid spaceId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyDictionary<string, Guid>>(Keys
+            .Where(item => item.Key.SpaceId == spaceId)
+            .ToDictionary(item => item.Key.Key, item => item.Value));
+
     public Task AddAsync(Project project, CancellationToken cancellationToken = default)
     {
         Projects.Add(project);
+        Keys[(project.SpaceId, project.Key.Value)] = project.Id;
         return Task.CompletedTask;
     }
 
@@ -29,7 +41,10 @@ public sealed class FakeProjectRepository : IProjectRepository
         => Task.FromResult(HasTasks);
 
     public Task UpdateAsync(Project project, CancellationToken cancellationToken = default)
-        => Task.CompletedTask;
+    {
+        Keys[(project.SpaceId, project.Key.Value)] = project.Id;
+        return Task.CompletedTask;
+    }
 
     public Task DeleteAsync(Project project, CancellationToken cancellationToken = default)
     {

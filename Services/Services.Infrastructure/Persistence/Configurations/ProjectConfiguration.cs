@@ -24,6 +24,15 @@ public sealed class ProjectConfiguration
             .HasMaxLength(ProjectName.MaxLength)
             .IsRequired();
 
+        builder.Property(project => project.Key)
+            .HasConversion(
+                key => key.Value,
+                value => ProjectKey.Create(value))
+            .HasMaxLength(ProjectKey.MaxLength)
+            .IsRequired();
+
+        builder.Ignore(project => project.SpaceId);
+
         builder.Property(project => project.Description)
             .HasMaxLength(1000);
 

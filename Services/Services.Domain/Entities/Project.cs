@@ -8,6 +8,9 @@ public sealed class Project
 
     public ProjectName Name { get; private set; } = null!;
 
+    /// <summary>Inicio del identificador de sus tareas. Es única dentro de su espacio.</summary>
+    public ProjectKey Key { get; private set; } = null!;
+
     public string? Description { get; private set; }
 
     public string Color { get; private set; } = "#6366F1";
@@ -17,6 +20,9 @@ public sealed class Project
     public Guid? TeamId { get; private set; }
 
     public Team? Team { get; private set; }
+
+    /// <summary>Equipo o, en un proyecto personal, su dueño.</summary>
+    public Guid SpaceId => TeamId ?? UserId;
 
     public ICollection<TaskItem> Tasks { get; private set; } =
         new List<TaskItem>();
@@ -36,6 +42,7 @@ public sealed class Project
     private Project(
         Guid userId,
         ProjectName name,
+        ProjectKey key,
         string? description,
         string color,
         Guid? teamId)
@@ -50,6 +57,7 @@ public sealed class Project
         Id = Guid.NewGuid();
         UserId = userId;
         Name = name;
+        Key = key;
         Description = NormalizeDescription(description);
         Color = NormalizeColor(color);
         TeamId = teamId == Guid.Empty ? null : teamId;
@@ -58,18 +66,21 @@ public sealed class Project
         Statuses = ProjectStatus.CreateDefaults(Id).ToList();
     }
 
+    /// <summary>Sin clave, usa la que se sugiere a partir del nombre.</summary>
     public static Project Create(
         Guid userId,
         ProjectName name,
         string? description = null,
         string color = "#6366F1",
-        Guid? teamId = null)
+        Guid? teamId = null,
+        ProjectKey? key = null)
     {
         ArgumentNullException.ThrowIfNull(name);
 
         return new Project(
             userId,
             name,
+            key ?? ProjectKey.Suggest(name.Value),
             description,
             color,
             teamId);
@@ -86,6 +97,19 @@ public sealed class Project
         Description = NormalizeDescription(description);
         Color = NormalizeColor(color);
 
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void ChangeKey(ProjectKey key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        if (Key == key)
+        {
+            return;
+        }
+
+        Key = key;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 

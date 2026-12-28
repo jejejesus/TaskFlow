@@ -34,18 +34,34 @@ public sealed class ProjectService(
             userId,
             cancellationToken);
 
-        var project = Project.Create(
-            userId: userId,
-            name: name,
-            description: request.Description,
-            color: request.Color,
-            teamId: request.TeamId
-        );
+        var requestedKey = CreateKey(request.Key);
+        var spaceId = request.TeamId ?? userId;
 
-        await projectRepository.AddAsync(
-            project,
-            cancellationToken
-        );
+        var project = await projectRepository.RunExclusiveInSpaceAsync(
+            spaceId,
+            async () =>
+            {
+                var keys = await projectRepository.GetKeysAsync(spaceId, cancellationToken);
+
+                if (requestedKey is not null)
+                {
+                    EnsureKeyIsAvailable(keys, requestedKey, projectId: null);
+                }
+
+                var newProject = Project.Create(
+                    userId: userId,
+                    name: name,
+                    description: request.Description,
+                    color: request.Color,
+                    teamId: request.TeamId,
+                    key: requestedKey ?? ProjectKey.Suggest(name.Value, keys.Keys.ToHashSet())
+                );
+
+                await projectRepository.AddAsync(newProject, cancellationToken);
+
+                return newProject;
+            },
+            cancellationToken);
 
         await NotifyChangedAsync(userId, project);
 
@@ -67,6 +83,22 @@ public sealed class ProjectService(
             cancellationToken);
 
         return MapToResponse(project);
+    }
+
+    public async Task<ProjectKeySuggestionResponse> SuggestKeyAsync(
+        Guid userId,
+        string? name,
+        Guid? teamId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateUserId(userId);
+
+        await EnsureCanUseTeamAsync(teamId, userId, cancellationToken);
+
+        var keys = await projectRepository.GetKeysAsync(teamId ?? userId, cancellationToken);
+        var key = ProjectKey.Suggest(name ?? string.Empty, keys.Keys.ToHashSet());
+
+        return new ProjectKeySuggestionResponse(key.Value);
     }
 
     public async Task<IReadOnlyList<ProjectResponse>> GetAllAsync(
@@ -165,10 +197,31 @@ public sealed class ProjectService(
             color: request.Color
         );
 
-        await projectRepository.UpdateAsync(
-            project,
-            cancellationToken
-        );
+        var key = CreateKey(request.Key);
+
+        if (key is null || key == project.Key)
+        {
+            await projectRepository.UpdateAsync(project, cancellationToken);
+        }
+        else
+        {
+            await projectRepository.RunExclusiveInSpaceAsync(
+                project.SpaceId,
+                async () =>
+                {
+                    var keys = await projectRepository.GetKeysAsync(
+                        project.SpaceId,
+                        cancellationToken);
+
+                    EnsureKeyIsAvailable(keys, key, project.Id);
+                    project.ChangeKey(key);
+
+                    await projectRepository.UpdateAsync(project, cancellationToken);
+
+                    return project;
+                },
+                cancellationToken);
+        }
 
         await NotifyChangedAsync(userId, project);
 
@@ -347,6 +400,37 @@ public sealed class ProjectService(
         }
     }
 
+    private static ProjectKey? CreateKey(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return null;
+        }
+
+        try
+        {
+            return ProjectKey.Create(key);
+        }
+        catch (ArgumentException)
+        {
+            throw new ValidationException(
+                $"La clave debe tener de 2 a {ProjectKey.MaxLength} letras de la A a la Z o números, y empezar con letra.");
+        }
+    }
+
+    /// <summary>Un proyecto sí puede volver a usar una de sus claves anteriores.</summary>
+    private static void EnsureKeyIsAvailable(
+        IReadOnlyDictionary<string, Guid> keys,
+        ProjectKey key,
+        Guid? projectId)
+    {
+        if (keys.TryGetValue(key.Value, out var ownerId) && ownerId != projectId)
+        {
+            throw new ValidationException(
+                $"La clave {key.Value} ya la usa, o la usó antes, otro proyecto de este espacio. Elige otra.");
+        }
+    }
+
     private static void ValidateUserId(Guid userId)
     {
         if (userId == Guid.Empty)
@@ -423,6 +507,7 @@ public sealed class ProjectService(
         return new ProjectResponse(
             Id: project.Id,
             Name: project.Name.Value,
+            Key: project.Key.Value,
             Description: project.Description,
             Color: project.Color,
             TeamId: project.TeamId,

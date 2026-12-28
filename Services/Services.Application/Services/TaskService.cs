@@ -1437,6 +1437,7 @@ public sealed class TaskService(
     {
         return new TaskResponse(
             Id: task.Id,
+            Identifier: task.Identifier?.ToString(),
             Title: task.Title.Value,
             Description: task.Description?.Value,
             Status: task.Status,

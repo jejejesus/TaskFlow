@@ -222,6 +222,7 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | --- | --- | --- |
 | `POST` | `/api/projects` | Crear un proyecto personal o de equipo |
 | `GET` | `/api/projects` | Listar proyectos; acepta `teamId` |
+| `GET` | `/api/projects/key-suggestion?name=` | Sugerir una [clave](#clave-e-identificador) libre; acepta `teamId` |
 | `GET` | `/api/projects/{id}` | Consultar un proyecto |
 | `PUT` | `/api/projects/{id}` | Actualizar un proyecto |
 | `DELETE` | `/api/projects/{id}` | Eliminar un proyecto sin tareas |
@@ -295,7 +296,7 @@ Los contratos completos de cada petición y respuesta están en Scalar.
 | `WithoutList` | `true` para ver solo las tareas sin lista. No se combina con `ListId` | `false` |
 | `IncludeSubtasks` | `true` para agregar las subtareas | `false` |
 | `WithoutProject` | `true` para ver solo las tareas sin proyecto. Solo en `/api/tasks` | `false` |
-| `Search` | Texto del título, hasta 200 caracteres | Ninguno |
+| `Search` | Texto del título, hasta 200 caracteres, o un [identificador](#clave-e-identificador) completo, como `WEB-42` | Ninguno |
 | `SortBy` | `createdAt`, `title`, `dueDate`, `priority`, `status` | `createdAt` |
 | `SortDirection` | `asc`, `desc` | `desc` |
 
@@ -316,6 +317,19 @@ Una lista agrupa tareas de un proyecto. Es opcional: los proyectos empiezan sin 
 - Al crear o editar una tarea, `listId` elige una lista de su proyecto. Sin él, la tarea queda sin lista, también al editarla.
 - Una tarea sin proyecto no puede tener lista, y la API rechaza la lista de otro proyecto.
 - Al mover una tarea de proyecto, sale de su lista, salvo que `listId` indique una del nuevo proyecto.
+
+### Clave e identificador
+
+Cada proyecto tiene una clave corta, y sus tareas, un identificador formado con ella y un número consecutivo, por ejemplo `WEB-42`.
+
+- La clave tiene de 2 a 10 letras de la A a la Z o números, y empieza con letra. Es única dentro del equipo, o entre los proyectos personales de su dueño. Dos equipos sí pueden usar la misma.
+- `key` es opcional. Al crear un proyecto sin ella, se usa la sugerida: las iniciales del nombre o, si es una sola palabra, sus primeras letras. Al editarlo sin ella, se conserva la actual.
+- Las subtareas también reciben número. Los números no se reutilizan, aunque se elimine la tarea. Las tareas sin proyecto no tienen identificador.
+- Al cambiar de proyecto, una tarea y sus subtareas reciben números nuevos. Si regresan, recuperan los que tenían.
+- `Search` también encuentra una tarea por sus identificadores anteriores, después de moverla o de cambiar la clave del proyecto. Para encontrar una subtarea hace falta `IncludeSubtasks`.
+- Una clave anterior queda reservada para su proyecto, y se libera al eliminarlo.
+
+Aplica la migración `AddTaskIdentifiers` con la API detenida. Numera las tareas que ya existen por fecha de creación, y después de ella una versión anterior de la API no puede crear proyectos ni tareas en ellos.
 
 ### Subtareas
 

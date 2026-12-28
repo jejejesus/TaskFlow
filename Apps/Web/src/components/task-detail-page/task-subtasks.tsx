@@ -11,6 +11,7 @@ import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
 import { TaskStatusBadge } from "@/components/status-label";
 import TaskAssignees from "@/components/task-assignees";
 import TaskDueBadge from "@/components/task-due-badge";
+import TaskIdentifier from "@/components/task-identifier";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { hasStatus, type StatusOption } from "@/lib/api/statuses";
@@ -85,6 +86,7 @@ export default function TaskSubtasks({
                         <LocalDateTime value={subtask.dueDate} />
                       </span>
                     )}
+                    <TaskIdentifier task={subtask} />
                     <TaskDueBadge task={subtask} />
                     <TaskStatusBadge task={subtask} />
                     <TaskAssignees assignees={subtask.assignees} />

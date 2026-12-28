@@ -4,6 +4,7 @@ import { isGuid, toResult, type ActionResult } from "@/lib/api/action-result";
 import {
   PROJECT_COLOR_PATTERN,
   PROJECT_DESCRIPTION_MAX_LENGTH,
+  PROJECT_KEY_PATTERN,
   PROJECT_NAME_MAX_LENGTH,
   type CreateProjectRequest,
   type ProjectResponse,
@@ -19,6 +20,21 @@ export async function listTeamsForNewProject(): Promise<ActionResult<TeamRespons
   });
 }
 
+/** Clave libre para un proyecto nuevo con ese nombre. */
+export async function suggestProjectKey(
+  name: string,
+  teamId: string | null,
+): Promise<ActionResult<string>> {
+  if (
+    typeof name !== "string" ||
+    name.length > PROJECT_NAME_MAX_LENGTH ||
+    (teamId !== null && !isGuid(teamId))
+  ) {
+    return { ok: false, error: "Los datos del proyecto no son válidos." };
+  }
+  return toResult(async () => (await serverProjects.suggestKey(name, teamId)).key);
+}
+
 /** Crea el proyecto si `id` es null; de lo contrario, lo actualiza sin cambiar su equipo. */
 export async function saveProject(
   id: string | null,
@@ -27,6 +43,7 @@ export async function saveProject(
   const name = typeof input?.name === "string" ? input.name.trim() : "";
   const description = typeof input?.description === "string" ? input.description.trim() : "";
   const color = input?.color;
+  const key = input?.key;
   const teamId = input?.teamId ?? null;
 
   if (!name) return { ok: false, error: "El nombre del proyecto es obligatorio." };
@@ -36,12 +53,13 @@ export async function saveProject(
     description.length > PROJECT_DESCRIPTION_MAX_LENGTH ||
     typeof color !== "string" ||
     !PROJECT_COLOR_PATTERN.test(color) ||
+    (key !== undefined && (typeof key !== "string" || !PROJECT_KEY_PATTERN.test(key))) ||
     (teamId !== null && !isGuid(teamId))
   ) {
     return { ok: false, error: "Los datos del proyecto no son válidos." };
   }
 
-  const details = { name, description: description || null, color };
+  const details = { name, key, description: description || null, color };
   return toResult(() =>
     id ? serverProjects.update(id, details) : serverProjects.create({ ...details, teamId }),
   );

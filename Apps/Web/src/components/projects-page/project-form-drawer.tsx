@@ -18,17 +18,20 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { useKeySuggestion } from "@/hooks/use-key-suggestion";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useOpenKey } from "@/hooks/use-open-key";
 import { useRefreshHold } from "@/hooks/use-realtime";
 import {
   PROJECT_DESCRIPTION_MAX_LENGTH,
+  PROJECT_KEY_PATTERN,
   PROJECT_NAME_MAX_LENGTH,
   type ProjectResponse,
 } from "@/lib/api/projects";
 import type { TeamResponse } from "@/lib/api/teams";
 import { DEFAULT_PROJECT_COLOR } from "@/lib/util/constants";
 import ProjectColorField from "./project-color-field";
+import ProjectKeyField from "./project-key-field";
 import ProjectTeamField from "./project-team-field";
 
 /** Drawer para crear (`project` null) o editar un proyecto. */
@@ -103,7 +106,11 @@ function ProjectForm({
   const [teamId, setTeamId] = useState<string | null>(
     project ? project.teamId : (defaultTeam?.id ?? null),
   );
+  // Es null mientras se use la sugerida, que cambia con el nombre y el equipo.
+  const [chosenKey, setChosenKey] = useState<string | null>(project?.key ?? null);
+  const suggestedKey = useKeySuggestion(name, teamId, chosenKey === null);
   const [nameError, setNameError] = useState<string | null>(null);
+  const [keyError, setKeyError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(event: SubmitEvent) {
@@ -116,10 +123,23 @@ function ProjectForm({
       return;
     }
 
+    if (chosenKey !== null && !PROJECT_KEY_PATTERN.test(chosenKey)) {
+      setKeyError("Usa de 2 a 10 letras de la A a la Z o números, y empieza con letra.");
+      document.getElementById("project-key")?.focus();
+      return;
+    }
+
     onSavingChange(true);
     setError(null);
     try {
-      const result = await saveProject(project?.id ?? null, { name, description, color, teamId });
+      const result = await saveProject(project?.id ?? null, {
+        name,
+        // Solo se envía si la persona la eligió, para no deshacer el cambio de alguien más.
+        key: chosenKey === null || chosenKey === project?.key ? undefined : chosenKey,
+        description,
+        color,
+        teamId,
+      });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -174,6 +194,21 @@ function ProjectForm({
             />
             {nameError && <FieldError id="project-name-error">{nameError}</FieldError>}
           </Field>
+
+          <ProjectKeyField
+            value={chosenKey ?? suggestedKey}
+            currentKey={project?.key ?? null}
+            error={keyError}
+            onChange={(key) => {
+              setChosenKey(key);
+              setKeyError(null);
+            }}
+            onBlur={() => {
+              // Un proyecto nuevo sin clave vuelve a usar la sugerida.
+              if (!project && chosenKey === "") setChosenKey(null);
+            }}
+            disabled={saving}
+          />
 
           <Field>
             <FieldLabel htmlFor="project-description">Descripción</FieldLabel>

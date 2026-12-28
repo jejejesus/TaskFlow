@@ -49,6 +49,8 @@ export interface TaskAssigneeResponse {
 
 export interface TaskResponse {
   id: string;
+  /** Clave del proyecto y número, como WEB-42; null en las tareas sin proyecto. */
+  identifier: string | null;
   title: string;
   description: string | null;
   /** Grupo del estatus. */

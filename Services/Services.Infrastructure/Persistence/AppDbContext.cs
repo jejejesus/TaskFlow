@@ -29,6 +29,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<ProjectList> ProjectLists => Set<ProjectList>();
 
+    public DbSet<ReservedProjectKey> ProjectKeys => Set<ReservedProjectKey>();
+
+    public DbSet<ProjectTaskCounter> ProjectTaskCounters => Set<ProjectTaskCounter>();
+
+    public DbSet<TaskNumber> TaskNumbers => Set<TaskNumber>();
+
     public DbSet<User> Users => Set<User>();
 
     public DbSet<Team> Teams => Set<Team>();
@@ -69,6 +75,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectStatusConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectListConfiguration());
+        modelBuilder.ApplyConfiguration(new ReservedProjectKeyConfiguration());
+        modelBuilder.ApplyConfiguration(new ProjectTaskCounterConfiguration());
+        modelBuilder.ApplyConfiguration(new TaskNumberConfiguration());
         modelBuilder.ApplyConfiguration(new UserConfiguration());
         modelBuilder.ApplyConfiguration(new TeamConfiguration());
         modelBuilder.ApplyConfiguration(new TeamMembershipConfiguration());

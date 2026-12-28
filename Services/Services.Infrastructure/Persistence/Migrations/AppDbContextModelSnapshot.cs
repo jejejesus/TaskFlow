@@ -299,6 +299,11 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -398,6 +403,38 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("ProjectStatuses", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.ProjectTaskCounter", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ProjectId");
+
+                    b.ToTable("ProjectTaskCounters", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.ReservedProjectKey", b =>
+                {
+                    b.Property<Guid>("SpaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("SpaceId", "Key");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectKeys", (string)null);
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.ScheduledJob", b =>
@@ -623,6 +660,9 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ListId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("Number")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("ParentTaskId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
@@ -671,7 +711,29 @@ namespace Services.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId", "Status");
 
-                    b.ToTable("Tasks", (string)null);
+                    b.ToTable("Tasks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Tasks_Number", "(\"ProjectId\" IS NULL) = (\"Number\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskNumber", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ProjectId", "Number");
+
+                    b.HasIndex("TaskId", "ProjectId")
+                        .IsUnique();
+
+                    b.ToTable("TaskNumbers", (string)null);
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.Team", b =>
@@ -1035,6 +1097,24 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.ProjectTaskCounter", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.Project", null)
+                        .WithOne()
+                        .HasForeignKey("Services.Domain.Entities.ProjectTaskCounter", "ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.ReservedProjectKey", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.StoredFile", b =>
                 {
                     b.HasOne("Services.Domain.Entities.TaskItem", null)
@@ -1184,6 +1264,21 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("ProjectStatus");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskNumber", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.TaskItem", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.TeamInvitation", b =>

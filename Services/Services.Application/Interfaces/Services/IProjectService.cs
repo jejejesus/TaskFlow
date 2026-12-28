@@ -9,6 +9,13 @@ public interface IProjectService
         CreateProjectRequest request,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Clave libre para un proyecto con ese nombre. Sin equipo, es personal.</summary>
+    Task<ProjectKeySuggestionResponse> SuggestKeyAsync(
+        Guid userId,
+        string? name,
+        Guid? teamId,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<ProjectResponse>> GetAllAsync(
         Guid userId,
         CancellationToken cancellationToken = default);

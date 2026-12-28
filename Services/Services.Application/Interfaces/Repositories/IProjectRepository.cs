@@ -5,6 +5,23 @@ namespace Services.Application.Interfaces.Repositories;
 
 public interface IProjectRepository
 {
+    /// <summary>
+    /// Ejecuta la acción en una transacción, sin que nadie más elija claves en ese espacio mientras
+    /// tanto. Si falla, no se guarda nada.
+    /// </summary>
+    Task<T> RunExclusiveInSpaceAsync<T>(
+        Guid spaceId,
+        Func<Task<T>> action,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Claves actuales y anteriores de los proyectos del espacio, y el proyecto de cada una.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, Guid>> GetKeysAsync(
+        Guid spaceId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Guarda el proyecto y reserva su clave.</summary>
     Task AddAsync(
         Project project,
         CancellationToken cancellationToken = default);
@@ -26,6 +43,7 @@ public interface IProjectRepository
         Guid projectId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Guarda los cambios y, si la clave es nueva, también la reserva.</summary>
     Task UpdateAsync(
         Project project,
         CancellationToken cancellationToken = default);

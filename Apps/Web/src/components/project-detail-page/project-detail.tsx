@@ -24,7 +24,7 @@ export default function ProjectDetail({
   const [formOpen, setFormOpen] = useState(false);
   const [statusesOpen, setStatusesOpen] = useState(false);
   const [listsOpen, setListsOpen] = useState(false);
-  // Al incrementarse, las tareas se vuelven a pedir con los nuevos estatus o listas.
+  // Al incrementarse, las tareas se vuelven a pedir con los nuevos estatus, listas o clave.
   const [settingsKey, setSettingsKey] = useState(0);
 
   useRealtimeRefresh((event) => affectsTasks(event, project.id));
@@ -61,7 +61,7 @@ export default function ProjectDetail({
         open={formOpen}
         onOpenChange={setFormOpen}
         project={project}
-        onSaved={reload}
+        onSaved={handleSettingsChanged}
       />
       {project.canConfigure && (
         <StatusesDrawer

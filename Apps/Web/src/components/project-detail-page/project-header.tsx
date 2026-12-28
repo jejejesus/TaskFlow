@@ -4,6 +4,7 @@ import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import ProjectActions from "@/components/projects-page/project-actions";
 import ProjectTeamBadge from "@/components/projects-page/project-team-badge";
 import ReadOnlyBadge from "@/components/read-only-badge";
+import { Badge } from "@/components/ui/badge";
 import type { ProjectResponse } from "@/lib/api/projects";
 
 export default function ProjectHeader({
@@ -48,6 +49,9 @@ export default function ProjectHeader({
         {project.description || "Sin descripción"}
       </p>
       <div className="flex flex-wrap gap-2">
+        <Badge variant="outline" title="Clave del proyecto">
+          {project.key}
+        </Badge>
         <ProjectTeamBadge project={project} />
         {project.readOnly && <ReadOnlyBadge />}
       </div>

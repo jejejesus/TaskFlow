@@ -10,6 +10,40 @@ public sealed class ProjectRepository(
     AppDbContext dbContext
 ) : IProjectRepository
 {
+    public async Task<T> RunExclusiveInSpaceAsync<T>(
+        Guid spaceId,
+        Func<Task<T>> action,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await dbContext.Database
+            .BeginTransactionAsync(cancellationToken);
+
+        // El bloqueo se libera al terminar la transacción. Un espacio personal no tiene una fila
+        // propia que se pueda bloquear.
+        await dbContext.Database.ExecuteSqlAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({"project-keys:" + spaceId}, 0))",
+            cancellationToken);
+
+        var result = await action();
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return result;
+    }
+
+    public async Task<IReadOnlyDictionary<string, Guid>> GetKeysAsync(
+        Guid spaceId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.ProjectKeys
+            .AsNoTracking()
+            .Where(reserved => reserved.SpaceId == spaceId)
+            .ToDictionaryAsync(
+                reserved => reserved.Key,
+                reserved => reserved.ProjectId,
+                cancellationToken);
+    }
+
     public async Task AddAsync(
         Project project,
         CancellationToken cancellationToken = default)
@@ -18,6 +52,8 @@ public sealed class ProjectRepository(
             project,
             cancellationToken
         );
+        dbContext.ProjectKeys.Add(CreateReservedKey(project));
+        dbContext.ProjectTaskCounters.Add(new ProjectTaskCounter(project.Id));
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -92,7 +128,25 @@ public sealed class ProjectRepository(
         Project project,
         CancellationToken cancellationToken = default)
     {
+        if (dbContext.Entry(project).Property(item => item.Key).IsModified)
+        {
+            var reserved = CreateReservedKey(project);
+
+            // Ya existe si el proyecto vuelve a una de sus claves anteriores.
+            if (!await dbContext.ProjectKeys.AnyAsync(
+                item => item.SpaceId == reserved.SpaceId && item.Key == reserved.Key,
+                cancellationToken))
+            {
+                dbContext.ProjectKeys.Add(reserved);
+            }
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private static ReservedProjectKey CreateReservedKey(Project project)
+    {
+        return new ReservedProjectKey(project.SpaceId, project.Key, project.Id);
     }
 
     public async Task DeleteAsync(

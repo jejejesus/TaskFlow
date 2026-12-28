@@ -15,6 +15,7 @@ import { TaskStatusBadge } from "@/components/status-label";
 import SubtaskProgress from "@/components/subtask-progress";
 import TaskAssignees from "@/components/task-assignees";
 import TaskDueBadge from "@/components/task-due-badge";
+import TaskIdentifier from "@/components/task-identifier";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { StatusOption } from "@/lib/api/statuses";
@@ -138,7 +139,6 @@ function CardBody({
 }) {
   return (
     <>
-      {/* En móvil, el proyecto baja a su propio renglón para dejarle espacio al título. */}
       <div className="flex items-center gap-1 max-md:flex-wrap">
         {handle}
 
@@ -146,11 +146,11 @@ function CardBody({
           className="line-clamp-2 min-w-0 flex-1 text-sm font-medium wrap-anywhere max-md:basis-[calc(100%-5rem)]"
           title={task.title}
         >
-          {/* El arrastre propio de los enlaces impediría mover la tarjeta. */}
           <Link href={`/tasks/${task.id}`} draggable={false} className="hover:underline">
             {task.title}
           </Link>
         </h3>
+        <TaskIdentifier task={task} />
         {task.projectName && (
           <Badge
             variant="outline"
