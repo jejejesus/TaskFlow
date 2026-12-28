@@ -225,6 +225,11 @@ export const serverProjects = {
   get(id: string) {
     return serverApiFetch<ProjectResponse>(`/projects/${encodeURIComponent(id)}`);
   },
+  suggestKey(name: string, teamId: string | null) {
+    const params = new URLSearchParams({ name });
+    if (teamId) params.set("teamId", teamId);
+    return serverApiFetch<{ key: string }>(`/projects/key-suggestion?${params}`);
+  },
   summary(id: string) {
     return serverApiFetch<ProjectSummaryResponse>(`/projects/${encodeURIComponent(id)}/summary`);
   },

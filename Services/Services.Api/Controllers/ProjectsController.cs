@@ -78,6 +78,31 @@ public sealed class ProjectsController(
         ));
     }
 
+    [HttpGet("key-suggestion")]
+    public async Task<ActionResult<ProjectKeySuggestionResponse>> SuggestKey(
+        [FromQuery] string? name,
+        [FromQuery] Guid? teamId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await projectService.SuggestKeyAsync(
+                GetCurrentUserId(),
+                name,
+                teamId,
+                cancellationToken
+            ));
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ProjectResponse>> GetById(
         Guid id,

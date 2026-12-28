@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import type { ProjectResponse } from "@/lib/api/projects";
 import ProjectActions from "./project-actions";
 import ProjectTeamBadge from "./project-team-badge";
@@ -45,6 +46,9 @@ export default function ProjectCard({
         </p>
       </CardContent>
       <CardFooter className="mt-auto flex-wrap gap-2">
+        <Badge variant="outline" title="Clave del proyecto">
+          {project.key}
+        </Badge>
         <ProjectTeamBadge project={project} />
         {project.readOnly && <ReadOnlyBadge />}
       </CardFooter>

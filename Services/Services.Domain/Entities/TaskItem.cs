@@ -24,6 +24,14 @@ public sealed class TaskItem
 
     public Project? Project { get; private set; }
 
+    /// <summary>Consecutivo dentro del proyecto. Es null en las tareas sin proyecto.</summary>
+    public int? Number { get; private set; }
+
+    /// <summary>Por ejemplo, WEB-42. Es null en las tareas sin proyecto.</summary>
+    public TaskIdentifier? Identifier => Project is not null && Number is int number
+        ? new TaskIdentifier(Project.Key.Value, number)
+        : null;
+
     /// <summary>Lista del proyecto. Es null si la tarea no está en ninguna.</summary>
     public Guid? ListId { get; private set; }
 
@@ -157,7 +165,7 @@ public sealed class TaskItem
 
     /// <summary>
     /// Cambia el proyecto y el estatus a la vez, para que nunca queden de proyectos distintos. Si
-    /// el proyecto cambia, la tarea sale de su lista.
+    /// el proyecto cambia, la tarea sale de su lista y recibe otro número al guardarse.
     /// </summary>
     public void AssignToProject(Guid? projectId, ProjectStatus? status = null)
     {
@@ -165,6 +173,7 @@ public sealed class TaskItem
         {
             ListId = null;
             List = null;
+            Number = null;
         }
 
         ProjectId = projectId;
@@ -180,6 +189,20 @@ public sealed class TaskItem
         }
 
         Touch();
+    }
+
+    /// <summary>Asigna el número que le corresponde en su proyecto.</summary>
+    public void SetNumber(int number)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(number, 1);
+
+        if (ProjectId is null)
+        {
+            throw new InvalidOperationException(
+                "Una tarea sin proyecto no puede tener número.");
+        }
+
+        Number = number;
     }
 
     /// <summary>Pone la tarea en una lista de su proyecto o, con null, la deja sin lista.</summary>

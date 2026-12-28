@@ -105,7 +105,7 @@ export function QueryTasks({
         <FieldLabel>Buscar</FieldLabel>
         <ButtonGroup>
           <Input
-            placeholder="Buscar..."
+            placeholder="Título o identificador"
             className="w-full"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}

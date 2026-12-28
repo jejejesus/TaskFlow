@@ -6,12 +6,17 @@ export { ApiError } from "./helper";
 // ============================================
 
 export const PROJECT_NAME_MAX_LENGTH = 150;
+export const PROJECT_KEY_MAX_LENGTH = 10;
+/** Letras de la A a la Z y números, empezando con letra. */
+export const PROJECT_KEY_PATTERN = /^[A-Z][A-Z0-9]{1,9}$/;
 export const PROJECT_DESCRIPTION_MAX_LENGTH = 1000;
 export const PROJECT_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 
 export interface ProjectResponse {
   id: string;
   name: string;
+  /** Con ella empiezan los identificadores de sus tareas. */
+  key: string;
   description: string | null;
   color: string;
   teamId: string | null;
@@ -26,6 +31,8 @@ export interface ProjectResponse {
 
 export interface CreateProjectRequest {
   name: string;
+  /** Sin ella, la API sugiere una para un proyecto nuevo o conserva la actual. */
+  key?: string;
   description?: string | null;
   color?: string;
   teamId?: string | null;

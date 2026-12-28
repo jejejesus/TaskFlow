@@ -10,7 +10,10 @@ public sealed class TaskItemConfiguration
 {
     public void Configure(EntityTypeBuilder<TaskItem> builder)
     {
-        builder.ToTable("Tasks");
+        // Impide que una versión anterior de la API guarde tareas sin número.
+        builder.ToTable("Tasks", table => table.HasCheckConstraint(
+            "CK_Tasks_Number",
+            """("ProjectId" IS NULL) = ("Number" IS NULL)"""));
 
         builder.HasKey(task => task.Id);
 
@@ -58,6 +61,7 @@ public sealed class TaskItemConfiguration
             .IsConcurrencyToken();
 
         builder.Ignore(task => task.OwnerId);
+        builder.Ignore(task => task.Identifier);
 
         builder.Property(task => task.CreatedAt)
             .IsRequired();

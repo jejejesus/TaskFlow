@@ -94,7 +94,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 
 - [x] Decidir la [jerarquía](#jerarquía): Equipo, Proyecto, Lista, Tarea, Subtarea.
 - [x] Listas opcionales para agrupar las tareas de un proyecto.
-- [ ] Clave única por proyecto e identificador legible por tarea, por ejemplo `WEB-42`.
+- [x] Clave única por proyecto e identificador legible por tarea, por ejemplo `WEB-42`.
 - [ ] Ciclo de vida del proyecto: activo, archivado y cerrado.
 - [ ] Responsable del proyecto.
 

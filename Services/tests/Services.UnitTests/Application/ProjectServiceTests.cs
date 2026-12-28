@@ -113,4 +113,72 @@ public class ProjectServiceTests
         Assert.Single(result);
         Assert.Equal("Equipo", result[0].Name);
     }
+
+    [Fact]
+    public async Task CreateAsync_suggests_a_free_key()
+    {
+        var first = await _sut.CreateAsync(_userId, new CreateProjectRequest("Sitio web"));
+        var second = await _sut.CreateAsync(_userId, new CreateProjectRequest("Sitio web", Key: " "));
+
+        Assert.Equal("SW", first.Key);
+        Assert.Equal("SW2", second.Key);
+        Assert.Equal("SW3", (await _sut.SuggestKeyAsync(_userId, "Sitio web", null)).Key);
+        Assert.Equal("SW", (await _sut.SuggestKeyAsync(_userId, "Sitio web", Guid.NewGuid())).Key);
+    }
+
+    [Fact]
+    public async Task Key_is_unique_only_within_its_space()
+    {
+        await _sut.CreateAsync(_userId, new CreateProjectRequest("Web", Key: "web"));
+
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _sut.CreateAsync(_userId, new CreateProjectRequest("Otro", Key: "WEB")));
+        var team = await _sut.CreateAsync(
+            _userId, new CreateProjectRequest("Otro", TeamId: Guid.NewGuid(), Key: "WEB"));
+
+        Assert.Equal("WEB", team.Key);
+        Assert.Equal(2, _repository.Projects.Count);
+    }
+
+    [Fact]
+    public async Task Key_must_have_a_valid_format()
+    {
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _sut.CreateAsync(_userId, new CreateProjectRequest("Web", Key: "1-A")));
+    }
+
+    [Fact]
+    public async Task Previous_key_stays_reserved_for_its_project()
+    {
+        var web = await _sut.CreateAsync(_userId, new CreateProjectRequest("Web"));
+        var api = await _sut.CreateAsync(_userId, new CreateProjectRequest("Api"));
+
+        var changed = await _sut.UpdateAsync(_userId, web.Id, new UpdateProjectRequest("Web", Key: "sitio"));
+        Assert.Equal("SITIO", changed.Key);
+
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _sut.UpdateAsync(_userId, api.Id, new UpdateProjectRequest("Api", Key: "WEB")));
+
+        var again = await _sut.UpdateAsync(_userId, web.Id, new UpdateProjectRequest("Web", Key: "WEB"));
+        Assert.Equal("WEB", again.Key);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_without_key_keeps_it()
+    {
+        var web = await _sut.CreateAsync(_userId, new CreateProjectRequest("Web"));
+
+        var updated = await _sut.UpdateAsync(_userId, web.Id, new UpdateProjectRequest("Portal"));
+
+        Assert.Equal("WEB", updated.Key);
+    }
+
+    [Fact]
+    public async Task SuggestKeyAsync_requires_team_membership()
+    {
+        var service = new ProjectService(_repository, new FakeTeamRepository());
+
+        await Assert.ThrowsAsync<ForbiddenException>(
+            () => service.SuggestKeyAsync(_userId, "Web", Guid.NewGuid()));
+    }
 }

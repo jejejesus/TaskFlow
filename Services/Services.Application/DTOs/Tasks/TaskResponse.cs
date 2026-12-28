@@ -2,10 +2,12 @@
 
 namespace Services.Application.DTOs.Tasks;
 
+/// <param name="Identifier">Por ejemplo, WEB-42. Es null en las tareas sin proyecto.</param>
 /// <param name="SubtaskCount">Siempre es 0 en una subtarea.</param>
 /// <param name="CompletedSubtaskCount">Subtareas con un estatus del grupo terminado.</param>
 public sealed record TaskResponse(
     Guid Id,
+    string? Identifier,
     string Title,
     string? Description,
     TaskCurrentStatus Status,

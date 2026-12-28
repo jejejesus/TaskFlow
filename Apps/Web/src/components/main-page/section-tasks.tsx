@@ -5,6 +5,7 @@ import LocalDateTime from "@/components/local-datetime";
 import { TaskStatusBadge } from "@/components/status-label";
 import TaskAssignees from "@/components/task-assignees";
 import TaskDueBadge from "@/components/task-due-badge";
+import TaskIdentifier from "@/components/task-identifier";
 import { TaskResponse } from "@/lib/api/tasks";
 import {
   Empty,
@@ -73,10 +74,13 @@ export default function Tasks({
                     {task.title}
                   </Link>
                 </p>
-                <p className="flex gap-1 text-sm text-muted-foreground">
-                  <HugeiconsIcon icon={Calendar05Icon} size={19} />
-                  <LocalDateTime value={task.dueDate} />
-                </p>
+                <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+                  <TaskIdentifier task={task} className="text-sm" />
+                  <p className="flex gap-1">
+                    <HugeiconsIcon icon={Calendar05Icon} size={19} />
+                    <LocalDateTime value={task.dueDate} />
+                  </p>
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <TaskDueBadge task={task} />

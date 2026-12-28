@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, Edit03Icon } from "@hugeicons/core-free-icons";
 import TaskActions from "@/components/my-tasks-page/task-actions";
 import ReadOnlyBadge from "@/components/read-only-badge";
+import TaskIdentifier from "@/components/task-identifier";
 import { Button } from "@/components/ui/button";
 import type { StatusOption } from "@/lib/api/statuses";
 import type { TaskResponse } from "@/lib/api/tasks";
@@ -39,9 +40,13 @@ export default function TaskHeader({
         <span className="truncate">{task.parentTaskTitle ?? task.projectName ?? "Mis tareas"}</span>
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <h1 className="min-w-0 flex-1 text-2xl font-semibold tracking-tight wrap-anywhere max-md:basis-full">
-          {task.title}
-        </h1>
+        <div className="flex gap-2 ">
+          <h1 className="min-w-0 flex-1 text-2xl font-semibold tracking-tight wrap-anywhere max-md:basis-full">
+            {task.title}
+          </h1>
+          <TaskIdentifier task={task} className="text-sm" />
+        </div>
+
         <div className="flex items-center gap-2">
           {task.readOnly && <ReadOnlyBadge />}
           <CopyLinkButton path={`/tasks/${task.id}`} />

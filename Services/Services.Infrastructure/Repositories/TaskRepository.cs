@@ -4,6 +4,7 @@ using Services.Application.DTOs.Tasks;
 using Services.Application.Interfaces.Repositories;
 using Services.Domain.Entities;
 using Services.Domain.Enums;
+using Services.Domain.ValueObjects;
 using Services.Infrastructure.Persistence;
 using System.ComponentModel.DataAnnotations;
 
@@ -343,6 +344,80 @@ public sealed class TaskRepository(
         }
     }
 
+    /// <summary>
+    /// Numera las tareas nuevas en un proyecto. Una que ya estuvo en él recupera su número. El
+    /// contador queda bloqueado hasta terminar la transacción, así que ningún número se repite.
+    /// </summary>
+    private async Task AssignNumbersAsync(CancellationToken cancellationToken)
+    {
+        // Primero la tarea principal y luego sus subtareas. Todas están en el mismo proyecto.
+        var tasks = dbContext.ChangeTracker.Entries<TaskItem>()
+            .Select(entry => entry.Entity)
+            .Where(task => task.ProjectId is not null && task.Number is null)
+            .OrderBy(task => task.ParentTaskId is not null)
+            .ThenBy(task => task.CreatedAt)
+            .ThenBy(task => task.Id)
+            .ToList();
+
+        if (tasks.Count == 0)
+        {
+            return;
+        }
+
+        var projectId = tasks[0].ProjectId!.Value;
+        var taskIds = tasks.Select(task => task.Id).ToList();
+        var previousNumbers = await dbContext.TaskNumbers
+            .AsNoTracking()
+            .Where(number => number.ProjectId == projectId && taskIds.Contains(number.TaskId))
+            .ToDictionaryAsync(
+                number => number.TaskId,
+                number => number.Number,
+                cancellationToken);
+        var newTasks = new List<TaskItem>();
+
+        foreach (var task in tasks)
+        {
+            if (previousNumbers.TryGetValue(task.Id, out var number))
+            {
+                task.SetNumber(number);
+            }
+            else
+            {
+                newTasks.Add(task);
+            }
+        }
+
+        if (newTasks.Count == 0)
+        {
+            return;
+        }
+
+        var lastNumbers = await dbContext.Database
+            .SqlQuery<int>(
+                $"""
+                UPDATE "ProjectTaskCounters"
+                SET "LastNumber" = "LastNumber" + {newTasks.Count}
+                WHERE "ProjectId" = {projectId}
+                RETURNING "LastNumber" AS "Value"
+                """)
+            .ToListAsync(cancellationToken);
+
+        if (lastNumbers.Count == 0)
+        {
+            throw new ValidationException(
+                "El proyecto elegido ya no existe. Recarga la página.");
+        }
+
+        var nextNumber = lastNumbers[0] - newTasks.Count + 1;
+
+        foreach (var task in newTasks)
+        {
+            task.SetNumber(nextNumber++);
+            dbContext.TaskNumbers.Add(
+                new TaskNumber(projectId, task.Number!.Value, task.Id));
+        }
+    }
+
     private async Task SaveTaskAsync(
         TaskItem task,
         CancellationToken cancellationToken)
@@ -368,6 +443,8 @@ public sealed class TaskRepository(
 
         try
         {
+            // Al final, para que nadie espere otro bloqueo mientras tiene el del contador.
+            await AssignNumbersAsync(cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);
 
             if (transaction is not null)
@@ -443,6 +520,22 @@ public sealed class TaskRepository(
             : tasks;
     }
 
+    /// <summary>
+    /// Agrega a los resultados la tarea con ese identificador, aunque ahora tenga otro.
+    /// </summary>
+    private IQueryable<Guid> FindByIdentifier(string search)
+    {
+        var identifier = TaskIdentifier.Parse(search);
+
+        return identifier is null
+            ? dbContext.TaskNumbers.Where(_ => false).Select(number => number.TaskId)
+            : dbContext.TaskNumbers
+                .Where(number => number.Number == identifier.Number
+                    && dbContext.ProjectKeys.Any(reserved => reserved.ProjectId == number.ProjectId
+                        && reserved.Key == identifier.ProjectKey))
+                .Select(number => number.TaskId);
+    }
+
     private static IQueryable<TaskItem> FilterByList(
         IQueryable<TaskItem> tasks,
         TaskQueryRequest query)
@@ -494,13 +587,15 @@ public sealed class TaskRepository(
         tasks = FilterByAssignee(tasks, query);
         tasks = FilterByList(tasks, query);
 
-        // Búsqueda por título.
+        // Búsqueda por título o identificador.
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var search = query.Search.Trim().ToLowerInvariant();
+            var identified = FindByIdentifier(search);
 
             tasks = tasks.Where(
                 task => task.Title.Value.ToLower().Contains(search)
+                    || identified.Contains(task.Id)
             );
         }
 
@@ -586,13 +681,15 @@ public sealed class TaskRepository(
         tasks = FilterByAssignee(tasks, query);
         tasks = FilterByList(tasks, query);
 
-        // Búsqueda por título.
+        // Búsqueda por título o identificador.
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var search = query.Search.Trim();
+            var identified = FindByIdentifier(search);
 
             tasks = tasks.Where(
                 task => task.Title.Value.Contains(search)
+                    || identified.Contains(task.Id)
             );
         }
 
