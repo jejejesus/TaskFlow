@@ -1,7 +1,5 @@
 "use client";
 
-import * as React from "react";
-
 import { NavMain } from "@/components/sidebar/nav-main";
 import { NavProjects } from "@/components/sidebar/nav-projects";
 import { WorkspaceSwitcher } from "@/components/sidebar/workspace-switcher";
@@ -18,17 +16,18 @@ import {
 import type { ActionResult } from "@/lib/api/action-result";
 import type { ProjectResponse } from "@/lib/api/projects";
 import type { Workspace } from "@/lib/api/teams";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   CheckListIcon,
   Activity01Icon,
   Notification01Icon,
-  TaskDaily01Icon,
   DashboardSpeed01Icon,
   KanbanIcon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import { ComponentProps } from "react";
+import Image from "next/image";
+import icono from "@/../public/icono.svg";
+import nombre from "@/../public/nombre-claro.svg";
 
 const data = {
   navMain: [
@@ -82,12 +81,10 @@ export function AppSidebar({
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<a href="#" />}>
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                <HugeiconsIcon icon={TaskDaily01Icon} strokeWidth={2} className="size-4" />
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">TaskFlow</span>
+            <SidebarMenuButton size="lg" render={<a href="/" />}>
+              <Image src={icono} alt="TaskFlow" width="32" />
+              <div className="grid flex-1 leading-tight">
+                <Image src={nombre} alt="TaskFlow" width="110" />
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
