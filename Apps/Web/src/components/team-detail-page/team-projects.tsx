@@ -5,9 +5,12 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import ProjectCard from "@/components/projects-page/project-card";
 import ProjectFormDrawer from "@/components/projects-page/project-form-drawer";
+import ProjectStatusTabs, {
+  getEmptyStatusMessage,
+} from "@/components/projects-page/project-status-tabs";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/api/action-result";
-import type { ProjectResponse } from "@/lib/api/projects";
+import { ProjectLifecycleStatus, type ProjectResponse } from "@/lib/api/projects";
 import { canEditTeamContent, type TeamResponse } from "@/lib/api/teams";
 
 /** Proyectos del equipo, sin importar el espacio elegido en la barra lateral. */
@@ -22,6 +25,11 @@ export default function TeamProjects({
 }) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<ProjectResponse | null>(null);
+
+  const [status, setStatus] = useState(ProjectLifecycleStatus.Active);
+  const shownProjects = projects.ok
+    ? projects.data.filter((project) => project.status === status)
+    : [];
 
   function openForm(project: ProjectResponse | null) {
     setEditingProject(project);
@@ -48,13 +56,19 @@ export default function TeamProjects({
       ) : projects.data.length === 0 ? (
         <p className="text-sm text-muted-foreground">Este equipo no tiene proyectos.</p>
       ) : (
-        <ul className="grid gap-4 p-px sm:grid-cols-2 xl:grid-cols-3">
-          {projects.data.map((project) => (
-            <li key={project.id}>
-              <ProjectCard project={project} onEdit={openForm} onDeleted={onChanged} />
-            </li>
-          ))}
-        </ul>
+        <ProjectStatusTabs projects={projects.data} value={status} onValueChange={setStatus}>
+          {shownProjects.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{getEmptyStatusMessage(status)}</p>
+          ) : (
+            <ul className="grid gap-4 p-px sm:grid-cols-2 xl:grid-cols-3">
+              {shownProjects.map((project) => (
+                <li key={project.id}>
+                  <ProjectCard project={project} onEdit={openForm} onChanged={onChanged} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </ProjectStatusTabs>
       )}
       <ProjectFormDrawer
         open={formOpen}

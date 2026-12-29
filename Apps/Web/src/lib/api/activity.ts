@@ -20,6 +20,7 @@ export enum ActivityEventType {
   TaskAssigneesChanged = 19,
   TaskCommented = 20,
   TaskAttachmentAdded = 21,
+  ProjectStatusChanged = 22,
 }
 
 /** El equipo y el proyecto son null si el evento no los tiene o si ya se eliminaron. */

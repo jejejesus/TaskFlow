@@ -20,6 +20,15 @@ const emptyLabels: Partial<Record<TaskField, string>> = {
   [TaskField.Assignees]: "Sin asignar",
 };
 
+/** Las relaciones se agregan o se quitan; no pasan de un valor a otro. */
+const relationFields = new Set([
+  TaskField.WaitsFor,
+  TaskField.Blocks,
+  TaskField.RelatedTo,
+  TaskField.DuplicateOf,
+  TaskField.DuplicatedBy,
+]);
+
 export default function HistoryEntry({ entry }: { entry: TaskHistoryEntryResponse }) {
   return (
     <li className="flex min-w-0 gap-2 text-sm">
@@ -49,8 +58,7 @@ function Change({ change }: { change: TaskFieldChangeResponse }) {
   const oldValue = <Value field={field} value={change.oldValue} hidden={change.oldValueHidden} />;
   const newValue = <Value field={field} value={change.newValue} hidden={change.newValueHidden} />;
 
-  // Las dependencias se agregan o se quitan; no pasan de un valor a otro.
-  if (field === TaskField.WaitsFor || field === TaskField.Blocks) {
+  if (relationFields.has(field)) {
     const added = change.newValue !== null || change.newValueHidden;
     return (
       <>

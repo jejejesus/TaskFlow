@@ -1,7 +1,9 @@
 import { ActivityEventType } from "../api/activity";
 import { AuditAction } from "../api/audit";
 import { TaskField } from "../api/history";
+import { linkTypeLabels, TaskLinkType } from "../api/links";
 import { NotificationType } from "../api/notifications";
+import { ProjectLifecycleStatus } from "../api/projects";
 import { TaskAllowedSortFields, TaskCurrentStatus, TaskPriority } from "../api/tasks";
 import { TeamInvitationStatus, TeamRole } from "../api/teams";
 import type { DueStatus } from "./due-date";
@@ -59,10 +61,19 @@ export const taskFieldLabels: Record<TaskField, string> = {
   [TaskField.Assignees]: "Responsables",
   [TaskField.WaitsFor]: "Espera a",
   [TaskField.Blocks]: "Bloquea a",
+  [TaskField.RelatedTo]: linkTypeLabels[TaskLinkType.RelatedTo],
+  [TaskField.DuplicateOf]: linkTypeLabels[TaskLinkType.DuplicateOf],
+  [TaskField.DuplicatedBy]: linkTypeLabels[TaskLinkType.DuplicatedBy],
 };
 
 /** Igual que el predeterminado de la API. */
 export const DEFAULT_PROJECT_COLOR = "#6366F1";
+
+export const projectStatusLabels: Record<ProjectLifecycleStatus, string> = {
+  [ProjectLifecycleStatus.Active]: "Activo",
+  [ProjectLifecycleStatus.Archived]: "Archivado",
+  [ProjectLifecycleStatus.Closed]: "Cerrado",
+};
 
 export const teamRoleLabels: Record<TeamRole, string> = {
   [TeamRole.Admin]: "Administrador",
@@ -108,6 +119,7 @@ export const auditActionLabels: Record<AuditAction, string> = {
   [AuditAction.ProjectCreated]: "Proyecto creado",
   [AuditAction.ProjectUpdated]: "Proyecto actualizado",
   [AuditAction.ProjectDeleted]: "Proyecto eliminado",
+  [AuditAction.ProjectStatusChanged]: "Estado del proyecto cambiado",
   [AuditAction.TaskCreated]: "Tarea creada",
   [AuditAction.TaskUpdated]: "Tarea actualizada",
   [AuditAction.TaskDeleted]: "Tarea eliminada",
@@ -130,6 +142,7 @@ export const activityTypeLabels: Record<ActivityEventType, string> = {
   [ActivityEventType.ProjectCreated]: "Proyecto creado",
   [ActivityEventType.ProjectUpdated]: "Proyecto actualizado",
   [ActivityEventType.ProjectDeleted]: "Proyecto eliminado",
+  [ActivityEventType.ProjectStatusChanged]: "Estado del proyecto cambiado",
   [ActivityEventType.TaskCreated]: "Tarea creada",
   [ActivityEventType.TaskUpdated]: "Tarea actualizada",
   [ActivityEventType.TaskStatusChanged]: "Estatus cambiado",

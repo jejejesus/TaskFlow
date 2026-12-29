@@ -31,6 +31,7 @@ import { buildActivityQuery, type ActivityEventResponse, type GetActivityQuery }
 import { buildAuditQuery, type AuditLogResponse, type GetAuditLogsQuery } from "./audit";
 import type {
   CreateProjectRequest,
+  ProjectLifecycleStatus,
   ProjectResponse,
   ProjectSummaryResponse,
   UpdateProjectRequest,
@@ -53,6 +54,13 @@ import type {
   TaskDependencyType,
 } from "./dependencies";
 import type { TaskHistoryPageResponse } from "./history";
+import type {
+  ChecklistItemResponse,
+  ChecklistResponse,
+  UpdateChecklistItemRequest,
+  UpdateChecklistRequest,
+} from "./checklists";
+import type { TaskLinkResponse, TaskLinkType } from "./links";
 import { fetchServerApi } from "./fetch-server";
 
 function apiBaseUrl(): string {
@@ -233,6 +241,69 @@ export const serverDependencies = {
   },
 };
 
+export const serverLinks = {
+  list(taskId: string) {
+    return serverApiFetch<TaskLinkResponse[]>(linksPath(taskId));
+  },
+  candidates(taskId: string, search: string) {
+    return serverApiFetch<RelatedTaskResponse[]>(
+      `${linksPath(taskId)}/candidates?search=${encodeURIComponent(search)}`,
+    );
+  },
+  add(taskId: string, type: TaskLinkType, otherTaskId: string) {
+    return serverApiFetch<TaskLinkResponse>(linksPath(taskId), {
+      method: "POST",
+      body: JSON.stringify({ type, taskId: otherTaskId }),
+    });
+  },
+  remove(taskId: string, id: string) {
+    return serverApiFetch<void>(`${linksPath(taskId)}/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+};
+
+export const serverChecklists = {
+  list(taskId: string) {
+    return serverApiFetch<ChecklistResponse[]>(checklistsPath(taskId));
+  },
+  create(taskId: string, name: string) {
+    return serverApiFetch<ChecklistResponse>(checklistsPath(taskId), {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+  },
+  update(taskId: string, id: string, request: UpdateChecklistRequest) {
+    return serverApiFetch<ChecklistResponse>(
+      `${checklistsPath(taskId)}/${encodeURIComponent(id)}`,
+      { method: "PUT", body: JSON.stringify(request) },
+    );
+  },
+  remove(taskId: string, id: string) {
+    return serverApiFetch<void>(`${checklistsPath(taskId)}/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+  addItem(taskId: string, id: string, text: string) {
+    return serverApiFetch<ChecklistItemResponse>(
+      `${checklistsPath(taskId)}/${encodeURIComponent(id)}/items`,
+      { method: "POST", body: JSON.stringify({ text }) },
+    );
+  },
+  updateItem(taskId: string, id: string, itemId: string, request: UpdateChecklistItemRequest) {
+    return serverApiFetch<ChecklistItemResponse>(
+      `${checklistsPath(taskId)}/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}`,
+      { method: "PATCH", body: JSON.stringify(request) },
+    );
+  },
+  removeItem(taskId: string, id: string, itemId: string) {
+    return serverApiFetch<void>(
+      `${checklistsPath(taskId)}/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}`,
+      { method: "DELETE" },
+    );
+  },
+};
+
 export const serverHistory = {
   /** Los cambios más recientes o, con `cursor`, los anteriores a los de esa respuesta. */
   list(taskId: string, cursor: string | null = null) {
@@ -245,6 +316,14 @@ export const serverHistory = {
 
 function dependenciesPath(taskId: string) {
   return `/tasks/${encodeURIComponent(taskId)}/dependencies`;
+}
+
+function linksPath(taskId: string) {
+  return `/tasks/${encodeURIComponent(taskId)}/links`;
+}
+
+function checklistsPath(taskId: string) {
+  return `/tasks/${encodeURIComponent(taskId)}/checklists`;
 }
 
 function followersPath(taskId: string) {
@@ -260,8 +339,10 @@ function commentsPath(taskId: string) {
 }
 
 export const serverProjects = {
-  list() {
-    return serverApiFetch<ProjectResponse[]>("/projects");
+  /** Sin `status`, también los archivados y los cerrados. */
+  list(status?: ProjectLifecycleStatus) {
+    const query = status === undefined ? "" : `?status=${status}`;
+    return serverApiFetch<ProjectResponse[]>(`/projects${query}`);
   },
   listByTeam(teamId: string) {
     return serverApiFetch<ProjectResponse[]>(`/projects?TeamId=${encodeURIComponent(teamId)}`);
@@ -287,6 +368,12 @@ export const serverProjects = {
     return serverApiFetch<ProjectResponse>(`/projects/${encodeURIComponent(id)}`, {
       method: "PUT",
       body: JSON.stringify(request),
+    });
+  },
+  changeStatus(id: string, status: ProjectLifecycleStatus) {
+    return serverApiFetch<ProjectResponse>(`/projects/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
     });
   },
   remove(id: string) {

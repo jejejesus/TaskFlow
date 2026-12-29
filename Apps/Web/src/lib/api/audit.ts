@@ -19,6 +19,7 @@ export enum AuditAction {
   NotificationPreferencesUpdated = 16,
   CommentDeleted = 17,
   AttachmentDeleted = 18,
+  ProjectStatusChanged = 19,
 }
 
 export interface AuditLogResponse {

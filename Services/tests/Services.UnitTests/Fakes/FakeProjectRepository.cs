@@ -16,6 +16,9 @@ public sealed class FakeProjectRepository : IProjectRepository
     public Task<T> RunExclusiveInSpaceAsync<T>(Guid spaceId, Func<Task<T>> action, CancellationToken cancellationToken = default)
         => action();
 
+    public Task<T> RunExclusiveAsync<T>(Guid projectId, Func<Task<T>> action, CancellationToken cancellationToken = default)
+        => action();
+
     public Task<IReadOnlyDictionary<string, Guid>> GetKeysAsync(Guid spaceId, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyDictionary<string, Guid>>(Keys
             .Where(item => item.Key.SpaceId == spaceId)

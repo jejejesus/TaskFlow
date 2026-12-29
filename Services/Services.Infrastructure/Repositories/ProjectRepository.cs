@@ -113,6 +113,14 @@ public sealed class ProjectRepository(
             );
     }
 
+    public Task<T> RunExclusiveAsync<T>(
+        Guid projectId,
+        Func<Task<T>> action,
+        CancellationToken cancellationToken = default)
+    {
+        return dbContext.RunExclusiveAsync(projectId, action, cancellationToken);
+    }
+
     public async Task<bool> HasTasksAsync(
         Guid projectId,
         CancellationToken cancellationToken = default)

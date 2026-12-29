@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { toResult, type ActionResult } from "./action-result";
-import type { ProjectResponse } from "./projects";
+import { isInactive, type ProjectResponse } from "./projects";
 import { serverProjects, serverTeams } from "./server";
 import type { TaskResponse } from "./tasks";
 import { canEditTeamContent, TeamRole, type TeamResponse, type Workspace } from "./teams";
@@ -23,15 +23,17 @@ export const getWorkspace = cache(async (): Promise<ActionResult<Workspace>> => 
   return { ok: true, data: { teams: teams.data, current } };
 });
 
-/** Proyectos del espacio elegido. */
+/** Proyectos del espacio elegido, también los archivados y los cerrados. */
 export const getWorkspaceProjects = cache(async (): Promise<ActionResult<ProjectResponse[]>> => {
   const workspace = await getWorkspace();
   if (!workspace.ok) return workspace;
 
   const { teams, current } = workspace.data;
   return toResult(async () => {
-    if (current) return markReadOnlyProjects(await serverProjects.listByTeam(current.id), teams);
-    return (await serverProjects.list()).filter((project) => project.teamId === null);
+    const projects = current
+      ? await serverProjects.listByTeam(current.id)
+      : (await serverProjects.list()).filter((project) => project.teamId === null);
+    return markReadOnlyProjects(projects, teams);
   });
 });
 
@@ -45,15 +47,20 @@ export function markReadOnlyProjects(
   const adminTeams = new Set(
     teams.filter((team) => team.currentUserRole === TeamRole.Admin).map((team) => team.id),
   );
-  return projects.map((project) => ({
-    ...project,
-    readOnly: project.teamId !== null && readOnlyTeams.has(project.teamId),
-    canConfigure: project.teamId === null || adminTeams.has(project.teamId),
-  }));
+  return projects.map((project) => {
+    const canManage = project.teamId === null || !readOnlyTeams.has(project.teamId);
+    const inactive = isInactive(project.status);
+    return {
+      ...project,
+      readOnly: !canManage || inactive,
+      canManage,
+      canConfigure: !inactive && (project.teamId === null || adminTeams.has(project.teamId)),
+    };
+  });
 }
 
 /**
- * Las tareas no traen el equipo ni el rol, así que se relacionan por su proyecto. Si algo falla,
+ * Proyectos de los equipos donde la persona es Lector. Las tareas no traen el equipo ni el rol, así que se relacionan por su proyecto. Si algo falla,
  * se muestran como editables: la API valida el permiso de todos modos.
  */
 export async function getReadOnlyProjectIds(): Promise<Set<string>> {
@@ -74,6 +81,8 @@ export function markReadOnlyTasks(
 ): TaskResponse[] {
   return tasks.map((task) => ({
     ...task,
-    readOnly: task.projectId !== null && readOnlyProjects.has(task.projectId),
+    readOnly:
+      isInactive(task.projectStatus) ||
+      (task.projectId !== null && readOnlyProjects.has(task.projectId)),
   }));
 }

@@ -237,6 +237,8 @@ public sealed class ProjectListService(
             }
         }
 
+        ProjectAccess.EnsureIsActive(project.Status);
+
         return project;
     }
 

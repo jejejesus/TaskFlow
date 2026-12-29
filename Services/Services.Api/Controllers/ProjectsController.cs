@@ -5,6 +5,7 @@ using Services.Application.DTOs.Projects;
 using Services.Application.DTOs.Tasks;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Services;
+using Services.Domain.Enums;
 using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
 
@@ -50,32 +51,30 @@ public sealed class ProjectsController(
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ProjectResponse>>> GetAll(
         [FromQuery] Guid? teamId,
+        [FromQuery] ProjectLifecycleStatus? status,
         CancellationToken cancellationToken)
     {
-        if (teamId.HasValue)
+        try
         {
-            try
-            {
-                return Ok(await projectService.GetByTeamIdAsync(
+            return Ok(teamId.HasValue
+                ? await projectService.GetByTeamIdAsync(
                     GetCurrentUserId(),
                     teamId.Value,
-                    cancellationToken
-                ));
-            }
-            catch (ForbiddenException ex)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
-            }
-            catch (ValidationException ex)
-            {
-                return BadRequest(new { error = ex.Message });
-            }
+                    status,
+                    cancellationToken)
+                : await projectService.GetAllAsync(
+                    GetCurrentUserId(),
+                    status,
+                    cancellationToken));
         }
-
-        return Ok(await projectService.GetAllAsync(
-            GetCurrentUserId(),
-            cancellationToken
-        ));
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     [HttpGet("key-suggestion")]
@@ -170,6 +169,35 @@ public sealed class ProjectsController(
         try
         {
             return Ok(await projectService.UpdateAsync(
+                GetCurrentUserId(),
+                id,
+                request,
+                cancellationToken
+            ));
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = "El proyecto no existe." });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpPatch("{id:guid}/status")]
+    public async Task<ActionResult<ProjectResponse>> ChangeStatus(
+        Guid id,
+        ChangeProjectStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await projectService.ChangeStatusAsync(
                 GetCurrentUserId(),
                 id,
                 request,

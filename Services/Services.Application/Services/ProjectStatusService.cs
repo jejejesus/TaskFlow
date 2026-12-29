@@ -278,6 +278,8 @@ public sealed class ProjectStatusService(
             }
         }
 
+        ProjectAccess.EnsureIsActive(project.Status);
+
         return project;
     }
 

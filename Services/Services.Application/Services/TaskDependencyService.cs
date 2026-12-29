@@ -18,9 +18,6 @@ public sealed class TaskDependencyService(
 {
     public const int MaxDependenciesPerTask = 50;
 
-    private const int MaxCandidates = 20;
-    private const int MaxSearchLength = 200;
-
     public async Task<IReadOnlyList<TaskDependencyResponse>> GetAsync(
         Guid userId,
         Guid taskId,
@@ -44,22 +41,15 @@ public sealed class TaskDependencyService(
         string? search,
         CancellationToken cancellationToken = default)
     {
-        var text = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
-
-        if (text?.Length > MaxSearchLength)
-        {
-            throw new ValidationException(
-                $"La búsqueda no puede superar los {MaxSearchLength} caracteres.");
-        }
-
+        var text = RelatedTasks.NormalizeSearch(search);
         var task = await GetTaskAsync(userId, taskId, cancellationToken);
         var candidates = await dependencyRepository.SearchCandidatesAsync(
             task,
             text,
-            MaxCandidates,
+            RelatedTasks.MaxCandidates,
             cancellationToken);
 
-        return candidates.Select(MapToResponse).ToList();
+        return candidates.Select(RelatedTasks.MapToResponse).ToList();
     }
 
     public async Task<TaskDependencyResponse> AddAsync(
@@ -100,6 +90,8 @@ public sealed class TaskDependencyService(
         var task = await GetEditableTaskAsync(userId, taskId, cancellationToken);
         var other = await taskRepository.GetByIdAsync(request.TaskId, userId, cancellationToken)
             ?? throw new KeyNotFoundException("La tarea elegida no existe.");
+
+        ProjectAccess.EnsureIsActive(other.Project?.Status);
 
         if (task.SpaceId != other.SpaceId)
         {
@@ -203,6 +195,8 @@ public sealed class TaskDependencyService(
         var access = await taskRepository.GetAccessAsync(taskId, userId, cancellationToken)
             ?? throw new KeyNotFoundException("La tarea no existe.");
 
+        ProjectAccess.EnsureIsActive(access.ProjectStatus);
+
         if (!access.CanContribute)
         {
             throw new ForbiddenException(
@@ -222,25 +216,12 @@ public sealed class TaskDependencyService(
         var blocking = dependency.BlockingTask!;
         var blocked = dependency.BlockedTask!;
 
-        TaskHistoryEntry CreateEntry(TaskItem task, TaskField field, TaskItem other)
-        {
-            var label = TaskSnapshot.GetLabel(other);
-            var teamId = task.Project?.TeamId;
-
-            return TaskHistoryEntry.Create(
-                task.Id,
-                userId,
-                teamId,
-                teamId,
-                [added
-                    ? new TaskFieldChange(field, null, label)
-                    : new TaskFieldChange(field, label, null)]);
-        }
-
         return historyRepository.AddAsync(
             [
-                CreateEntry(blocked, TaskField.WaitsFor, blocking),
-                CreateEntry(blocking, TaskField.Blocks, blocked)
+                RelatedTasks.CreateHistoryEntry(
+                    userId, blocked, TaskField.WaitsFor, blocking, added),
+                RelatedTasks.CreateHistoryEntry(
+                    userId, blocking, TaskField.Blocks, blocked, added)
             ],
             cancellationToken);
     }
@@ -294,24 +275,10 @@ public sealed class TaskDependencyService(
             ? new TaskDependencyResponse(
                 dependency.Id,
                 TaskDependencyType.WaitsFor,
-                MapToResponse(dependency.BlockingTask!))
+                RelatedTasks.MapToResponse(dependency.BlockingTask!))
             : new TaskDependencyResponse(
                 dependency.Id,
                 TaskDependencyType.Blocks,
-                MapToResponse(dependency.BlockedTask!));
-    }
-
-    private static RelatedTaskResponse MapToResponse(TaskItem task)
-    {
-        return new RelatedTaskResponse(
-            Id: task.Id,
-            Identifier: task.Identifier?.ToString(),
-            Title: task.Title.Value,
-            Status: task.Status,
-            StatusName: TaskService.GetStatusName(task),
-            StatusColor: TaskService.GetStatusColor(task),
-            ProjectName: task.Project?.Name.Value,
-            ProjectColor: task.Project?.Color,
-            ParentTaskTitle: task.ParentTask?.Title.Value);
+                RelatedTasks.MapToResponse(dependency.BlockedTask!));
     }
 }

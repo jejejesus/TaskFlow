@@ -8,7 +8,7 @@ import {
   markReadOnlyProjects,
   markReadOnlyTasks,
 } from "@/lib/api/workspace";
-import type { ProjectResponse } from "@/lib/api/projects";
+import { ProjectLifecycleStatus, type ProjectResponse } from "@/lib/api/projects";
 import { parseListFilter, toListQuery, type ListFilterValue } from "@/lib/api/lists";
 import { toStatusRequest } from "@/lib/api/statuses";
 import {
@@ -145,15 +145,18 @@ export async function setTaskParent(
   });
 }
 
-/** Todos los proyectos del usuario, incluidos los que solo puede ver. */
+/** Proyectos activos del usuario, incluidos los que solo puede ver. */
 export async function listProjectsForFilter(): Promise<ActionResult<ProjectResponse[]>> {
-  return toResult(() => serverProjects.list());
+  return toResult(() => serverProjects.list(ProjectLifecycleStatus.Active));
 }
 
-/** Proyectos donde el usuario puede crear o mover tareas. */
+/** Proyectos activos donde el usuario puede crear o mover tareas. */
 export async function listProjectsForTask(): Promise<ActionResult<ProjectResponse[]>> {
   return toResult(async () => {
-    const [projects, teams] = await Promise.all([serverProjects.list(), getTeams()]);
+    const [projects, teams] = await Promise.all([
+      serverProjects.list(ProjectLifecycleStatus.Active),
+      getTeams(),
+    ]);
     if (!teams.ok) return projects;
     return markReadOnlyProjects(projects, teams.data).filter((project) => !project.readOnly);
   });

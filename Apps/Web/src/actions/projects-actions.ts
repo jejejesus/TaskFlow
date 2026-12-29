@@ -6,6 +6,7 @@ import {
   PROJECT_DESCRIPTION_MAX_LENGTH,
   PROJECT_KEY_PATTERN,
   PROJECT_NAME_MAX_LENGTH,
+  ProjectLifecycleStatus,
   type CreateProjectRequest,
   type ProjectResponse,
 } from "@/lib/api/projects";
@@ -63,6 +64,15 @@ export async function saveProject(
   return toResult(() =>
     id ? serverProjects.update(id, details) : serverProjects.create({ ...details, teamId }),
   );
+}
+
+export async function changeProjectStatus(
+  id: string,
+  status: ProjectLifecycleStatus,
+): Promise<ActionResult<ProjectResponse>> {
+  if (!isGuid(id)) return { ok: false, error: "El proyecto no es válido." };
+  if (!(status in ProjectLifecycleStatus)) return { ok: false, error: "El estado no es válido." };
+  return toResult(() => serverProjects.changeStatus(id, status));
 }
 
 export async function deleteProject(id: string): Promise<ActionResult<void>> {

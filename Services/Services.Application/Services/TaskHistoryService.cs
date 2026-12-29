@@ -23,7 +23,10 @@ public sealed class TaskHistoryService(
         TaskField.List,
         TaskField.ParentTask,
         TaskField.WaitsFor,
-        TaskField.Blocks
+        TaskField.Blocks,
+        TaskField.RelatedTo,
+        TaskField.DuplicateOf,
+        TaskField.DuplicatedBy
     ];
 
     public async Task<TaskHistoryPageResponse> GetAsync(

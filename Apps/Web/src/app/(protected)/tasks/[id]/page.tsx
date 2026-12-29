@@ -3,14 +3,16 @@ import ProjectsError from "@/components/projects-page/projects-error";
 import { ProjectsLoading } from "@/components/projects-page/projects-states";
 import AttachmentsLoading from "@/components/task-detail-page/attachments/attachments-loading";
 import TaskAttachments from "@/components/task-detail-page/attachments/task-attachments";
+import TaskChecklists from "@/components/task-detail-page/checklists/task-checklists";
 import CommentsLoading from "@/components/task-detail-page/comments/comments-loading";
 import TaskComments from "@/components/task-detail-page/comments/task-comments";
-import DependenciesLoading from "@/components/task-detail-page/dependencies/dependencies-loading";
 import TaskDependencies from "@/components/task-detail-page/dependencies/task-dependencies";
 import FollowersLoading from "@/components/task-detail-page/followers/followers-loading";
 import TaskFollowers from "@/components/task-detail-page/followers/task-followers";
 import HistoryLoading from "@/components/task-detail-page/history/history-loading";
 import TaskHistory from "@/components/task-detail-page/history/task-history";
+import TaskLinks from "@/components/task-detail-page/links/task-links";
+import RelationsLoading from "@/components/task-detail-page/relations/relations-loading";
 import TaskDetail from "@/components/task-detail-page/task-detail";
 import TaskNotFound from "@/components/task-detail-page/task-not-found";
 import { getErrorMessage, isGuid } from "@/lib/api/action-result";
@@ -46,9 +48,19 @@ async function TaskData({ params }: { params: Promise<{ id: string }> }) {
             <TaskFollowers task={shownTask} />
           </Suspense>
         }
+        checklists={
+          <Suspense fallback={<RelationsLoading label="Cargando listas de verificación..." />}>
+            <TaskChecklists task={shownTask} />
+          </Suspense>
+        }
         dependencies={
-          <Suspense fallback={<DependenciesLoading />}>
+          <Suspense fallback={<RelationsLoading label="Cargando dependencias..." />}>
             <TaskDependencies task={shownTask} />
+          </Suspense>
+        }
+        links={
+          <Suspense fallback={<RelationsLoading label="Cargando tareas relacionadas..." />}>
+            <TaskLinks task={shownTask} />
           </Suspense>
         }
         attachments={

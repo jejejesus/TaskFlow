@@ -40,6 +40,9 @@ public sealed class ProjectConfiguration
             .HasMaxLength(7)
             .IsRequired();
 
+        builder.Property(project => project.Status)
+            .HasConversion<int>();
+
         builder.Property(project => project.UserId)
             .IsRequired();
 

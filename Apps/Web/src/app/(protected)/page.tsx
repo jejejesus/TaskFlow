@@ -4,6 +4,7 @@ import Tasks from "@/components/main-page/section-tasks";
 import RefreshOnTaskChanges from "@/components/realtime/refresh-on-task-changes";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { serverProjects, serverTasks } from "@/lib/api/server";
+import { ProjectLifecycleStatus } from "@/lib/api/projects";
 import {
   ApiError,
   TaskAllowedSortFields,
@@ -47,7 +48,7 @@ async function DashboardData() {
       serverTasks.list({ Page: 1, PageSize: 1 }),
       serverTasks.list({ Page: 1, PageSize: 1, Status: TaskCurrentStatus.Done }),
       serverTasks.list({ Page: 1, PageSize: 1, Status: TaskCurrentStatus.Todo }),
-      serverProjects.list(),
+      serverProjects.list(ProjectLifecycleStatus.Active),
       getWorkspace(),
     ]);
     return (

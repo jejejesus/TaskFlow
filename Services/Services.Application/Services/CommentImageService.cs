@@ -29,6 +29,8 @@ public sealed class CommentImageService(
                 cancellationToken)
             ?? throw new NotFoundException("La tarea no existe.");
 
+        ProjectAccess.EnsureIsActive(access.ProjectStatus);
+
         if (!access.CanContribute)
         {
             throw new ForbiddenException(

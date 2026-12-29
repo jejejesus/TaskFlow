@@ -1,4 +1,5 @@
-﻿using Services.Domain.ValueObjects;
+﻿using Services.Domain.Enums;
+using Services.Domain.ValueObjects;
 
 namespace Services.Domain.Entities;
 
@@ -14,6 +15,9 @@ public sealed class Project
     public string? Description { get; private set; }
 
     public string Color { get; private set; } = "#6366F1";
+
+    /// <summary>Si no está activo, el proyecto y sus tareas son de solo lectura.</summary>
+    public ProjectLifecycleStatus Status { get; private set; } = ProjectLifecycleStatus.Active;
 
     public Guid UserId { get; private set; }
 
@@ -111,6 +115,27 @@ public sealed class Project
 
         Key = key;
         UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>Devuelve false si ya estaba en ese estado.</summary>
+    public bool ChangeStatus(ProjectLifecycleStatus status)
+    {
+        if (!Enum.IsDefined(status))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(status),
+                "El estado del proyecto no es válido.");
+        }
+
+        if (Status == status)
+        {
+            return false;
+        }
+
+        Status = status;
+        UpdatedAt = DateTimeOffset.UtcNow;
+
+        return true;
     }
 
     public void AssignToTeam(Guid? teamId)

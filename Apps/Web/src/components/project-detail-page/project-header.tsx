@@ -12,12 +12,14 @@ export default function ProjectHeader({
   onEdit,
   onConfigureStatuses,
   onManageLists,
+  onStatusChanged,
   onDeleted,
 }: {
   project: ProjectResponse;
   onEdit: () => void;
   onConfigureStatuses: () => void;
   onManageLists: () => void;
+  onStatusChanged: () => void;
   onDeleted: () => void;
 }) {
   return (
@@ -42,6 +44,7 @@ export default function ProjectHeader({
           onEdit={onEdit}
           onConfigureStatuses={project.canConfigure ? onConfigureStatuses : undefined}
           onManageLists={onManageLists}
+          onStatusChanged={onStatusChanged}
           onDeleted={onDeleted}
         />
       </div>
@@ -53,7 +56,7 @@ export default function ProjectHeader({
           {project.key}
         </Badge>
         <ProjectTeamBadge project={project} />
-        {project.readOnly && <ReadOnlyBadge />}
+        {project.readOnly && <ReadOnlyBadge projectStatus={project.status} />}
       </div>
     </header>
   );

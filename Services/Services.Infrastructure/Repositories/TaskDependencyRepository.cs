@@ -99,46 +99,20 @@ public sealed class TaskDependencyRepository(
         return path.Select(id => tasks[id]).ToList();
     }
 
-    public async Task<IReadOnlyList<TaskItem>> SearchCandidatesAsync(
+    public Task<IReadOnlyList<TaskItem>> SearchCandidatesAsync(
         TaskItem task,
         string? search,
         int limit,
         CancellationToken cancellationToken = default)
     {
-        var taskId = task.Id;
-        var spaceId = task.SpaceId;
-        var candidates = dbContext.Tasks
-            .AsNoTracking()
-            .Include(item => item.Project)
-            .Include(item => item.ProjectStatus)
-            .Include(item => item.ParentTask)
-            .Where(item => item.Id != taskId
-                && !dbContext.TaskDependencies.Any(dependency =>
-                    (dependency.BlockingTaskId == taskId && dependency.BlockedTaskId == item.Id)
-                    || (dependency.BlockedTaskId == taskId && dependency.BlockingTaskId == item.Id)));
+        var related = dbContext.TaskDependencies
+            .Where(dependency => dependency.BlockingTaskId == task.Id
+                || dependency.BlockedTaskId == task.Id)
+            .Select(dependency => dependency.BlockingTaskId == task.Id
+                ? dependency.BlockedTaskId
+                : dependency.BlockingTaskId);
 
-        // Las mismas reglas que TaskItem.SpaceId.
-        candidates = task.Project?.TeamId is not null
-            ? candidates.Where(item => item.Project!.TeamId == spaceId)
-            : candidates.Where(item => item.ProjectId == null
-                ? (item.ParentTaskId == null ? item.UserId : item.ParentTask!.UserId) == spaceId
-                : item.Project!.TeamId == null && item.Project.UserId == spaceId);
-
-        if (search is not null)
-        {
-            var text = search.ToLowerInvariant();
-            var identified = dbContext.FindTaskIdsByIdentifier(search);
-
-            candidates = candidates.Where(item => item.Title.Value.ToLower().Contains(text)
-                || identified.Contains(item.Id));
-        }
-
-        return await candidates
-            .OrderBy(item => item.Status == TaskCurrentStatus.Done)
-            .ThenByDescending(item => item.CreatedAt)
-            .ThenBy(item => item.Id)
-            .Take(limit)
-            .ToListAsync(cancellationToken);
+        return dbContext.SearchInSpaceAsync(task, related, search, limit, cancellationToken);
     }
 
     public async Task AddAsync(

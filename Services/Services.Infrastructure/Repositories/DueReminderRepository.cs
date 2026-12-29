@@ -17,7 +17,7 @@ public sealed class DueReminderRepository(
         Guid? taskId = null,
         CancellationToken cancellationToken = default)
     {
-        var tasks = dbContext.Tasks.Where(
+        var tasks = dbContext.Tasks.InActiveProjects().Where(
             task => task.DueDate >= from
                 && task.DueDate <= to
                 && task.Status != TaskCurrentStatus.Done);
