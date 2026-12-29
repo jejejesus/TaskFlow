@@ -10,6 +10,7 @@ import TaskActions from "@/components/my-tasks-page/task-actions";
 import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
 import { TaskStatusBadge } from "@/components/status-label";
 import TaskAssignees from "@/components/task-assignees";
+import TaskBlockedBadge from "@/components/task-blocked-badge";
 import TaskDueBadge from "@/components/task-due-badge";
 import TaskIdentifier from "@/components/task-identifier";
 import { Button } from "@/components/ui/button";
@@ -88,6 +89,7 @@ export default function TaskSubtasks({
                     )}
                     <TaskIdentifier task={subtask} />
                     <TaskDueBadge task={subtask} />
+                    <TaskBlockedBadge task={subtask} />
                     <TaskStatusBadge task={subtask} />
                     <TaskAssignees assignees={subtask.assignees} />
                   </div>

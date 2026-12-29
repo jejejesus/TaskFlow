@@ -16,7 +16,8 @@ public sealed class ProjectListService(
     ITeamRepository teamRepository,
     IActivityService activityService,
     IAuditLogService auditLogService,
-    IRealtimeNotifier realtimeNotifier
+    IRealtimeNotifier realtimeNotifier,
+    ITaskHistoryRepository historyRepository
 ) : IProjectListService
 {
     public async Task<IReadOnlyList<ProjectListResponse>> GetAllAsync(
@@ -165,6 +166,16 @@ public sealed class ProjectListService(
                 projectId,
                 cancellationToken)).ToList();
             var list = FindList(lists, listId);
+
+            await historyRepository.AddAsync(
+                TaskHistoryEntry.CreateForAll(
+                    await listRepository.GetTaskIdsAsync(listId, cancellationToken),
+                    userId,
+                    project.TeamId,
+                    TaskField.List,
+                    list.Name,
+                    newValue: null),
+                cancellationToken);
 
             await listRepository.DeleteAsync(list, cancellationToken);
 

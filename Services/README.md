@@ -200,6 +200,11 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `PUT` | `/api/tasks/{id}` | Actualizar una tarea, sus responsables, moverla de lista o proyecto, o convertirla en subtarea |
 | `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus, con `statusId` o con el grupo en `status` |
 | `DELETE` | `/api/tasks/{id}` | Eliminar una tarea y sus subtareas |
+| `GET` | `/api/tasks/{id}/history` | Listar los cambios de una tarea, del más reciente al más antiguo |
+| `GET` | `/api/tasks/{taskId}/dependencies` | Listar las tareas a las que espera y las que bloquea |
+| `GET` | `/api/tasks/{taskId}/dependencies/candidates?search=` | Buscar hasta 20 tareas con las que se puede relacionar |
+| `POST` | `/api/tasks/{taskId}/dependencies` | Agregar una dependencia, con `type` y `taskId` |
+| `DELETE` | `/api/tasks/{taskId}/dependencies/{dependencyId}` | Quitar una dependencia |
 | `GET` | `/api/tasks/{taskId}/followers` | Listar quiénes siguen una tarea |
 | `POST` | `/api/tasks/{taskId}/followers/me` | Seguir una tarea |
 | `DELETE` | `/api/tasks/{taskId}/followers/me` | Dejar de seguir una tarea |
@@ -291,6 +296,7 @@ Los contratos completos de cada petición y respuesta están en Scalar.
 | `StatusId` | Identificador de un estatus del proyecto | Todos |
 | `Priority` | `1` Low, `2` Medium, `3` High, `4` Urgent | Todas |
 | `AssigneeId` | Identificador de una persona responsable | Todas |
+| `AssignedToMe` | `true` para ver solo las tareas asignadas a quien consulta. No se combina con `AssigneeId` ni con `Unassigned` | `false` |
 | `Unassigned` | `true` para ver solo las tareas sin asignar. No se combina con `AssigneeId` | `false` |
 | `ListId` | Identificador de una lista del proyecto | Todas |
 | `WithoutList` | `true` para ver solo las tareas sin lista. No se combina con `ListId` | `false` |
@@ -350,6 +356,39 @@ Al crear o editar una tarea, `assigneeIds` indica quiénes son sus responsables.
 - Una tarea personal siempre está asignada a su dueño, y la API rechaza cualquier otra lista.
 - Sin `assigneeIds`, una tarea nueva de equipo queda sin asignar. Al editarla o moverla de proyecto, conserva a quienes todavía se pueden asignar.
 - Quien sale del equipo, o pasa a Viewer, deja de ser responsable de todas las tareas de ese equipo.
+
+### Fechas reales
+
+`startedAt` y `completedAt` dicen cuándo se empezó y se terminó una tarea. Las calcula la API según el grupo del estatus, y no se pueden enviar.
+
+- `startedAt` se guarda la primera vez que la tarea sale del grupo pendiente, y ya no cambia.
+- `completedAt` se guarda al llegar al grupo terminado. Al reabrir la tarea se borra, y al terminarla de nuevo se guarda la nueva fecha.
+- Una tarea que pasa de pendiente a terminada recibe las dos con el mismo valor.
+- Las tareas anteriores a la migración `AddTaskTracking` no tienen estas fechas, porque no se sabe cuándo ocurrieron. Las reciben con sus próximos cambios de estatus.
+
+### Historial
+
+Cada edición guarda quién la hizo, cuándo, y el valor anterior y el nuevo de cada campo que cambió: título, descripción, estatus, prioridad, fecha límite, proyecto, lista, tarea principal, responsables y dependencias. Lo puede consultar cualquier persona con acceso a la tarea.
+
+- La respuesta trae hasta `pageSize` ediciones, de 1 a 100, y `nextCursor`, que se envía en `cursor` para pedir las anteriores.
+- Los valores se guardan como texto. Si después cambia el nombre de un proyecto o de una persona, el historial conserva el que tenía. La fecha límite llega en ISO 8601, y la prioridad, con su número.
+- También se guardan los cambios por eliminar un estatus o una lista, y los que recibe una subtarea al mover su tarea principal.
+- Al mover una tarea a otro equipo, los valores del equipo anterior llegan ocultos, con `oldValueHidden` o `newValueHidden`, a quien no pertenece a él.
+- El historial empieza con la migración `AddTaskTracking` y se elimina con la tarea.
+
+Para registrar un campo nuevo de la tarea, agrégalo a `TaskField` y a `TaskSnapshot`, y su etiqueta a `taskFieldLabels` en la web.
+
+### Dependencias
+
+Una tarea puede esperar a otras y bloquear a otras. En `type`, `1` significa que la tarea de la ruta espera a `taskId`, y `2`, que la bloquea.
+
+- Las dos tareas deben ser del mismo equipo, aunque sean de proyectos distintos, o tareas personales del mismo dueño. También se pueden relacionar subtareas.
+- La API rechaza las dependencias repetidas y las que formarían un ciclo, y el mensaje dice cuáles ya lo impiden.
+- Cada tarea puede tener hasta 50 dependencias.
+- `openBlockerCount` dice a cuántas tareas sin terminar espera. La API no impide cambiar el estatus de una tarea bloqueada.
+- Si una tarea pasa a otro equipo o a un espacio personal, pierde las dependencias con las que se quedan. Al eliminarla, también se quitan.
+
+Las fechas reales, el historial y las dependencias necesitan la migración `AddTaskTracking`. Aplícala con la API detenida.
 
 ### Seguidores
 

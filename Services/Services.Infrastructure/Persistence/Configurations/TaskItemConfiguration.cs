@@ -61,6 +61,7 @@ public sealed class TaskItemConfiguration
             .IsConcurrencyToken();
 
         builder.Ignore(task => task.OwnerId);
+        builder.Ignore(task => task.SpaceId);
         builder.Ignore(task => task.Identifier);
 
         builder.Property(task => task.CreatedAt)

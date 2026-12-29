@@ -43,6 +43,16 @@ public sealed class ProjectListRepository(
                 cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Guid>> GetTaskIdsAsync(
+        Guid listId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Tasks
+            .Where(task => task.ListId == listId)
+            .Select(task => task.Id)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(
         ProjectList list,
         CancellationToken cancellationToken = default)

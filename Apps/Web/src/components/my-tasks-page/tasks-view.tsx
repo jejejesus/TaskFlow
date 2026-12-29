@@ -9,6 +9,7 @@ import TasksList from "@/components/my-tasks-page/section-tasks-list";
 import TasksKanban from "@/components/my-tasks-page/section-tasks-kanban";
 import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProjectLists } from "@/hooks/use-project-lists";
 import { useRealtimeReload } from "@/hooks/use-realtime";
@@ -18,7 +19,10 @@ import type { TaskResponse } from "@/lib/api/tasks";
 import { affectsTasks } from "@/lib/realtime";
 import { cn } from "@/lib/util/utils";
 
-/** Kanban y lista de las tareas del usuario o, si se indica `project`, solo las de ese proyecto. */
+/**
+ * Kanban y lista de las tareas asignadas a la persona, con la opción de ver todas a las que tiene
+ * acceso o, si se indica `project`, las de ese proyecto.
+ */
 export default function ViewTasks({
   project,
   refreshKey = 0,
@@ -45,6 +49,10 @@ export default function ViewTasks({
 
   const view = searchParams.get("view") === "list" ? "list" : "kanban";
 
+  // En un proyecto se ven las de todos.
+  const showsAll = !project && searchParams.get("scope") === "all";
+  const onlyMine = !project && !showsAll;
+
   const { lists, error: listsError } = useProjectLists(project?.id, reloadKey + refreshKey);
   const requestedList = project ? parseListFilter(searchParams.get("list")) : undefined;
   // Una lista eliminada, o el filtro de un proyecto que ya no tiene listas, no se aplica.
@@ -56,7 +64,7 @@ export default function ViewTasks({
   const list = listExists ? requestedList : undefined;
 
   const currentQuery = searchParams.toString();
-  const cleanQuery = buildViewQuery(view, list);
+  const cleanQuery = buildViewQuery({ view, list, all: showsAll });
 
   useEffect(() => {
     if (currentQuery === "" || currentQuery === cleanQuery) return;
@@ -66,11 +74,19 @@ export default function ViewTasks({
 
   function handleViewChange(next: string) {
     const nextView = next === "list" ? "list" : "kanban";
-    router.replace(`${pathname}?${buildViewQuery(nextView, list)}`, { scroll: false });
+    router.replace(`${pathname}?${buildViewQuery({ view: nextView, list, all: showsAll })}`, {
+      scroll: false,
+    });
   }
 
   function handleListChange(next: ListFilterValue) {
-    router.replace(`${pathname}?${buildViewQuery(view, next)}`, { scroll: false });
+    router.replace(`${pathname}?${buildViewQuery({ view, list: next, all: showsAll })}`, {
+      scroll: false,
+    });
+  }
+
+  function handleScopeChange(all: boolean) {
+    router.replace(`${pathname}?${buildViewQuery({ view, list, all })}`, { scroll: false });
   }
 
   function openForm(task: TaskResponse | null) {
@@ -88,6 +104,8 @@ export default function ViewTasks({
     canCreate,
     projectId: project?.id,
     list,
+    onlyMine,
+    onShowAll: () => handleScopeChange(true),
     reloadKey: reloadKey + refreshKey,
     onCreate: () => openForm(null),
     onEdit: openForm,
@@ -101,6 +119,24 @@ export default function ViewTasks({
       className={cn("flex min-h-0 flex-1 flex-col", project ? undefined : "max-sm:mt-2 sm:-mt-7.5")}
     >
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        {!project && (
+          <ButtonGroup aria-label="Tareas que se muestran">
+            <Button
+              variant={onlyMine ? "secondary" : "outline"}
+              aria-pressed={onlyMine}
+              onClick={() => handleScopeChange(false)}
+            >
+              Asignadas a mí
+            </Button>
+            <Button
+              variant={onlyMine ? "outline" : "secondary"}
+              aria-pressed={!onlyMine}
+              onClick={() => handleScopeChange(true)}
+            >
+              Todas
+            </Button>
+          </ButtonGroup>
+        )}
         {lists !== null && lists.length > 0 && (
           <div className="w-full min-w-0 sm:mr-auto sm:w-auto">
             <ListFilter lists={lists} value={list} onValueChange={handleListChange} />
@@ -134,7 +170,7 @@ export default function ViewTasks({
       <TabsContent value="list" keepMounted className="flex-1 min-h-0 overflow-auto">
         <TasksList
           active={view === "list"}
-          showAssignee={project?.teamId !== null}
+          showAssignee={!onlyMine && project?.teamId !== null}
           {...viewProps}
         />
       </TabsContent>
@@ -143,6 +179,7 @@ export default function ViewTasks({
         onOpenChange={setFormOpen}
         task={editingTask}
         defaultProject={project}
+        assignToMe={onlyMine}
         defaultListId={list === WITHOUT_LIST ? undefined : list}
         onSaved={reload}
       />
@@ -150,7 +187,20 @@ export default function ViewTasks({
   );
 }
 
-/** La vista y la lista se guardan en la dirección para poder recargar o compartir la página. */
-function buildViewQuery(view: "list" | "kanban", list: ListFilterValue) {
-  return new URLSearchParams(list ? { view, list } : { view }).toString();
+/** Lo que se eligió se guarda en la dirección para poder recargar o compartir la página. */
+function buildViewQuery({
+  view,
+  list,
+  all,
+}: {
+  view: "list" | "kanban";
+  list: ListFilterValue;
+  /** En Mis tareas, también las que no están asignadas a la persona. */
+  all: boolean;
+}) {
+  return new URLSearchParams({
+    view,
+    ...(list && { list }),
+    ...(all && { scope: "all" }),
+  }).toString();
 }

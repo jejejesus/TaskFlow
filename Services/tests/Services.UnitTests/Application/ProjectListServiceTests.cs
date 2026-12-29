@@ -16,6 +16,7 @@ public class ProjectListServiceTests
     private readonly FakeTeamRepository _teams = new();
     private readonly FakeActivityRepository _activity = new();
     private readonly FakeAuditLogRepository _audit = new();
+    private readonly FakeTaskHistoryRepository _history = new();
     private readonly ProjectListService _sut;
     private readonly Guid _userId = Guid.NewGuid();
 
@@ -25,7 +26,8 @@ public class ProjectListServiceTests
         _teams,
         new ActivityService(_activity, _teams),
         new AuditLogService(_audit, _teams),
-        new FakeRealtimeNotifier());
+        new FakeRealtimeNotifier(),
+        _history);
 
     private Project AddProject(TeamRole? role = null)
     {

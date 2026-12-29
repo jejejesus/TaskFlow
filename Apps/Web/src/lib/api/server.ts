@@ -47,6 +47,12 @@ import type { MentionSuggestionResponse } from "./mentions";
 import type { CommentPageResponse, CommentResponse } from "./comments";
 import type { AttachmentResponse } from "./attachments";
 import type { TaskFollowersResponse } from "./followers";
+import type {
+  RelatedTaskResponse,
+  TaskDependencyResponse,
+  TaskDependencyType,
+} from "./dependencies";
+import type { TaskHistoryPageResponse } from "./history";
 import { fetchServerApi } from "./fetch-server";
 
 function apiBaseUrl(): string {
@@ -109,7 +115,9 @@ export const serverTasks = {
       `/projects/${encodeURIComponent(id)}/tasks${buildTaskQuery(query)}`,
     );
   },
-  listAll(filters: Pick<GetTasksQuery, "WithoutProject"> = {}): Promise<TaskResponse[]> {
+  listAll(
+    filters: Pick<GetTasksQuery, "WithoutProject" | "AssignedToMe" | "IncludeSubtasks"> = {},
+  ): Promise<TaskResponse[]> {
     return listAllTaskPages((query) => serverTasks.list({ ...query, ...filters }));
   },
   forProjectAll(
@@ -202,6 +210,42 @@ export const serverFollowers = {
     });
   },
 };
+
+export const serverDependencies = {
+  list(taskId: string) {
+    return serverApiFetch<TaskDependencyResponse[]>(dependenciesPath(taskId));
+  },
+  candidates(taskId: string, search: string) {
+    return serverApiFetch<RelatedTaskResponse[]>(
+      `${dependenciesPath(taskId)}/candidates?search=${encodeURIComponent(search)}`,
+    );
+  },
+  add(taskId: string, type: TaskDependencyType, otherTaskId: string) {
+    return serverApiFetch<TaskDependencyResponse>(dependenciesPath(taskId), {
+      method: "POST",
+      body: JSON.stringify({ type, taskId: otherTaskId }),
+    });
+  },
+  remove(taskId: string, id: string) {
+    return serverApiFetch<void>(`${dependenciesPath(taskId)}/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+};
+
+export const serverHistory = {
+  /** Los cambios más recientes o, con `cursor`, los anteriores a los de esa respuesta. */
+  list(taskId: string, cursor: string | null = null) {
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+    return serverApiFetch<TaskHistoryPageResponse>(
+      `/tasks/${encodeURIComponent(taskId)}/history${query}`,
+    );
+  },
+};
+
+function dependenciesPath(taskId: string) {
+  return `/tasks/${encodeURIComponent(taskId)}/dependencies`;
+}
 
 function followersPath(taskId: string) {
   return `/tasks/${encodeURIComponent(taskId)}/followers`;

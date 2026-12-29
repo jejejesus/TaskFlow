@@ -7,6 +7,7 @@ import { toast } from "@/components/ui/toast";
 import type { ListFilterValue } from "@/lib/api/lists";
 import { hasStatus, type StatusOption } from "@/lib/api/statuses";
 import {
+  ASSIGNED_TO_ME,
   TaskAllowedSortFields,
   type PagedResponse,
   type TaskListQuery,
@@ -26,32 +27,37 @@ const INITIAL_QUERY: TaskListQuery = {
 export default function TasksList({
   projectId,
   list,
+  onlyMine,
   showAssignee,
   canCreate,
   active,
   reloadKey,
+  onShowAll,
   onCreate,
   onEdit,
   onChanged,
 }: {
   projectId?: string;
   list: ListFilterValue;
+  /** Solo las asignadas a la persona, sin importar el filtro de responsable. */
+  onlyMine: boolean;
   showAssignee: boolean;
   canCreate: boolean;
   active: boolean;
   reloadKey: number;
+  onShowAll: () => void;
   onCreate: () => void;
   onEdit: (task: TaskResponse) => void;
   onChanged: () => void;
 }) {
   const [query, setQuery] = useState<TaskListQuery>(INITIAL_QUERY);
-  const [shownList, setShownList] = useState(list);
+  const [shown, setShown] = useState({ list, onlyMine });
   const [result, setResult] = useState<PagedResponse<TaskResponse> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  if (list !== shownList) {
-    setShownList(list);
+  if (list !== shown.list || onlyMine !== shown.onlyMine) {
+    setShown({ list, onlyMine });
     setQuery((current) => ({ ...current, Page: 1 }));
   }
 
@@ -61,7 +67,7 @@ export default function TasksList({
     query.Status !== undefined ||
     query.StatusId !== undefined ||
     query.Priority !== undefined ||
-    query.Assignee !== undefined;
+    (!onlyMine && query.Assignee !== undefined);
 
   useEffect(() => {
     if (!active) return;
@@ -69,7 +75,7 @@ export default function TasksList({
 
     startTransition(async () => {
       const response = await listMyTasks(
-        { ...query, List: list },
+        { ...query, List: list, ...(onlyMine && { Assignee: ASSIGNED_TO_ME }) },
         projectId ?? query.ProjectId,
       ).catch(() => null);
 
@@ -93,7 +99,7 @@ export default function TasksList({
     return () => {
       ignore = true;
     };
-  }, [active, projectId, list, query, reloadKey]);
+  }, [active, projectId, list, onlyMine, query, reloadKey]);
 
   function handleQueryChange(updates: Partial<TaskListQuery>) {
     setQuery((current) => ({ ...current, ...updates }));
@@ -154,6 +160,7 @@ export default function TasksList({
         ) : (
           <TasksEmpty
             inList={list !== undefined}
+            onShowAll={onlyMine ? onShowAll : undefined}
             onCreate={canCreate ? onCreate : undefined}
             onReload={onChanged}
           />

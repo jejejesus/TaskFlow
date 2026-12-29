@@ -520,22 +520,6 @@ public sealed class TaskRepository(
             : tasks;
     }
 
-    /// <summary>
-    /// Agrega a los resultados la tarea con ese identificador, aunque ahora tenga otro.
-    /// </summary>
-    private IQueryable<Guid> FindByIdentifier(string search)
-    {
-        var identifier = TaskIdentifier.Parse(search);
-
-        return identifier is null
-            ? dbContext.TaskNumbers.Where(_ => false).Select(number => number.TaskId)
-            : dbContext.TaskNumbers
-                .Where(number => number.Number == identifier.Number
-                    && dbContext.ProjectKeys.Any(reserved => reserved.ProjectId == number.ProjectId
-                        && reserved.Key == identifier.ProjectKey))
-                .Select(number => number.TaskId);
-    }
-
     private static IQueryable<TaskItem> FilterByList(
         IQueryable<TaskItem> tasks,
         TaskQueryRequest query)
@@ -591,7 +575,7 @@ public sealed class TaskRepository(
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var search = query.Search.Trim().ToLowerInvariant();
-            var identified = FindByIdentifier(search);
+            var identified = dbContext.FindTaskIdsByIdentifier(search);
 
             tasks = tasks.Where(
                 task => task.Title.Value.ToLower().Contains(search)
@@ -685,7 +669,7 @@ public sealed class TaskRepository(
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var search = query.Search.Trim();
-            var identified = FindByIdentifier(search);
+            var identified = dbContext.FindTaskIdsByIdentifier(search);
 
             tasks = tasks.Where(
                 task => task.Title.Value.Contains(search)
@@ -749,5 +733,19 @@ internal static class TaskQueryableExtensions
             .Include(task => task.Creator)
             .Include(task => task.Assignees)
             .ThenInclude(assignee => assignee.User);
+    }
+
+    /// <summary>La tarea con ese identificador, aunque ahora tenga otro.</summary>
+    public static IQueryable<Guid> FindTaskIdsByIdentifier(this AppDbContext dbContext, string search)
+    {
+        var identifier = TaskIdentifier.Parse(search);
+
+        return identifier is null
+            ? dbContext.TaskNumbers.Where(_ => false).Select(number => number.TaskId)
+            : dbContext.TaskNumbers
+                .Where(number => number.Number == identifier.Number
+                    && dbContext.ProjectKeys.Any(reserved => reserved.ProjectId == number.ProjectId
+                        && reserved.Key == identifier.ProjectKey))
+                .Select(number => number.TaskId);
     }
 }

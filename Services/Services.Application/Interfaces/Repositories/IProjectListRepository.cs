@@ -22,6 +22,11 @@ public interface IProjectListRepository
         Guid projectId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Tareas y subtareas que tienen esa lista.</summary>
+    Task<IReadOnlyList<Guid>> GetTaskIdsAsync(
+        Guid listId,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         ProjectList list,
         CancellationToken cancellationToken = default);

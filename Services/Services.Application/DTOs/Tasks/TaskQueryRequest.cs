@@ -16,6 +16,12 @@ public sealed record TaskQueryRequest
 
     public TaskPriority? Priority { get; init; }
 
+    /// <summary>
+    /// Solo las tareas de quien consulta. No se combina con <see cref="AssigneeId"/> ni con
+    /// <see cref="Unassigned"/>.
+    /// </summary>
+    public bool AssignedToMe { get; init; }
+
     /// <summary>Persona responsable. No se combina con <see cref="Unassigned"/>.</summary>
     public Guid? AssigneeId { get; init; }
 

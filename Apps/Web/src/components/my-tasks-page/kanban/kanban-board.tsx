@@ -12,8 +12,9 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { hasStatus, type StatusOption } from "@/lib/api/statuses";
-import { leavesOpenSubtasks, type TaskResponse } from "@/lib/api/tasks";
-import FinishTaskPopover from "../finish-task-popover";
+import type { TaskResponse } from "@/lib/api/tasks";
+import { getStatusWarning } from "@/lib/util/status-warning";
+import StatusWarningPopover from "../status-warning-popover";
 import { getCardId, KanbanCard, KanbanCardOverlay } from "./kanban-card";
 import KanbanColumn from "./kanban-column";
 import {
@@ -43,11 +44,9 @@ export default function KanbanBoard({
 }) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   // Mientras se confirma, la tarjeta se queda en su columna.
-  const [finishing, setFinishing] = useState<{ task: TaskResponse; status: StatusOption } | null>(
-    null,
-  );
-  const [finishOpen, setFinishOpen] = useState(false);
-  const finishAnchor = useRef<HTMLElement | null>(null);
+  const [warned, setWarned] = useState<{ task: TaskResponse; status: StatusOption } | null>(null);
+  const [warningOpen, setWarningOpen] = useState(false);
+  const warningAnchor = useRef<HTMLElement | null>(null);
   const dragged = tasks.find((task) => task.id === draggedId);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -67,10 +66,10 @@ export default function KanbanBoard({
     const status = columns.find((column) => column.value === over?.id);
     if (!task || !status) return;
 
-    if (leavesOpenSubtasks(task, status.group)) {
-      finishAnchor.current = document.getElementById(getCardId(task.id));
-      setFinishing({ task, status });
-      setFinishOpen(true);
+    if (getStatusWarning(task, status.group)) {
+      warningAnchor.current = document.getElementById(getCardId(task.id));
+      setWarned({ task, status });
+      setWarningOpen(true);
     } else {
       onStatusChange(task, status);
     }
@@ -115,14 +114,15 @@ export default function KanbanBoard({
       <DragOverlay dropAnimation={null}>
         {dragged && <KanbanCardOverlay task={dragged} showStatus={showStatus} />}
       </DragOverlay>
-      {finishing && (
-        <FinishTaskPopover
-          task={finishing.task}
-          open={finishOpen}
-          onOpenChange={setFinishOpen}
-          anchor={finishAnchor}
+      {warned && (
+        <StatusWarningPopover
+          task={warned.task}
+          group={warned.status.group}
+          open={warningOpen}
+          onOpenChange={setWarningOpen}
+          anchor={warningAnchor}
           align="center"
-          onConfirmed={() => onStatusChange(finishing.task, finishing.status)}
+          onConfirmed={() => onStatusChange(warned.task, warned.status)}
         />
       )}
     </DndContext>

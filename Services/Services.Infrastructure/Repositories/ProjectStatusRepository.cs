@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Services.Application.Interfaces.Repositories;
 using Services.Domain.Entities;
+using Services.Domain.Enums;
 using Services.Infrastructure.Persistence;
 
 namespace Services.Infrastructure.Repositories;
@@ -43,6 +44,16 @@ public sealed class ProjectStatusRepository(
                 cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Guid>> GetTaskIdsAsync(
+        Guid statusId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Tasks
+            .Where(task => task.StatusId == statusId)
+            .Select(task => task.Id)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(
         ProjectStatus status,
         CancellationToken cancellationToken = default)
@@ -67,12 +78,25 @@ public sealed class ProjectStatusRepository(
         {
             var now = DateTimeOffset.UtcNow;
 
+            // Las fechas reales siguen las mismas reglas que TaskItem.
+            var starts = status.Group == TaskCurrentStatus.Todo
+                && target.Group != TaskCurrentStatus.Todo;
+            var completes = status.Group != TaskCurrentStatus.Done
+                && target.Group == TaskCurrentStatus.Done;
+            var reopens = target.Group != TaskCurrentStatus.Done;
+
             await dbContext.Tasks
                 .Where(task => task.StatusId == status.Id)
                 .ExecuteUpdateAsync(
                     setters => setters
                         .SetProperty(task => task.StatusId, target.Id)
                         .SetProperty(task => task.Status, target.Group)
+                        .SetProperty(
+                            task => task.StartedAt,
+                            task => starts ? task.StartedAt ?? now : task.StartedAt)
+                        .SetProperty(
+                            task => task.CompletedAt,
+                            task => completes ? now : reopens ? null : task.CompletedAt)
                         .SetProperty(task => task.UpdatedAt, now),
                     cancellationToken);
         }

@@ -22,6 +22,11 @@ public interface IProjectStatusRepository
         Guid projectId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Tareas y subtareas que tienen ese estatus.</summary>
+    Task<IReadOnlyList<Guid>> GetTaskIdsAsync(
+        Guid statusId,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         ProjectStatus status,
         CancellationToken cancellationToken = default);

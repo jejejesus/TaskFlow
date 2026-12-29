@@ -1,9 +1,10 @@
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import LocalDateTime from "@/components/local-datetime";
-import FinishTaskPopover from "@/components/my-tasks-page/finish-task-popover";
+import StatusWarningPopover from "@/components/my-tasks-page/status-warning-popover";
 import { StatusLabel, TaskStatusBadge } from "@/components/status-label";
 import { AssigneeAvatar } from "@/components/task-assignees";
+import TaskBlockedBadge from "@/components/task-blocked-badge";
 import TaskDueBadge from "@/components/task-due-badge";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -15,8 +16,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getTaskStatus, type StatusOption } from "@/lib/api/statuses";
-import { leavesOpenSubtasks, type TaskResponse } from "@/lib/api/tasks";
+import type { TaskResponse } from "@/lib/api/tasks";
 import { DEFAULT_PROJECT_COLOR, priorityLabels, priorityStyles } from "@/lib/util/constants";
+import { getStatusWarning } from "@/lib/util/status-warning";
 import TaskProperty from "./task-property";
 
 export default function TaskProperties({
@@ -32,13 +34,13 @@ export default function TaskProperties({
   onStatusChange: (status: StatusOption) => void;
 }) {
   const statusRef = useRef<HTMLButtonElement>(null);
-  const [finishStatus, setFinishStatus] = useState<StatusOption | null>(null);
-  const [finishOpen, setFinishOpen] = useState(false);
+  const [warnedStatus, setWarnedStatus] = useState<StatusOption | null>(null);
+  const [warningOpen, setWarningOpen] = useState(false);
 
   function handleStatusSelect(status: StatusOption) {
-    if (leavesOpenSubtasks(task, status.group)) {
-      setFinishStatus(status);
-      setFinishOpen(true);
+    if (getStatusWarning(task, status.group)) {
+      setWarnedStatus(status);
+      setWarningOpen(true);
     } else {
       onStatusChange(status);
     }
@@ -73,14 +75,16 @@ export default function TaskProperties({
             </SelectContent>
           </Select>
         )}
-        <FinishTaskPopover
+        <TaskBlockedBadge task={task} />
+        <StatusWarningPopover
           task={task}
-          open={finishOpen}
-          onOpenChange={setFinishOpen}
+          group={warnedStatus?.group}
+          open={warningOpen}
+          onOpenChange={setWarningOpen}
           anchor={statusRef}
           align="start"
           onConfirmed={() => {
-            if (finishStatus) onStatusChange(finishStatus);
+            if (warnedStatus) onStatusChange(warnedStatus);
           }}
         />
       </TaskProperty>
@@ -106,6 +110,16 @@ export default function TaskProperties({
         <LocalDateTime value={task.dueDate} />
         <TaskDueBadge task={task} />
       </TaskProperty>
+      {task.startedAt && (
+        <TaskProperty label="Empezada el">
+          <LocalDateTime value={task.startedAt} withTime />
+        </TaskProperty>
+      )}
+      {task.completedAt && (
+        <TaskProperty label="Terminada el">
+          <LocalDateTime value={task.completedAt} withTime />
+        </TaskProperty>
+      )}
       {task.parentTaskId && (
         <TaskProperty label="Tarea principal">
           <Link

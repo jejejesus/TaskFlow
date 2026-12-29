@@ -24,6 +24,9 @@ public sealed class FakeProjectListRepository : IProjectListRepository
             .GroupBy(task => task.ListId!.Value)
             .ToDictionary(group => group.Key, group => group.Count()));
 
+    public Task<IReadOnlyList<Guid>> GetTaskIdsAsync(Guid listId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<Guid>>(Tasks.Where(task => task.ListId == listId).Select(task => task.Id).ToList());
+
     public Task AddAsync(ProjectList list, CancellationToken cancellationToken = default)
     {
         Lists.Add(list);

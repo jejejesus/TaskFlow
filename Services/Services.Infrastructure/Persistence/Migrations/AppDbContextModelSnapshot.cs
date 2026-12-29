@@ -594,6 +594,33 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.ToTable("TaskComments", (string)null);
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.TaskDependency", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BlockedTaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BlockingTaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BlockingTaskId");
+
+                    b.HasIndex("BlockedTaskId", "BlockingTaskId")
+                        .IsUnique();
+
+                    b.ToTable("TaskDependencies", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TaskDependencies_DifferentTasks", "\"BlockingTaskId\" <> \"BlockedTaskId\"");
+                        });
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.TaskDueReminder", b =>
                 {
                     b.Property<Guid>("TaskId")
@@ -616,6 +643,25 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("TaskDueReminders", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskFieldChange", b =>
+                {
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Field")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("NewValue")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OldValue")
+                        .HasColumnType("text");
+
+                    b.HasKey("EntryId", "Field");
+
+                    b.ToTable("TaskHistoryChanges", (string)null);
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.TaskFollower", b =>
@@ -642,10 +688,42 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.ToTable("TaskFollowers", (string)null);
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.TaskHistoryEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("PreviousTeamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TeamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TaskId", "CreatedAt", "Id");
+
+                    b.ToTable("TaskHistory", (string)null);
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -673,6 +751,9 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ProjectId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -1195,6 +1276,25 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("Author");
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.TaskDependency", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.TaskItem", "BlockedTask")
+                        .WithMany()
+                        .HasForeignKey("BlockedTaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.TaskItem", "BlockingTask")
+                        .WithMany()
+                        .HasForeignKey("BlockingTaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BlockedTask");
+
+                    b.Navigation("BlockingTask");
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.TaskDueReminder", b =>
                 {
                     b.HasOne("Services.Domain.Entities.TaskItem", null)
@@ -1210,7 +1310,33 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.TaskFieldChange", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.TaskHistoryEntry", null)
+                        .WithMany("Changes")
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.TaskFollower", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.TaskItem", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskHistoryEntry", b =>
                 {
                     b.HasOne("Services.Domain.Entities.TaskItem", null)
                         .WithMany()
@@ -1370,6 +1496,11 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("Images");
 
                     b.Navigation("Reactions");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskHistoryEntry", b =>
+                {
+                    b.Navigation("Changes");
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>

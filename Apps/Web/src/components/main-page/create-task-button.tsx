@@ -17,6 +17,7 @@ export default function CreateTaskButton() {
         open={formOpen}
         onOpenChange={setFormOpen}
         task={null}
+        assignToMe
         onSaved={() => startTransition(() => router.refresh())}
       />
     </>

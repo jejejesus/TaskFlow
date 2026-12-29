@@ -51,15 +51,15 @@ import {
   TASK_TITLE_MAX_LENGTH,
   TaskCurrentStatus,
   TaskPriority,
-  leavesOpenSubtasks,
   type ParentTask,
   type TaskResponse,
 } from "@/lib/api/tasks";
 import { priorityLabels } from "@/lib/util/constants";
+import { getStatusWarning } from "@/lib/util/status-warning";
 import AssigneesField from "./assignees-field";
-import FinishTaskPopover from "./finish-task-popover";
 import MentionInput from "./mentions/mention-input";
 import MentionTextarea from "./mentions/mention-textarea";
+import StatusWarningPopover from "./status-warning-popover";
 
 const NO_PROJECT = "none";
 const NO_LIST = "none";
@@ -80,6 +80,7 @@ export default function TaskFormDrawer({
   defaultProject,
   defaultListId,
   parent,
+  assignToMe = false,
   onSaved,
 }: {
   open: boolean;
@@ -90,6 +91,8 @@ export default function TaskFormDrawer({
   defaultListId?: string;
   /** Tarea principal de una subtarea nueva. */
   parent?: ParentTask;
+  /** Una tarea nueva empieza asignada a la persona, para que aparezca entre las suyas. */
+  assignToMe?: boolean;
   onSaved: () => void;
 }) {
   const isMobile = useIsMobile();
@@ -122,6 +125,7 @@ export default function TaskFormDrawer({
           defaultProject={defaultProject}
           defaultListId={defaultListId}
           parent={shownParent}
+          assignToMe={assignToMe && !task}
           saving={saving}
           onSavingChange={setSaving}
           onSaved={() => {
@@ -139,6 +143,7 @@ function TaskForm({
   defaultProject,
   defaultListId,
   parent,
+  assignToMe,
   saving,
   onSavingChange,
   onSaved,
@@ -148,6 +153,7 @@ function TaskForm({
   /** Lista de `defaultProject` con la que empieza una tarea nueva. */
   defaultListId?: string;
   parent: ParentTask | null;
+  assignToMe: boolean;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
   onSaved: () => void;
@@ -180,7 +186,7 @@ function TaskForm({
   const [titleError, setTitleError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
-  const [finishOpen, setFinishOpen] = useState(false);
+  const [warningOpen, setWarningOpen] = useState(false);
   const [changedByOthers, setChangedByOthers] = useState(false);
 
   useRealtimeEvents((event) => {
@@ -244,7 +250,9 @@ function TaskForm({
   const { data: assignable, error: assigneesError } = useProjectAssignees(
     projectId === NO_PROJECT ? null : projectId,
   );
-  const assigneeIds = chosenAssignees ?? task?.assignees.map((assignee) => assignee.userId) ?? [];
+  const initialAssignees = assignToMe && assignable ? [assignable.currentUserId] : null;
+  const assigneeIds =
+    chosenAssignees ?? initialAssignees ?? task?.assignees.map((assignee) => assignee.userId) ?? [];
   // Al cambiar de proyecto solo quedan quienes también son asignables en el nuevo.
   const shownAssignees =
     assignable?.members?.filter((member) => assigneeIds.includes(member.userId)) ?? null;
@@ -259,8 +267,8 @@ function TaskForm({
       return;
     }
 
-    if (task && chosenStatus && shownStatus && leavesOpenSubtasks(task, shownStatus.group)) {
-      setFinishOpen(true);
+    if (task && chosenStatus && shownStatus && getStatusWarning(task, shownStatus.group)) {
+      setWarningOpen(true);
       return;
     }
 
@@ -283,7 +291,7 @@ function TaskForm({
           listId: parent ? null : listId,
           parentTaskId: parent?.id ?? null,
           assigneeIds:
-            chosenAssignees && shownAssignees
+            (chosenAssignees ?? initialAssignees) && shownAssignees
               ? shownAssignees.map((member) => member.userId)
               : undefined,
         },
@@ -576,10 +584,11 @@ function TaskForm({
         </Button>
       </DrawerFooter>
       {task && (
-        <FinishTaskPopover
+        <StatusWarningPopover
           task={task}
-          open={finishOpen}
-          onOpenChange={setFinishOpen}
+          group={shownStatus?.group}
+          open={warningOpen}
+          onOpenChange={setWarningOpen}
           anchor={submitRef}
           side="top"
           onConfirmed={() => void save()}

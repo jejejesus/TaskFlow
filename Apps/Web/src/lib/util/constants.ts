@@ -1,5 +1,6 @@
 import { ActivityEventType } from "../api/activity";
 import { AuditAction } from "../api/audit";
+import { TaskField } from "../api/history";
 import { NotificationType } from "../api/notifications";
 import { TaskAllowedSortFields, TaskCurrentStatus, TaskPriority } from "../api/tasks";
 import { TeamInvitationStatus, TeamRole } from "../api/teams";
@@ -43,6 +44,21 @@ export const taskSortFieldLabels: Record<string, string> = {
   [TaskAllowedSortFields.DueDate]: "Fecha límite",
   [TaskAllowedSortFields.Priority]: "Prioridad",
   [TaskAllowedSortFields.Status]: "Estatus",
+};
+
+/** Cada dato, en el historial de una tarea. */
+export const taskFieldLabels: Record<TaskField, string> = {
+  [TaskField.Title]: "Título",
+  [TaskField.Description]: "Descripción",
+  [TaskField.Status]: "Estatus",
+  [TaskField.Priority]: "Prioridad",
+  [TaskField.DueDate]: "Fecha límite",
+  [TaskField.Project]: "Proyecto",
+  [TaskField.List]: "Lista",
+  [TaskField.ParentTask]: "Tarea principal",
+  [TaskField.Assignees]: "Responsables",
+  [TaskField.WaitsFor]: "Espera a",
+  [TaskField.Blocks]: "Bloquea a",
 };
 
 /** Igual que el predeterminado de la API. */

@@ -4,15 +4,47 @@ import Tasks from "@/components/main-page/section-tasks";
 import RefreshOnTaskChanges from "@/components/realtime/refresh-on-task-changes";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { serverProjects, serverTasks } from "@/lib/api/server";
-import { ApiError, TaskCurrentStatus } from "@/lib/api/tasks";
+import {
+  ApiError,
+  TaskAllowedSortFields,
+  TaskCurrentStatus,
+  type GetTasksQuery,
+  type TaskResponse,
+} from "@/lib/api/tasks";
 import { getNewProjectTeam } from "@/lib/api/teams";
 import { getWorkspace } from "@/lib/api/workspace";
 import { Suspense } from "react";
 
+const SHOWN_TASKS = 6;
+
+/** Las tareas asignadas a la persona y sin terminar que vencen antes. */
+async function getMyOpenTasks(): Promise<TaskResponse[]> {
+  const query: GetTasksQuery = {
+    Page: 1,
+    PageSize: SHOWN_TASKS,
+    AssignedToMe: true,
+    IncludeSubtasks: true,
+    SortBy: TaskAllowedSortFields.DueDate,
+    SortDirection: "asc",
+  };
+  const pages = await Promise.all([
+    serverTasks.list({ ...query, Status: TaskCurrentStatus.InProgress }),
+    serverTasks.list({ ...query, Status: TaskCurrentStatus.Todo }),
+  ]);
+  const dueTime = ({ dueDate }: TaskResponse) => (dueDate ? Date.parse(dueDate) : Infinity);
+
+  // Con la misma fecha van primero las que ya se empezaron.
+  return pages
+    .flatMap((page) => page.items)
+    .sort((a, b) => (dueTime(a) === dueTime(b) ? 0 : dueTime(a) - dueTime(b)))
+    .slice(0, SHOWN_TASKS);
+}
+
 async function DashboardData() {
   try {
-    const [recent, completed, pending, projects, workspace] = await Promise.all([
-      serverTasks.list({ Page: 1, PageSize: 6 }),
+    const [mine, all, completed, pending, projects, workspace] = await Promise.all([
+      getMyOpenTasks(),
+      serverTasks.list({ Page: 1, PageSize: 1 }),
       serverTasks.list({ Page: 1, PageSize: 1, Status: TaskCurrentStatus.Done }),
       serverTasks.list({ Page: 1, PageSize: 1, Status: TaskCurrentStatus.Todo }),
       serverProjects.list(),
@@ -22,7 +54,7 @@ async function DashboardData() {
       <>
         <Summary
           counts={{
-            total: recent.totalCount,
+            total: all.totalCount,
             completed: completed.totalCount,
             pending: pending.totalCount,
           }}
@@ -30,7 +62,7 @@ async function DashboardData() {
         />
 
         <div className="flex-1 gap-4 mt-4 grid xl:grid-cols-3">
-          <Tasks tasks={recent.items} />
+          <Tasks tasks={mine} hasOtherTasks={all.totalCount > 0} />
           <Projects
             projects={projects}
             newProjectTeam={workspace.ok ? getNewProjectTeam(workspace.data) : null}

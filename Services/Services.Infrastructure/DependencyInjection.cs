@@ -130,6 +130,8 @@ public static class DependencyInjection
         services.AddScoped<IProjectListRepository, ProjectListRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<ITaskFollowerRepository, TaskFollowerRepository>();
+        services.AddScoped<ITaskDependencyRepository, TaskDependencyRepository>();
+        services.AddScoped<ITaskHistoryRepository, TaskHistoryRepository>();
         services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<IAttachmentRepository, AttachmentRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
