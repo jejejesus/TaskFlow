@@ -9,7 +9,6 @@ import {
   markReadOnlyTasks,
 } from "@/lib/api/workspace";
 import type { ProjectResponse } from "@/lib/api/projects";
-import { getUser } from "@/lib/api/users";
 import { parseListFilter, toListQuery, type ListFilterValue } from "@/lib/api/lists";
 import { toStatusRequest } from "@/lib/api/statuses";
 import {
@@ -64,12 +63,8 @@ export async function listMyTasks(
   return toResult(async () => {
     const query: GetTasksQuery = {
       ...filters,
-      AssigneeId:
-        assignee === ASSIGNED_TO_ME
-          ? (await getUser.me()).id
-          : assignee === UNASSIGNED
-            ? undefined
-            : assignee,
+      AssignedToMe: assignee === ASSIGNED_TO_ME,
+      AssigneeId: isGuid(assignee) ? assignee : undefined,
       Unassigned: assignee === UNASSIGNED,
       ...toListQuery(parseListFilter(input?.List)),
       // Sin filtros solo se ven las tareas principales. Al buscar, una subtarea también cuenta.
@@ -88,10 +83,14 @@ export async function listMyTasks(
   });
 }
 
-/** Todas las tareas del usuario, o las de un proyecto, sin paginar, para el tablero kanban. */
+/**
+ * Todas las tareas a las que tiene acceso el usuario, o las de un proyecto, sin paginar, para el
+ * tablero kanban. Con `onlyMine`, las que tiene asignadas, también si son subtareas.
+ */
 export async function listAllMyTasks(
   projectId?: string,
   list?: ListFilterValue,
+  onlyMine = false,
 ): Promise<ActionResult<TaskResponse[]>> {
   if (projectId !== undefined && !isGuid(projectId)) return INVALID_PROJECT;
 
@@ -99,7 +98,7 @@ export async function listAllMyTasks(
     const [tasks, readOnlyProjects] = await Promise.all([
       projectId
         ? serverTasks.forProjectAll(projectId, toListQuery(parseListFilter(list)))
-        : serverTasks.listAll(),
+        : serverTasks.listAll(onlyMine ? { AssignedToMe: true, IncludeSubtasks: true } : {}),
       getReadOnlyProjectIds(),
     ]);
     return markReadOnlyTasks(tasks, readOnlyProjects);

@@ -42,11 +42,14 @@ export function TasksError({ message, onRetry }: { message: string; onRetry: () 
 /** Sin `onCreate`, la persona solo puede ver las tareas. */
 export function TasksEmpty({
   inList,
+  onShowAll,
   onCreate,
   onReload,
 }: {
   /** Se eligió una lista, así que el proyecto puede tener otras tareas. */
   inList: boolean;
+  /** Solo se piden las asignadas a la persona, así que puede haber otras. */
+  onShowAll?: () => void;
   onCreate?: () => void;
   onReload: () => void;
 }) {
@@ -56,17 +59,24 @@ export function TasksEmpty({
         <EmptyMedia variant="icon">
           <HugeiconsIcon icon={TaskRemove02Icon} />
         </EmptyMedia>
-        <EmptyTitle>Sin tareas</EmptyTitle>
+        <EmptyTitle>{onShowAll ? "Sin tareas asignadas" : "Sin tareas"}</EmptyTitle>
         <EmptyDescription>
-          {inList
-            ? "No hay tareas en la lista elegida."
-            : onCreate
-              ? "Todavía no tienes ninguna tarea, inicia creando una nueva."
-              : "Este proyecto todavía no tiene tareas."}
+          {onShowAll
+            ? "Cuando alguien te asigne una tarea, aparecerá aquí."
+            : inList
+              ? "No hay tareas en la lista elegida."
+              : onCreate
+                ? "Todavía no tienes ninguna tarea, inicia creando una nueva."
+                : "Este proyecto todavía no tiene tareas."}
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent className="flex-row justify-center gap-2">
         {onCreate && <Button onClick={onCreate}>Crear tarea</Button>}
+        {onShowAll && (
+          <Button variant="outline" onClick={onShowAll}>
+            Ver todas
+          </Button>
+        )}
         <Button variant="ghost" onClick={onReload}>
           Recargar
         </Button>

@@ -3,10 +3,10 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text;
 
-namespace Services.Application.DTOs.Comments;
+namespace Services.Application.DTOs;
 
-/// <summary>Posición de un comentario. Sigue siendo válida aunque el comentario se elimine.</summary>
-public readonly record struct CommentCursor(DateTimeOffset CreatedAt, Guid Id)
+/// <summary>Posición de un elemento en una lista por fecha. Sigue siendo válida aunque el elemento se elimine.</summary>
+public readonly record struct PageCursor(DateTimeOffset CreatedAt, Guid Id)
 {
     public override string ToString()
     {
@@ -16,7 +16,7 @@ public readonly record struct CommentCursor(DateTimeOffset CreatedAt, Guid Id)
                 $"{CreatedAt.UtcTicks}_{Id:N}")));
     }
 
-    public static CommentCursor Parse(string value)
+    public static PageCursor Parse(string value)
     {
         try
         {
@@ -33,7 +33,7 @@ public readonly record struct CommentCursor(DateTimeOffset CreatedAt, Guid Id)
                 && ticks <= DateTimeOffset.MaxValue.UtcTicks
                 && Guid.TryParseExact(parts[1], "N", out var id))
             {
-                return new CommentCursor(
+                return new PageCursor(
                     new DateTimeOffset(ticks, TimeSpan.Zero),
                     id);
             }

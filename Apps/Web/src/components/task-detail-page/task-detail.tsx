@@ -19,18 +19,24 @@ export default function TaskDetail({
   subtasks,
   statuses,
   followers,
+  dependencies,
   attachments,
   comments,
+  history,
 }: {
   task: TaskResponse;
   subtasks: TaskResponse[];
   statuses: StatusOption[];
   /** Dato de los seguidores, que se carga aparte. */
   followers: ReactNode;
+  /** Sección de dependencias, que se carga aparte. */
+  dependencies: ReactNode;
   /** Sección de archivos, que se carga aparte. */
   attachments: ReactNode;
   /** Sección de comentarios, que se carga aparte. */
   comments: ReactNode;
+  /** Sección del historial, que se carga aparte. */
+  history: ReactNode;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -114,8 +120,10 @@ export default function TaskDetail({
           {!task.parentTaskId && (
             <TaskSubtasks task={task} subtasks={subtasks} onChanged={reload} />
           )}
+          {dependencies}
           {attachments}
           {comments}
+          {history}
         </div>
       </div>
       <TaskFormDrawer open={formOpen} onOpenChange={setFormOpen} task={task} onSaved={reload} />

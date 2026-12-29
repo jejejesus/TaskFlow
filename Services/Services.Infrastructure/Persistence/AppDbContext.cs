@@ -23,6 +23,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<TaskAttachment> TaskAttachments => Set<TaskAttachment>();
 
+    public DbSet<TaskDependency> TaskDependencies => Set<TaskDependency>();
+
+    public DbSet<TaskHistoryEntry> TaskHistory => Set<TaskHistoryEntry>();
+
     public DbSet<Project> Projects => Set<Project>();
 
     public DbSet<ProjectStatus> ProjectStatuses => Set<ProjectStatus>();
@@ -72,6 +76,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         modelBuilder.ApplyConfiguration(new CommentReactionConfiguration());
         modelBuilder.ApplyConfiguration(new CommentImageConfiguration());
         modelBuilder.ApplyConfiguration(new TaskAttachmentConfiguration());
+        modelBuilder.ApplyConfiguration(new TaskDependencyConfiguration());
+        modelBuilder.ApplyConfiguration(new TaskHistoryEntryConfiguration());
+        modelBuilder.ApplyConfiguration(new TaskFieldChangeConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectStatusConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectListConfiguration());

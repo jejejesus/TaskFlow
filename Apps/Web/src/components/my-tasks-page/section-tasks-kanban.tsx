@@ -23,9 +23,11 @@ type StatusChange = { id: string; status: StatusOption };
 export default function TasksKanban({
   projectId,
   list,
+  onlyMine,
   canCreate,
   active,
   reloadKey,
+  onShowAll,
   onCreate,
   onEdit,
   onChanged,
@@ -33,9 +35,12 @@ export default function TasksKanban({
 }: {
   projectId?: string;
   list: ListFilterValue;
+  /** Solo las asignadas a la persona. */
+  onlyMine: boolean;
   canCreate: boolean;
   active: boolean;
   reloadKey: number;
+  onShowAll: () => void;
   onCreate: () => void;
   onEdit: (task: TaskResponse) => void;
   onChanged: () => void;
@@ -76,7 +81,7 @@ export default function TasksKanban({
 
     startTransition(async () => {
       const [result, statuses] = await Promise.all([
-        listAllMyTasks(projectId, list).catch(() => null),
+        listAllMyTasks(projectId, list, onlyMine).catch(() => null),
         projectId ? listProjectStatuses(projectId).catch(() => null) : null,
       ]);
       if (ignore) return;
@@ -106,7 +111,7 @@ export default function TasksKanban({
     return () => {
       ignore = true;
     };
-  }, [active, projectId, list, reloadKey, retryKey]);
+  }, [active, projectId, list, onlyMine, reloadKey, retryKey]);
 
   function handleStatusChange(task: TaskResponse, status: StatusOption) {
     if (hasStatus(task, status)) return;
@@ -142,6 +147,7 @@ export default function TasksKanban({
       ) : shownTasks.length === 0 ? (
         <TasksEmpty
           inList={list !== undefined}
+          onShowAll={onlyMine ? onShowAll : undefined}
           onCreate={canCreate ? onCreate : undefined}
           onReload={onChanged}
         />

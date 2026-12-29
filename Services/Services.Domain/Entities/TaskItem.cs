@@ -19,6 +19,19 @@ public sealed class TaskItem
 
     public TaskPriority Priority { get; private set; }
     public DateTimeOffset? DueDate { get; private set; }
+
+    /// <summary>
+    /// Cuándo salió de pendiente por primera vez. Es null si no ha empezado, o si empezó antes de
+    /// que se guardara este dato.
+    /// </summary>
+    public DateTimeOffset? StartedAt { get; private set; }
+
+    /// <summary>
+    /// Cuándo se terminó. Es null si no está terminada, o si se terminó antes de que se guardara
+    /// este dato.
+    /// </summary>
+    public DateTimeOffset? CompletedAt { get; private set; }
+
     public Guid UserId { get; private set; }
     public Guid? ProjectId { get; private set; }
 
@@ -48,6 +61,9 @@ public sealed class TaskItem
     /// Dueño de una tarea sin proyecto. Una subtarea es de quien sea dueño de su tarea principal.
     /// </summary>
     public Guid OwnerId => ParentTask?.UserId ?? UserId;
+
+    /// <summary>Equipo o, en una tarea personal, su dueño.</summary>
+    public Guid SpaceId => Project?.SpaceId ?? OwnerId;
 
     public ICollection<TaskAssignee> Assignees { get; private set; } =
         new List<TaskAssignee>();
@@ -300,7 +316,7 @@ public sealed class TaskItem
                 "El estado no es válido.");
         }
 
-        Status = group;
+        MoveToGroup(group);
         StatusId = null;
         ProjectStatus = null;
     }
@@ -316,9 +332,32 @@ public sealed class TaskItem
                 nameof(status));
         }
 
-        Status = status.Group;
+        MoveToGroup(status.Group);
         StatusId = status.Id;
         ProjectStatus = status;
+    }
+
+    /// <summary>
+    /// Registra las fechas reales. Eliminar un estatus aplica las mismas reglas en
+    /// <c>ProjectStatusRepository</c>.
+    /// </summary>
+    private void MoveToGroup(TaskCurrentStatus group)
+    {
+        if (group == Status)
+        {
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+
+        // Si ya estaba activa o terminada y no tiene fecha, no se sabe cuándo empezó.
+        if (Status == TaskCurrentStatus.Todo)
+        {
+            StartedAt ??= now;
+        }
+
+        CompletedAt = group == TaskCurrentStatus.Done ? now : null;
+        Status = group;
     }
 
     private void Touch()

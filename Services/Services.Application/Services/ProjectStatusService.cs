@@ -16,7 +16,8 @@ public sealed class ProjectStatusService(
     ITeamRepository teamRepository,
     IActivityService activityService,
     IAuditLogService auditLogService,
-    IRealtimeNotifier realtimeNotifier
+    IRealtimeNotifier realtimeNotifier,
+    ITaskHistoryRepository historyRepository
 ) : IProjectStatusService
 {
     public async Task<IReadOnlyList<ProjectStatusResponse>> GetAllAsync(
@@ -198,6 +199,19 @@ public sealed class ProjectStatusService(
                     throw new InvalidOperationException(
                         "El estatus tiene tareas. Elige a cuál pasarlas.");
                 }
+            }
+
+            if (target is not null)
+            {
+                await historyRepository.AddAsync(
+                    TaskHistoryEntry.CreateForAll(
+                        await statusRepository.GetTaskIdsAsync(statusId, cancellationToken),
+                        userId,
+                        project.TeamId,
+                        TaskField.Status,
+                        status.Name,
+                        target.Name),
+                    cancellationToken);
             }
 
             await statusRepository.DeleteAsync(

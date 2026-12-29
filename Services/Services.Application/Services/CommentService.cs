@@ -1,3 +1,4 @@
+using Services.Application.DTOs;
 using Services.Application.DTOs.Activity;
 using Services.Application.DTOs.Comments;
 using Services.Application.DTOs.Followers;
@@ -40,9 +41,9 @@ public sealed class CommentService(
                 $"El tamaño de página debe estar entre 1 y {MaxPageSize}.");
         }
 
-        CommentCursor? before = string.IsNullOrEmpty(query.Cursor)
+        PageCursor? before = string.IsNullOrEmpty(query.Cursor)
             ? null
-            : CommentCursor.Parse(query.Cursor);
+            : PageCursor.Parse(query.Cursor);
 
         var access = await GetAccessAsync(userId, taskId, cancellationToken);
 
@@ -59,7 +60,7 @@ public sealed class CommentService(
                 .Select(comment => MapToResponse(comment, access))
                 .ToList(),
             NextCursor: comments.Count > items.Count
-                ? new CommentCursor(items[^1].CreatedAt, items[^1].Id).ToString()
+                ? new PageCursor(items[^1].CreatedAt, items[^1].Id).ToString()
                 : null,
             TotalCount: await commentRepository.CountByTaskIdAsync(
                 taskId,

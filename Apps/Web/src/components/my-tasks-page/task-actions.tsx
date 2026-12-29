@@ -31,14 +31,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useStatusOptions } from "@/hooks/use-status-options";
 import { getTaskStatus, type StatusOption } from "@/lib/api/statuses";
-import {
-  leavesOpenSubtasks,
-  TASK_TITLE_MAX_LENGTH,
-  type ParentTask,
-  type TaskResponse,
-} from "@/lib/api/tasks";
-import FinishTaskPopover from "./finish-task-popover";
+import { TASK_TITLE_MAX_LENGTH, type ParentTask, type TaskResponse } from "@/lib/api/tasks";
+import { getStatusWarning } from "@/lib/util/status-warning";
 import ParentTaskField from "./parent-task-field";
+import StatusWarningPopover from "./status-warning-popover";
 
 type Confirmation = "duplicate" | "delete" | "demote" | "promote";
 
@@ -70,8 +66,8 @@ export default function TaskActions({
   const [confirmation, setConfirmation] = useState<Confirmation>("duplicate");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [parent, setParent] = useState<ParentTask | null>(null);
-  const [finishStatus, setFinishStatus] = useState<StatusOption | null>(null);
-  const [finishOpen, setFinishOpen] = useState(false);
+  const [warnedStatus, setWarnedStatus] = useState<StatusOption | null>(null);
+  const [warningOpen, setWarningOpen] = useState(false);
   const copy = useRef<TaskResponse | null>(null);
 
   function askConfirmation(next: Confirmation) {
@@ -81,9 +77,9 @@ export default function TaskActions({
   }
 
   function handleStatusSelect(status: StatusOption) {
-    if (leavesOpenSubtasks(task, status.group)) {
-      setFinishStatus(status);
-      setFinishOpen(true);
+    if (getStatusWarning(task, status.group)) {
+      setWarnedStatus(status);
+      setWarningOpen(true);
     } else {
       onStatusChange(task, status);
     }
@@ -222,13 +218,14 @@ export default function TaskActions({
         anchor={triggerRef}
         {...confirmations[confirmation]}
       />
-      <FinishTaskPopover
+      <StatusWarningPopover
         task={task}
-        open={finishOpen}
-        onOpenChange={setFinishOpen}
+        group={warnedStatus?.group}
+        open={warningOpen}
+        onOpenChange={setWarningOpen}
         anchor={triggerRef}
         onConfirmed={() => {
-          if (finishStatus) onStatusChange(task, finishStatus);
+          if (warnedStatus) onStatusChange(task, warnedStatus);
         }}
       />
     </>

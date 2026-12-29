@@ -61,6 +61,9 @@ export interface TaskResponse {
   statusColor: string;
   priority: TaskPriority;
   dueDate: string | null;
+  /** Cuándo se empezó y se terminó en realidad. Las calcula la API; null si no se saben. */
+  startedAt: string | null;
+  completedAt: string | null;
   projectId: string | null;
   projectName: string | null;
   projectColor: string | null;
@@ -73,6 +76,8 @@ export interface TaskResponse {
   /** Siempre es 0 en una subtarea. */
   subtaskCount: number;
   completedSubtaskCount: number;
+  /** Tareas sin terminar a las que espera. */
+  openBlockerCount: number;
   createdById: string;
   /** Nombre o, si no lo tiene, correo de quien creó la tarea. */
   createdByName: string | null;
@@ -124,15 +129,6 @@ export type ParentTask = Pick<
   "id" | "title" | "projectId" | "projectName" | "listId" | "listName"
 >;
 
-/** Indica si ese estatus termina una tarea que todavía tiene subtareas abiertas. */
-export function leavesOpenSubtasks(task: TaskResponse, group: TaskCurrentStatus): boolean {
-  return (
-    group === TaskCurrentStatus.Done &&
-    task.status !== TaskCurrentStatus.Done &&
-    task.completedSubtaskCount < task.subtaskCount
-  );
-}
-
 /** Lleva solo uno: un estatus del proyecto o un grupo. */
 export type ChangeTaskStatusRequest = { statusId: string } | { status: TaskCurrentStatus };
 
@@ -144,6 +140,8 @@ export interface GetTasksQuery {
   /** Estatus de un proyecto. */
   StatusId?: string;
   Priority?: TaskPriority;
+  /** Las de la persona de la sesión. No se combina con `AssigneeId` ni con `Unassigned`. */
+  AssignedToMe?: boolean;
   /** Persona responsable. No se combina con `Unassigned`. */
   AssigneeId?: string;
   Unassigned?: boolean;
@@ -164,7 +162,13 @@ export const UNASSIGNED = "none";
 /** Filtros de la lista. La API filtra por proyecto con otra ruta, no con un parámetro. */
 export interface TaskListQuery extends Omit<
   GetTasksQuery,
-  "AssigneeId" | "Unassigned" | "ListId" | "WithoutList" | "IncludeSubtasks" | "WithoutProject"
+  | "AssignedToMe"
+  | "AssigneeId"
+  | "Unassigned"
+  | "ListId"
+  | "WithoutList"
+  | "IncludeSubtasks"
+  | "WithoutProject"
 > {
   ProjectId?: string;
   /** `ASSIGNED_TO_ME`, `UNASSIGNED` o el identificador de una persona. */
@@ -179,6 +183,7 @@ export function buildTaskQuery(query: GetTasksQuery = {}): string {
   if (query.Status !== undefined) params.set("Status", String(query.Status));
   if (query.StatusId) params.set("StatusId", query.StatusId);
   if (query.Priority !== undefined) params.set("Priority", String(query.Priority));
+  if (query.AssignedToMe) params.set("AssignedToMe", "true");
   if (query.AssigneeId) params.set("AssigneeId", query.AssigneeId);
   if (query.Unassigned) params.set("Unassigned", "true");
   if (query.ListId) params.set("ListId", query.ListId);

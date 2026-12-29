@@ -1,3 +1,4 @@
+using Services.Application.DTOs;
 using Services.Application.DTOs.Comments;
 using Services.Domain.Entities;
 
@@ -8,7 +9,7 @@ public interface ICommentRepository
     /// <summary>Comentarios anteriores a <paramref name="before"/>, del más reciente al más antiguo.</summary>
     Task<IReadOnlyList<TaskComment>> GetByTaskIdAsync(
         Guid taskId,
-        CommentCursor? before,
+        PageCursor? before,
         int limit,
         CancellationToken cancellationToken = default);
 

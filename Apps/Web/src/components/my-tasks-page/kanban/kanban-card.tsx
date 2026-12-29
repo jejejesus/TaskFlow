@@ -14,6 +14,7 @@ import ReadOnlyBadge from "@/components/read-only-badge";
 import { TaskStatusBadge } from "@/components/status-label";
 import SubtaskProgress from "@/components/subtask-progress";
 import TaskAssignees from "@/components/task-assignees";
+import TaskBlockedBadge from "@/components/task-blocked-badge";
 import TaskDueBadge from "@/components/task-due-badge";
 import TaskIdentifier from "@/components/task-identifier";
 import { Badge } from "@/components/ui/badge";
@@ -166,6 +167,11 @@ function CardBody({
         )}
         {actions}
       </div>
+      {task.parentTaskId && (
+        <p className="truncate text-muted-foreground" title={task.parentTaskTitle ?? undefined}>
+          Subtarea de {task.parentTaskTitle}
+        </p>
+      )}
       {task.description && (
         <p className="line-clamp-3 wrap-anywhere text-muted-foreground">{task.description}</p>
       )}
@@ -192,6 +198,7 @@ function CardBody({
           </p>
         )}
         <TaskDueBadge task={task} />
+        <TaskBlockedBadge task={task} />
         {task.readOnly && <ReadOnlyBadge />}
         <div className="ml-auto">
           <TaskAssignees assignees={task.assignees} />

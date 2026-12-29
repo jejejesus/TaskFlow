@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Services.Application.DTOs;
+using Services.Application.DTOs.History;
 using Services.Application.DTOs.Tasks;
 using Services.Application.Exceptions;
 using Services.Application.Interfaces.Services;
@@ -13,7 +14,8 @@ namespace Services.Api.Controllers;
 [Route("api/tasks")]
 [Authorize]
 public sealed class TasksController(
-    ITaskService taskService
+    ITaskService taskService,
+    ITaskHistoryService historyService
 ) : ControllerBase
 {
     [HttpPost]
@@ -115,6 +117,33 @@ public sealed class TasksController(
             );
 
             return Ok(subtasks);
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = "La tarea no existe." });
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpGet("{id:guid}/history")]
+    public async Task<ActionResult<TaskHistoryPageResponse>> GetHistory(
+        Guid id,
+        [FromQuery] TaskHistoryQuery query,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var history = await historyService.GetAsync(
+                GetCurrentUserId(),
+                id,
+                query,
+                cancellationToken
+            );
+
+            return Ok(history);
         }
         catch (KeyNotFoundException)
         {

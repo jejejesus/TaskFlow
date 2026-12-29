@@ -4,9 +4,11 @@ import RefreshButton from "@/components/main-page/refresh-button";
 import LocalDateTime from "@/components/local-datetime";
 import { TaskStatusBadge } from "@/components/status-label";
 import TaskAssignees from "@/components/task-assignees";
+import TaskBlockedBadge from "@/components/task-blocked-badge";
 import TaskDueBadge from "@/components/task-due-badge";
 import TaskIdentifier from "@/components/task-identifier";
 import { TaskResponse } from "@/lib/api/tasks";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -21,9 +23,13 @@ import { Spinner } from "@/components/ui/spinner";
 
 export default function Tasks({
   tasks,
+  hasOtherTasks = false,
   loading = false,
 }: {
+  /** Las asignadas a la persona que faltan por terminar. */
   tasks: TaskResponse[];
+  /** Hay tareas que puede ver, aunque no estén asignadas a ella o ya se hayan terminado. */
+  hasOtherTasks?: boolean;
   loading?: boolean;
 }) {
   return (
@@ -33,7 +39,7 @@ export default function Tasks({
           className="font-semibold hover:text-primary hover:underline"
           href="/my-tasks?view=list"
         >
-          Tareas
+          Asignadas a mí
         </Link>
       </div>
       {loading ? (
@@ -51,13 +57,23 @@ export default function Tasks({
             <EmptyMedia variant="icon">
               <HugeiconsIcon icon={TaskRemove02Icon} />
             </EmptyMedia>
-            <EmptyTitle>Sin tareas</EmptyTitle>
+            <EmptyTitle>{hasOtherTasks ? "Sin tareas por hacer" : "Sin tareas"}</EmptyTitle>
             <EmptyDescription>
-              Todavía no tienes ningúna tarea, inicia creando una nueva.
+              {hasOtherTasks
+                ? "No tienes tareas asignadas sin terminar."
+                : "Todavía no tienes ninguna tarea, inicia creando una nueva."}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent className="flex-row justify-center gap-2">
             <CreateTaskButton />
+            {hasOtherTasks && (
+              <Link
+                href="/my-tasks?view=list&scope=all"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Ver todas
+              </Link>
+            )}
             <RefreshButton />
           </EmptyContent>
         </Empty>
@@ -84,6 +100,7 @@ export default function Tasks({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <TaskDueBadge task={task} />
+                <TaskBlockedBadge task={task} />
                 <TaskStatusBadge task={task} />
                 <TaskAssignees assignees={task.assignees} />
               </div>

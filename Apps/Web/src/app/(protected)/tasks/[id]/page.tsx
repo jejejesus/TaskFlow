@@ -5,8 +5,12 @@ import AttachmentsLoading from "@/components/task-detail-page/attachments/attach
 import TaskAttachments from "@/components/task-detail-page/attachments/task-attachments";
 import CommentsLoading from "@/components/task-detail-page/comments/comments-loading";
 import TaskComments from "@/components/task-detail-page/comments/task-comments";
+import DependenciesLoading from "@/components/task-detail-page/dependencies/dependencies-loading";
+import TaskDependencies from "@/components/task-detail-page/dependencies/task-dependencies";
 import FollowersLoading from "@/components/task-detail-page/followers/followers-loading";
 import TaskFollowers from "@/components/task-detail-page/followers/task-followers";
+import HistoryLoading from "@/components/task-detail-page/history/history-loading";
+import TaskHistory from "@/components/task-detail-page/history/task-history";
 import TaskDetail from "@/components/task-detail-page/task-detail";
 import TaskNotFound from "@/components/task-detail-page/task-not-found";
 import { getErrorMessage, isGuid } from "@/lib/api/action-result";
@@ -42,6 +46,11 @@ async function TaskData({ params }: { params: Promise<{ id: string }> }) {
             <TaskFollowers task={shownTask} />
           </Suspense>
         }
+        dependencies={
+          <Suspense fallback={<DependenciesLoading />}>
+            <TaskDependencies task={shownTask} />
+          </Suspense>
+        }
         attachments={
           <Suspense fallback={<AttachmentsLoading />}>
             <TaskAttachments task={shownTask} />
@@ -50,6 +59,11 @@ async function TaskData({ params }: { params: Promise<{ id: string }> }) {
         comments={
           <Suspense fallback={<CommentsLoading />}>
             <TaskComments task={shownTask} />
+          </Suspense>
+        }
+        history={
+          <Suspense fallback={<HistoryLoading />}>
+            <TaskHistory taskId={id} />
           </Suspense>
         }
       />

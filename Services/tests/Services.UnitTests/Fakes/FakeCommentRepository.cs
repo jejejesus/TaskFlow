@@ -1,3 +1,4 @@
+using Services.Application.DTOs;
 using Services.Application.DTOs.Comments;
 using Services.Application.Interfaces.Repositories;
 using Services.Domain.Entities;
@@ -8,10 +9,10 @@ public sealed class FakeCommentRepository(FakeUserRepository userRepository) : I
 {
     public List<TaskComment> Comments { get; } = new();
 
-    public Task<IReadOnlyList<TaskComment>> GetByTaskIdAsync(Guid taskId, CommentCursor? before, int limit, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<TaskComment>> GetByTaskIdAsync(Guid taskId, PageCursor? before, int limit, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<TaskComment>>(Comments
             .Where(comment => comment.TaskId == taskId
-                && (before is not CommentCursor cursor
+                && (before is not PageCursor cursor
                     || (comment.CreatedAt, comment.Id).CompareTo((cursor.CreatedAt, cursor.Id)) < 0))
             .OrderByDescending(comment => comment.CreatedAt)
             .ThenByDescending(comment => comment.Id)

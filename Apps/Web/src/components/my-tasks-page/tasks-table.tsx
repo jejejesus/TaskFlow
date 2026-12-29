@@ -16,6 +16,7 @@ import LocalDateTime from "@/components/local-datetime";
 import { TaskStatusBadge } from "@/components/status-label";
 import SubtaskProgress from "@/components/subtask-progress";
 import TaskAssignees from "@/components/task-assignees";
+import TaskBlockedBadge from "@/components/task-blocked-badge";
 import TaskDueBadge from "@/components/task-due-badge";
 import TaskIdentifier from "@/components/task-identifier";
 import type { StatusOption } from "@/lib/api/statuses";
@@ -113,7 +114,10 @@ export default function TableTasks({
               )}
             </TableCell>
             <TableCell className={stackedTable.detail}>
-              <TaskStatusBadge task={task} />
+              <div className="flex flex-wrap items-center gap-1">
+                <TaskStatusBadge task={task} />
+                <TaskBlockedBadge task={task} />
+              </div>
             </TableCell>
             <TableCell className={stackedTable.detail}>
               <Badge className={priorityStyles[task.priority] ?? "bg-muted text-muted-foreground"}>

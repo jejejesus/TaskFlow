@@ -113,7 +113,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 - [x] Uno o varios responsables, aparte de quien creó la tarea.
 - [ ] Fecha de inicio, además de la fecha límite.
 - [x] Estatus configurables por proyecto, agrupados en pendiente, activo y terminado.
-- [ ] Fecha real de inicio y de término, para calcular métricas.
+- [x] Fecha real de inicio y de término, para calcular métricas.
 - [ ] Etiquetas.
 - [ ] Tipos de tarea: tarea, error, historia, épica e hito.
 - [ ] Estimación de tiempo y puntos.
@@ -123,7 +123,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 
 - [x] Subtareas con avance calculado.
 - [ ] Listas de verificación.
-- [ ] Dependencias "bloquea a" y "espera a", sin permitir ciclos.
+- [x] Dependencias "bloquea a" y "espera a", sin permitir ciclos.
 - [ ] Tareas relacionadas y duplicadas.
 
 ### Colaboración
@@ -131,14 +131,14 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 - [x] Comentarios con Markdown, menciones, edición y reacciones.
 - [x] Archivos adjuntos.
 - [x] Seguidores de una tarea.
-- [ ] Historial de cambios por campo.
+- [x] Historial de cambios por campo.
 - [x] Notificar asignaciones, comentarios y fechas próximas.
 - [x] Actualizaciones en tiempo real entre integrantes.
 
 ### Productividad
 
 - [x] Vista detallada de tarea con su propia dirección para compartir.
-- [ ] Sección "Asignadas a mí".
+- [x] Sección "Asignadas a mí".
 - [ ] Creación rápida desde cualquier página.
 - [ ] Edición en línea y acciones masivas.
 - [ ] Tareas recurrentes.

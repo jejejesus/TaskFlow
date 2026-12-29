@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Services.Application.DTOs;
 using Services.Application.DTOs.Comments;
 using Services.Application.Interfaces.Repositories;
 using Services.Domain.Entities;
@@ -12,7 +13,7 @@ public sealed class CommentRepository(
 {
     public async Task<IReadOnlyList<TaskComment>> GetByTaskIdAsync(
         Guid taskId,
-        CommentCursor? before,
+        PageCursor? before,
         int limit,
         CancellationToken cancellationToken = default)
     {
@@ -22,7 +23,7 @@ public sealed class CommentRepository(
             .Include(comment => comment.Reactions)
             .Where(comment => comment.TaskId == taskId);
 
-        if (before is CommentCursor cursor)
+        if (before is PageCursor cursor)
         {
             comments = comments.Where(comment => EF.Functions.LessThan(
                 ValueTuple.Create(comment.CreatedAt, comment.Id),
