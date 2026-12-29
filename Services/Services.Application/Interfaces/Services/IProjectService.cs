@@ -1,4 +1,5 @@
 ﻿using Services.Application.DTOs.Projects;
+using Services.Domain.Enums;
 
 namespace Services.Application.Interfaces.Services;
 
@@ -16,13 +17,16 @@ public interface IProjectService
         Guid? teamId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Sin estado, los devuelve todos.</summary>
     Task<IReadOnlyList<ProjectResponse>> GetAllAsync(
         Guid userId,
+        ProjectLifecycleStatus? status = null,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ProjectResponse>> GetByTeamIdAsync(
         Guid userId,
         Guid teamId,
+        ProjectLifecycleStatus? status = null,
         CancellationToken cancellationToken = default);
 
     Task<ProjectResponse> GetByIdAsync(
@@ -34,6 +38,13 @@ public interface IProjectService
         Guid userId,
         Guid projectId,
         UpdateProjectRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Archiva, cierra o reactiva el proyecto.</summary>
+    Task<ProjectResponse> ChangeStatusAsync(
+        Guid userId,
+        Guid projectId,
+        ChangeProjectStatusRequest request,
         CancellationToken cancellationToken = default);
 
     Task DeleteAsync(

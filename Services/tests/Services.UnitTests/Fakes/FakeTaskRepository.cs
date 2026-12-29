@@ -62,7 +62,8 @@ public sealed class FakeTaskRepository : ITaskRepository
                 task.Title.Value,
                 task.ProjectId,
                 task.Project?.TeamId,
-                TeamRoles.TryGetValue(userId, out var role) ? role : null);
+                TeamRoles.TryGetValue(userId, out var role) ? role : null,
+                task.Project?.Status);
     }
 
     public Task UpdateAsync(TaskItem task, CancellationToken cancellationToken = default)
@@ -88,6 +89,11 @@ public sealed class FakeTaskRepository : ITaskRepository
 
     public Task<bool> ProjectExistsAsync(Guid projectId, Guid userId, CancellationToken cancellationToken = default)
         => Task.FromResult(ProjectExists);
+
+    public ProjectLifecycleStatus TargetProjectStatus { get; set; } = ProjectLifecycleStatus.Active;
+
+    public Task<ProjectLifecycleStatus?> LockProjectStatusAsync(Guid projectId, CancellationToken cancellationToken = default)
+        => Task.FromResult<ProjectLifecycleStatus?>(TargetProjectStatus);
 
     public Task<Guid?> GetProjectTeamIdAsync(Guid projectId, CancellationToken cancellationToken = default)
         => Task.FromResult(ProjectTeamId);

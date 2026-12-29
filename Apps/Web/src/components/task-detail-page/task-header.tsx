@@ -48,7 +48,7 @@ export default function TaskHeader({
         </div>
 
         <div className="flex items-center gap-2">
-          {task.readOnly && <ReadOnlyBadge />}
+          {task.readOnly && <ReadOnlyBadge projectStatus={task.projectStatus} />}
           <CopyLinkButton path={`/tasks/${task.id}`} />
           {!task.readOnly && (
             <>

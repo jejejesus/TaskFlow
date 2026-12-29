@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/util/utils";
 import { Badge } from "@/components/ui/badge";
+import ChecklistProgress from "@/components/checklist-progress";
 import LocalDateTime from "@/components/local-datetime";
 import { TaskStatusBadge } from "@/components/status-label";
 import SubtaskProgress from "@/components/subtask-progress";
@@ -75,7 +76,10 @@ export default function TableTasks({
                   </Link>
                 </p>
               )}
-              <SubtaskProgress task={task} />
+              <div className="flex items-center gap-2 empty:hidden">
+                <SubtaskProgress task={task} />
+                <ChecklistProgress task={task} />
+              </div>
             </TableCell>
             <TableCell
               className={cn(
@@ -134,7 +138,7 @@ export default function TableTasks({
               className={cn("text-right", task.readOnly ? stackedTable.detail : stackedTable.cell)}
             >
               {task.readOnly ? (
-                <ReadOnlyBadge />
+                <ReadOnlyBadge projectStatus={task.projectStatus} />
               ) : (
                 <TaskActions
                   task={task}

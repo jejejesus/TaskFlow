@@ -1,5 +1,6 @@
 import { isGuid } from "./action-result";
 import type { ListFilterValue } from "./lists";
+import type { ProjectLifecycleStatus } from "./projects";
 
 export type { PagedResponse } from "./helper";
 export { ApiError } from "./helper";
@@ -67,6 +68,8 @@ export interface TaskResponse {
   projectId: string | null;
   projectName: string | null;
   projectColor: string | null;
+  /** null en las tareas sin proyecto. */
+  projectStatus: ProjectLifecycleStatus | null;
   /** Lista del proyecto; null si la tarea no está en ninguna. */
   listId: string | null;
   listName: string | null;
@@ -76,6 +79,9 @@ export interface TaskResponse {
   /** Siempre es 0 en una subtarea. */
   subtaskCount: number;
   completedSubtaskCount: number;
+  /** Elementos de sus listas de verificación. */
+  checklistItemCount: number;
+  completedChecklistItemCount: number;
   /** Tareas sin terminar a las que espera. */
   openBlockerCount: number;
   createdById: string;
@@ -85,7 +91,7 @@ export interface TaskResponse {
   assignees: TaskAssigneeResponse[];
   createdAt: string;
   updatedAt: string;
-  /** Lo agrega la web cuando el rol en el equipo no permite modificar la tarea. */
+  /** Lo agrega la web cuando el rol en el equipo o el estado del proyecto no permiten modificarla. */
   readOnly?: boolean;
 }
 

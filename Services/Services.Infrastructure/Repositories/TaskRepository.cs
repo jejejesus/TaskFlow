@@ -119,7 +119,10 @@ public sealed class TaskRepository(
                     .Where(membership => membership.TeamId == task.Project!.TeamId
                         && membership.UserId == userId)
                     .Select(membership => (TeamRole?)membership.Role)
-                    .FirstOrDefault()
+                    .FirstOrDefault(),
+                ProjectStatus = task.Project == null
+                    ? null
+                    : (ProjectLifecycleStatus?)task.Project.Status
             })
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -131,7 +134,8 @@ public sealed class TaskRepository(
                 access.Title.Value,
                 access.ProjectId,
                 access.TeamId,
-                access.Role);
+                access.Role,
+                access.ProjectStatus);
     }
 
     public async Task<IReadOnlyList<TaskItem>> GetSubtasksAsync(
@@ -229,6 +233,18 @@ public sealed class TaskRepository(
                                     && membership.UserId == userId))),
                 cancellationToken
             );
+    }
+
+    public async Task<ProjectLifecycleStatus?> LockProjectStatusAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default)
+    {
+        var statuses = await dbContext.Database
+            .SqlQuery<int>(
+                $"""SELECT "Status" AS "Value" FROM "Projects" WHERE "Id" = {projectId} FOR SHARE""")
+            .ToListAsync(cancellationToken);
+
+        return statuses.Count == 0 ? null : (ProjectLifecycleStatus)statuses[0];
     }
 
     public async Task<Guid?> GetProjectTeamIdAsync(
@@ -541,6 +557,7 @@ public sealed class TaskRepository(
     {
         var tasks = TasksAccessibleTo(userId)
             .AsNoTracking()
+            .InActiveProjects()
             .WithDetails();
 
         // Filtro por grupo.
@@ -733,6 +750,13 @@ internal static class TaskQueryableExtensions
             .Include(task => task.Creator)
             .Include(task => task.Assignees)
             .ThenInclude(assignee => assignee.User);
+    }
+
+    /// <summary>Sin las de proyectos archivados o cerrados.</summary>
+    public static IQueryable<TaskItem> InActiveProjects(this IQueryable<TaskItem> tasks)
+    {
+        return tasks.Where(task => task.ProjectId == null
+            || task.Project!.Status == ProjectLifecycleStatus.Active);
     }
 
     /// <summary>La tarea con ese identificador, aunque ahora tenga otro.</summary>

@@ -4,14 +4,18 @@ import Link from "next/link";
 import { useRef, useState, type ComponentProps, type ReactElement } from "react";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
+  Archive01Icon,
+  ArchiveRestoreIcon,
   Delete02Icon,
   Edit03Icon,
+  FolderCheckIcon,
   FolderIcon,
   KanbanIcon,
   LeftToRightListBulletIcon,
   MoreVerticalIcon,
 } from "@hugeicons/core-free-icons";
-import { deleteProject } from "@/actions/projects-actions";
+import { changeProjectStatus, deleteProject } from "@/actions/projects-actions";
+import ConfirmPopover from "@/components/confirm-popover";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -20,27 +24,27 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-} from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
-import type { ProjectResponse } from "@/lib/api/projects";
+import { ProjectLifecycleStatus, type ProjectResponse } from "@/lib/api/projects";
+
+type Confirmation = ProjectLifecycleStatus | "delete";
+
+type ConfirmationContent = Omit<
+  ComponentProps<typeof ConfirmPopover>,
+  "open" | "onOpenChange" | "anchor"
+>;
 
 /**
- * Menú de un proyecto. Eliminar se confirma en un Popover sobre el mismo botón.
- * `trigger` reemplaza el botón y `showView` agrega el enlace al detalle. En un proyecto de solo
- * lectura únicamente queda ese enlace.
+ * Menú de un proyecto. Cambiar su estado y eliminarlo se confirman en un Popover sobre el mismo
+ * botón. `trigger` reemplaza el botón y `showView` agrega el enlace al detalle. Si el rol no permite
+ * administrarlo, únicamente queda ese enlace.
  */
 export default function ProjectActions({
   project,
   onEdit,
   onConfigureStatuses,
   onManageLists,
+  onStatusChanged,
   onDeleted,
   trigger = <Button variant="ghost" size="icon" className="size-8" />,
   icon = MoreVerticalIcon,
@@ -55,6 +59,8 @@ export default function ProjectActions({
   onConfigureStatuses?: () => void;
   /** Sin él, no se ofrece administrar las listas. */
   onManageLists?: () => void;
+  /** Se archivó, se cerró o se reactivó. */
+  onStatusChanged: () => void;
   onDeleted: () => void;
   trigger?: ReactElement;
   icon?: IconSvgElement;
@@ -62,36 +68,62 @@ export default function ProjectActions({
   onView?: () => void;
 } & Pick<ComponentProps<typeof DropdownMenuContent>, "side" | "align">) {
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation>("delete");
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  function askConfirmation() {
-    setError(null);
+  function askConfirmation(next: Confirmation) {
+    setConfirmation(next);
     setConfirmOpen(true);
   }
 
-  async function handleDelete() {
-    if (pending) return;
-    setPending(true);
-    setError(null);
-    try {
-      const result = await deleteProject(project.id);
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setConfirmOpen(false);
-      toast.add({ title: "Proyecto eliminado", description: project.name, type: "success" });
-      onDeleted();
-    } catch {
-      setError("No se pudo conectar con el servidor.");
-    } finally {
-      setPending(false);
-    }
+  function changeStatus(
+    status: ProjectLifecycleStatus,
+    done: string,
+  ): Pick<ConfirmationContent, "variant" | "onConfirm" | "onConfirmed"> {
+    return {
+      variant: "default",
+      onConfirm: () => changeProjectStatus(project.id, status),
+      onConfirmed: () => {
+        toast.add({ title: done, description: project.name, type: "success" });
+        onStatusChanged();
+      },
+    };
   }
 
-  if (project.readOnly && !showView) return null;
+  const readOnlyNotice =
+    "Sus tareas quedarán de solo lectura y saldrán de Mis tareas. Puedes reactivarlo después.";
+  const confirmations: Record<Confirmation, ConfirmationContent> = {
+    [ProjectLifecycleStatus.Active]: {
+      title: "¿Reactivar proyecto?",
+      description: `Se podrá volver a trabajar en "${project.name}" y en sus tareas.`,
+      confirmLabel: "Reactivar",
+      ...changeStatus(ProjectLifecycleStatus.Active, "Proyecto reactivado"),
+    },
+    [ProjectLifecycleStatus.Archived]: {
+      title: "¿Archivar proyecto?",
+      description: `"${project.name}" se guardará como archivado. ${readOnlyNotice}`,
+      confirmLabel: "Archivar",
+      ...changeStatus(ProjectLifecycleStatus.Archived, "Proyecto archivado"),
+    },
+    [ProjectLifecycleStatus.Closed]: {
+      title: "¿Cerrar proyecto?",
+      description: `"${project.name}" se dará por terminado. ${readOnlyNotice}`,
+      confirmLabel: "Cerrar proyecto",
+      ...changeStatus(ProjectLifecycleStatus.Closed, "Proyecto cerrado"),
+    },
+    delete: {
+      title: "¿Eliminar proyecto?",
+      description: `"${project.name}" se eliminará de manera permanente.`,
+      confirmLabel: "Eliminar",
+      onConfirm: () => deleteProject(project.id),
+      onConfirmed: () => {
+        toast.add({ title: "Proyecto eliminado", description: project.name, type: "success" });
+        onDeleted();
+      },
+    },
+  };
+
+  if (!project.canManage && !showView) return null;
 
   return (
     <>
@@ -132,7 +164,30 @@ export default function ProjectActions({
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={askConfirmation}>
+            </>
+          )}
+          {project.canManage && (
+            <>
+              {project.status !== ProjectLifecycleStatus.Active && (
+                <DropdownMenuItem onClick={() => askConfirmation(ProjectLifecycleStatus.Active)}>
+                  <HugeiconsIcon icon={ArchiveRestoreIcon} />
+                  Reactivar
+                </DropdownMenuItem>
+              )}
+              {project.status !== ProjectLifecycleStatus.Archived && (
+                <DropdownMenuItem onClick={() => askConfirmation(ProjectLifecycleStatus.Archived)}>
+                  <HugeiconsIcon icon={Archive01Icon} />
+                  Archivar
+                </DropdownMenuItem>
+              )}
+              {project.status !== ProjectLifecycleStatus.Closed && (
+                <DropdownMenuItem onClick={() => askConfirmation(ProjectLifecycleStatus.Closed)}>
+                  <HugeiconsIcon icon={FolderCheckIcon} />
+                  Cerrar
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={() => askConfirmation("delete")}>
                 <HugeiconsIcon icon={Delete02Icon} />
                 Eliminar
               </DropdownMenuItem>
@@ -141,35 +196,14 @@ export default function ProjectActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Popover
+      <ConfirmPopover
         open={confirmOpen}
-        onOpenChange={(open) => {
-          if (!pending) setConfirmOpen(open);
-        }}
-      >
-        <PopoverContent anchor={triggerRef} finalFocus={triggerRef} side={side} align={align}>
-          <PopoverHeader>
-            <PopoverTitle>¿Eliminar proyecto?</PopoverTitle>
-            <PopoverDescription className="wrap-anywhere">
-              {`"${project.name}" se eliminará de manera permanente.`}
-            </PopoverDescription>
-          </PopoverHeader>
-          {error && (
-            <p role="alert" className="text-destructive">
-              {error}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" disabled={pending} onClick={() => setConfirmOpen(false)}>
-              Cancelar
-            </Button>
-            <Button variant="destructive" disabled={pending} onClick={() => void handleDelete()}>
-              {pending && <Spinner />}
-              Eliminar
-            </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
+        onOpenChange={setConfirmOpen}
+        anchor={triggerRef}
+        side={side}
+        align={align}
+        {...confirmations[confirmation]}
+      />
     </>
   );
 }

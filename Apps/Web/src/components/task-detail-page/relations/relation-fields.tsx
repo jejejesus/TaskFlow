@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { searchDependencyCandidates } from "@/actions/dependencies-actions";
 import {
   Combobox,
   ComboboxContent,
@@ -17,24 +16,34 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  DEPENDENCY_SEARCH_MAX_LENGTH,
-  dependencyTypeLabels,
-  TaskDependencyType,
-  type RelatedTaskResponse,
-} from "@/lib/api/dependencies";
+import type { ActionResult } from "@/lib/api/action-result";
+import { DEPENDENCY_SEARCH_MAX_LENGTH, type RelatedTaskResponse } from "@/lib/api/dependencies";
 
-/** Sentido de la dependencia y la otra tarea, que se busca en la API. */
-export default function DependencyFields({
+export type SearchCandidates = (
+  taskId: string,
+  search: string,
+) => Promise<ActionResult<RelatedTaskResponse[]>>;
+
+/** Tipo de relación y la otra tarea, que se busca en la API. */
+export default function RelationFields<T extends number>({
+  id,
   taskId,
+  types,
+  labels,
+  searchCandidates,
   type,
   onTypeChange,
   value,
   onValueChange,
 }: {
+  /** Prefijo de los identificadores de los campos. */
+  id: string;
   taskId: string;
-  type: TaskDependencyType;
-  onTypeChange: (type: TaskDependencyType) => void;
+  types: T[];
+  labels: Record<T, string>;
+  searchCandidates: SearchCandidates;
+  type: T;
+  onTypeChange: (type: T) => void;
   value: RelatedTaskResponse | null;
   onValueChange: (task: RelatedTaskResponse | null) => void;
 }) {
@@ -48,7 +57,7 @@ export default function DependencyFields({
     let ignore = false;
     const timer = setTimeout(
       () => {
-        void searchDependencyCandidates(taskId, search)
+        void searchCandidates(taskId, search)
           .catch(() => ({ ok: false as const, error: "No se pudo conectar con el servidor." }))
           .then((result) => {
             if (ignore) return;
@@ -63,28 +72,26 @@ export default function DependencyFields({
       ignore = true;
       clearTimeout(timer);
     };
-  }, [taskId, search]);
+  }, [searchCandidates, taskId, search]);
 
   return (
     <>
       <Field>
-        <FieldLabel htmlFor="dependency-type">Esta tarea</FieldLabel>
+        <FieldLabel htmlFor={`${id}-type`}>Esta tarea</FieldLabel>
         <Select
           value={String(type)}
           onValueChange={(next) => {
-            if (next) onTypeChange(Number(next));
+            if (next) onTypeChange(Number(next) as T);
           }}
         >
-          <SelectTrigger id="dependency-type" className="w-full">
-            <SelectValue>
-              {(selected: string) => dependencyTypeLabels[Number(selected) as TaskDependencyType]}
-            </SelectValue>
+          <SelectTrigger id={`${id}-type`} className="w-full">
+            <SelectValue>{(selected: string) => labels[Number(selected) as T]}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              {[TaskDependencyType.WaitsFor, TaskDependencyType.Blocks].map((option) => (
+              {types.map((option) => (
                 <SelectItem key={option} value={String(option)}>
-                  {dependencyTypeLabels[option]}
+                  {labels[option]}
                 </SelectItem>
               ))}
             </SelectGroup>
@@ -92,7 +99,7 @@ export default function DependencyFields({
         </Select>
       </Field>
       <Field>
-        <FieldLabel htmlFor="dependency-task">Tarea</FieldLabel>
+        <FieldLabel htmlFor={`${id}-task`}>Tarea</FieldLabel>
         <Combobox
           items={loaded?.tasks ?? []}
           // La API ya filtró, también por identificadores anteriores.
@@ -107,7 +114,7 @@ export default function DependencyFields({
           isItemEqualToValue={(task, selected) => task.id === selected.id}
         >
           <ComboboxInput
-            id="dependency-task"
+            id={`${id}-task`}
             className="w-full"
             placeholder="Título o identificador"
             maxLength={DEPENDENCY_SEARCH_MAX_LENGTH}

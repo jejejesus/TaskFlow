@@ -11,6 +11,9 @@ export enum TaskField {
   Assignees = 9,
   WaitsFor = 10,
   Blocks = 11,
+  RelatedTo = 12,
+  DuplicateOf = 13,
+  DuplicatedBy = 14,
 }
 
 export interface TaskFieldChangeResponse {

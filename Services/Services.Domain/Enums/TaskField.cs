@@ -17,5 +17,13 @@ public enum TaskField
     WaitsFor = 10,
 
     /// <summary>Tareas que la esperan.</summary>
-    Blocks = 11
+    Blocks = 11,
+
+    RelatedTo = 12,
+
+    /// <summary>La original de la que es duplicada.</summary>
+    DuplicateOf = 13,
+
+    /// <summary>Sus duplicadas.</summary>
+    DuplicatedBy = 14
 }

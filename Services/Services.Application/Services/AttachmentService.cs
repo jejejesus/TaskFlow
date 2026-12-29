@@ -275,6 +275,8 @@ public sealed class AttachmentService(
 
     private static void EnsureCanContribute(TaskAccess access)
     {
+        ProjectAccess.EnsureIsActive(access.ProjectStatus);
+
         if (!access.CanContribute)
         {
             throw new ForbiddenException(

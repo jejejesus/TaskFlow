@@ -19,5 +19,6 @@ public enum AuditAction
     TaskDeleted = 15,
     NotificationPreferencesUpdated = 16,
     CommentDeleted = 17,
-    AttachmentDeleted = 18
+    AttachmentDeleted = 18,
+    ProjectStatusChanged = 19
 }

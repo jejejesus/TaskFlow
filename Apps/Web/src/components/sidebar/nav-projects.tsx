@@ -18,13 +18,13 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ActionResult } from "@/lib/api/action-result";
-import type { ProjectResponse } from "@/lib/api/projects";
+import { ProjectLifecycleStatus, type ProjectResponse } from "@/lib/api/projects";
 import { canEditTeamContent, getNewProjectTeam, type Workspace } from "@/lib/api/teams";
 
 /** Los demás proyectos se ven en "Otros". */
 const MAX_PROJECTS = 5;
 
-/** Proyectos del espacio elegido en el selector. */
+/** Proyectos activos del espacio elegido en el selector. */
 export function NavProjects({
   projects,
   workspace,
@@ -39,6 +39,9 @@ export function NavProjects({
   const [editingProject, setEditingProject] = useState<ProjectResponse | null>(null);
 
   const team = workspace?.ok ? workspace.data.current : null;
+  const activeProjects = projects?.ok
+    ? projects.data.filter((project) => project.status === ProjectLifecycleStatus.Active)
+    : [];
 
   function openForm(project: ProjectResponse | null) {
     setEditingProject(project);
@@ -64,19 +67,25 @@ export function NavProjects({
           <li role="alert" className="px-2 py-1 text-xs text-muted-foreground">
             No se pudieron cargar los proyectos.
           </li>
-        ) : projects.data.length === 0 && team && !canEditTeamContent(team) ? (
+        ) : activeProjects.length === 0 && team && !canEditTeamContent(team) ? (
           <li className="px-2 py-1 text-xs text-muted-foreground">
-            Este equipo no tiene proyectos.
+            Este equipo no tiene proyectos activos.
           </li>
-        ) : projects.data.length === 0 ? (
+        ) : activeProjects.length === 0 ? (
           <SidebarMenuItem>
             <SidebarMenuButton onClick={() => openForm(null)}>
               <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
-              <span>{team ? "Crear el primer proyecto" : "Crear tu primer proyecto"}</span>
+              <span>
+                {projects.data.length > 0
+                  ? "Crear proyecto"
+                  : team
+                    ? "Crear el primer proyecto"
+                    : "Crear tu primer proyecto"}
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         ) : (
-          projects.data.slice(0, MAX_PROJECTS).map((project) => (
+          activeProjects.slice(0, MAX_PROJECTS).map((project) => (
             <SidebarMenuItem key={project.id}>
               <SidebarMenuButton
                 render={<Link href={`/projects/${project.id}?view=kanban`} />}
@@ -88,6 +97,7 @@ export function NavProjects({
               <ProjectActions
                 project={project}
                 onEdit={openForm}
+                onStatusChanged={() => startTransition(() => router.refresh())}
                 onDeleted={() => handleDeleted(project)}
                 trigger={<SidebarMenuAction showOnHover className="aria-expanded:bg-muted" />}
                 icon={MoreHorizontalCircle01Icon}

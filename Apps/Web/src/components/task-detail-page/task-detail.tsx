@@ -19,7 +19,9 @@ export default function TaskDetail({
   subtasks,
   statuses,
   followers,
+  checklists,
   dependencies,
+  links,
   attachments,
   comments,
   history,
@@ -29,8 +31,12 @@ export default function TaskDetail({
   statuses: StatusOption[];
   /** Dato de los seguidores, que se carga aparte. */
   followers: ReactNode;
+  /** Sección de listas de verificación, que se carga aparte. */
+  checklists: ReactNode;
   /** Sección de dependencias, que se carga aparte. */
   dependencies: ReactNode;
+  /** Sección de tareas relacionadas, que se carga aparte. */
+  links: ReactNode;
   /** Sección de archivos, que se carga aparte. */
   attachments: ReactNode;
   /** Sección de comentarios, que se carga aparte. */
@@ -120,7 +126,9 @@ export default function TaskDetail({
           {!task.parentTaskId && (
             <TaskSubtasks task={task} subtasks={subtasks} onChanged={reload} />
           )}
+          {checklists}
           {dependencies}
+          {links}
           {attachments}
           {comments}
           {history}

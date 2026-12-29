@@ -39,6 +39,15 @@ public interface IProjectRepository
         Guid userId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Ejecuta la acción en una transacción que bloquea el proyecto. Espera a quien esté guardando
+    /// una de sus tareas, y deja en espera a quien quiera hacerlo.
+    /// </summary>
+    Task<T> RunExclusiveAsync<T>(
+        Guid projectId,
+        Func<Task<T>> action,
+        CancellationToken cancellationToken = default);
+
     Task<bool> HasTasksAsync(
         Guid projectId,
         CancellationToken cancellationToken = default);

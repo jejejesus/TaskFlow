@@ -205,6 +205,17 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `GET` | `/api/tasks/{taskId}/dependencies/candidates?search=` | Buscar hasta 20 tareas con las que se puede relacionar |
 | `POST` | `/api/tasks/{taskId}/dependencies` | Agregar una dependencia, con `type` y `taskId` |
 | `DELETE` | `/api/tasks/{taskId}/dependencies/{dependencyId}` | Quitar una dependencia |
+| `GET` | `/api/tasks/{taskId}/links` | Listar las tareas relacionadas y duplicadas |
+| `GET` | `/api/tasks/{taskId}/links/candidates?search=` | Buscar hasta 20 tareas que todavía no están vinculadas |
+| `POST` | `/api/tasks/{taskId}/links` | Vincular otra tarea, con `type` y `taskId` |
+| `DELETE` | `/api/tasks/{taskId}/links/{linkId}` | Quitar un vínculo |
+| `GET` | `/api/tasks/{taskId}/checklists` | Listar las listas de verificación, con sus elementos |
+| `POST` | `/api/tasks/{taskId}/checklists` | Crear una lista de verificación |
+| `PUT` | `/api/tasks/{taskId}/checklists/{checklistId}` | Renombrarla o moverla, con `position` |
+| `DELETE` | `/api/tasks/{taskId}/checklists/{checklistId}` | Eliminarla con sus elementos |
+| `POST` | `/api/tasks/{taskId}/checklists/{checklistId}/items` | Agregar un elemento |
+| `PATCH` | `/api/tasks/{taskId}/checklists/{checklistId}/items/{itemId}` | Cambiar su texto, completarlo o moverlo |
+| `DELETE` | `/api/tasks/{taskId}/checklists/{checklistId}/items/{itemId}` | Eliminar un elemento |
 | `GET` | `/api/tasks/{taskId}/followers` | Listar quiénes siguen una tarea |
 | `POST` | `/api/tasks/{taskId}/followers/me` | Seguir una tarea |
 | `DELETE` | `/api/tasks/{taskId}/followers/me` | Dejar de seguir una tarea |
@@ -226,10 +237,11 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | Método | Ruta | Descripción |
 | --- | --- | --- |
 | `POST` | `/api/projects` | Crear un proyecto personal o de equipo |
-| `GET` | `/api/projects` | Listar proyectos; acepta `teamId` |
+| `GET` | `/api/projects` | Listar proyectos; acepta `teamId` y `status` |
 | `GET` | `/api/projects/key-suggestion?name=` | Sugerir una [clave](#clave-e-identificador) libre; acepta `teamId` |
 | `GET` | `/api/projects/{id}` | Consultar un proyecto |
 | `PUT` | `/api/projects/{id}` | Actualizar un proyecto |
+| `PATCH` | `/api/projects/{id}/status` | Archivar, cerrar o reactivar un proyecto |
 | `DELETE` | `/api/projects/{id}` | Eliminar un proyecto sin tareas |
 | `GET` | `/api/projects/{id}/tasks` | Listar las tareas del proyecto |
 | `GET` | `/api/projects/{id}/summary` | Consultar totales y avance |
@@ -368,7 +380,7 @@ Al crear o editar una tarea, `assigneeIds` indica quiénes son sus responsables.
 
 ### Historial
 
-Cada edición guarda quién la hizo, cuándo, y el valor anterior y el nuevo de cada campo que cambió: título, descripción, estatus, prioridad, fecha límite, proyecto, lista, tarea principal, responsables y dependencias. Lo puede consultar cualquier persona con acceso a la tarea.
+Cada edición guarda quién la hizo, cuándo, y el valor anterior y el nuevo de cada campo que cambió: título, descripción, estatus, prioridad, fecha límite, proyecto, lista, tarea principal, responsables, dependencias y vínculos. Lo puede consultar cualquier persona con acceso a la tarea.
 
 - La respuesta trae hasta `pageSize` ediciones, de 1 a 100, y `nextCursor`, que se envía en `cursor` para pedir las anteriores.
 - Los valores se guardan como texto. Si después cambia el nombre de un proyecto o de una persona, el historial conserva el que tenía. La fecha límite llega en ISO 8601, y la prioridad, con su número.
@@ -389,6 +401,34 @@ Una tarea puede esperar a otras y bloquear a otras. En `type`, `1` significa que
 - Si una tarea pasa a otro equipo o a un espacio personal, pierde las dependencias con las que se quedan. Al eliminarla, también se quitan.
 
 Las fechas reales, el historial y las dependencias necesitan la migración `AddTaskTracking`. Aplícala con la API detenida.
+
+### Tareas relacionadas y duplicadas
+
+En `type`, `1` significa que las dos tareas están relacionadas; `2`, que la tarea de la ruta es una duplicada de `taskId`, y `3`, que es su original.
+
+- Se vinculan tareas del mismo equipo o tareas personales del mismo dueño, igual que en las dependencias. Hay un solo vínculo entre cada par, y hasta 50 por tarea.
+- Una duplicada tiene una sola original, y la original no puede ser a su vez una duplicada.
+- Vincular una duplicada no cambia su estatus.
+- Si una tarea cambia de equipo o se elimina, se quitan sus vínculos.
+
+### Listas de verificación
+
+Una tarea puede tener hasta 10 listas de verificación, con hasta 100 elementos cada una. No son subtareas: sus elementos no tienen responsables, fechas ni estatus.
+
+- `position` empieza en 0. Al mover una lista o un elemento, los demás se recorren.
+- `checklistItemCount` y `completedChecklistItemCount` dan el avance de todas las listas de la tarea.
+- Completar todos los elementos no cambia el estatus de la tarea. Sus cambios no se guardan en el historial.
+
+### Estado del proyecto
+
+`PATCH /api/projects/{id}/status` recibe `status`: `1` activo, `2` archivado o `3` cerrado. Lo pueden cambiar los roles Admin y Member, de cualquiera a cualquiera.
+
+- Un proyecto archivado o cerrado es de solo lectura, con sus listas, estatus, tareas, comentarios, archivos, listas de verificación y vínculos. Al intentar cambiarlos, la API responde `403`. Seguir una tarea sí se permite.
+- Sus tareas no aparecen en `GET /api/tasks` ni en las búsquedas para vincular, y no envían avisos de fechas. Se siguen viendo en `GET /api/projects/{id}/tasks`.
+- Una dependencia o un vínculo con una tarea de un proyecto activo se puede quitar desde esa otra tarea. Una tarea archivada sin terminar sigue bloqueando a las que la esperan.
+- `GET /api/projects` devuelve todos; `status` filtra por uno.
+
+Las listas de verificación, los vínculos y el estado de los proyectos necesitan la migración `AddChecklistsLinksAndProjectStatus`. Aplícala con la API detenida. Los proyectos que ya existen quedan activos.
 
 ### Seguidores
 

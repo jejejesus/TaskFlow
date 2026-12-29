@@ -16,11 +16,12 @@ import ProjectTeamBadge from "./project-team-badge";
 export default function ProjectCard({
   project,
   onEdit,
-  onDeleted,
+  onChanged,
 }: {
   project: ProjectResponse;
   onEdit: (project: ProjectResponse) => void;
-  onDeleted: () => void;
+  /** Cambió su estado o se eliminó. */
+  onChanged: () => void;
 }) {
   return (
     <Card className="h-full">
@@ -37,7 +38,12 @@ export default function ProjectCard({
           </h2>
         </CardTitle>
         <CardAction>
-          <ProjectActions project={project} onEdit={onEdit} onDeleted={onDeleted} />
+          <ProjectActions
+            project={project}
+            onEdit={onEdit}
+            onStatusChanged={onChanged}
+            onDeleted={onChanged}
+          />
         </CardAction>
       </CardHeader>
       <CardContent>
@@ -50,7 +56,7 @@ export default function ProjectCard({
           {project.key}
         </Badge>
         <ProjectTeamBadge project={project} />
-        {project.readOnly && <ReadOnlyBadge />}
+        {project.readOnly && <ReadOnlyBadge projectStatus={project.status} />}
       </CardFooter>
     </Card>
   );

@@ -53,6 +53,7 @@ export default function ProjectDetail({
         onEdit={() => setFormOpen(true)}
         onConfigureStatuses={() => setStatusesOpen(true)}
         onManageLists={() => setListsOpen(true)}
+        onStatusChanged={handleSettingsChanged}
         onDeleted={leave}
       />
       <ProjectSummary summary={summary} />

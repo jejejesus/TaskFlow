@@ -9,7 +9,6 @@ import TasksList from "@/components/my-tasks-page/section-tasks-list";
 import TasksKanban from "@/components/my-tasks-page/section-tasks-kanban";
 import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProjectLists } from "@/hooks/use-project-lists";
 import { useRealtimeReload } from "@/hooks/use-realtime";
@@ -120,22 +119,19 @@ export default function ViewTasks({
     >
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
         {!project && (
-          <ButtonGroup aria-label="Tareas que se muestran">
-            <Button
-              variant={onlyMine ? "secondary" : "outline"}
-              aria-pressed={onlyMine}
-              onClick={() => handleScopeChange(false)}
-            >
-              Asignadas a mí
-            </Button>
-            <Button
-              variant={onlyMine ? "outline" : "secondary"}
-              aria-pressed={!onlyMine}
-              onClick={() => handleScopeChange(true)}
-            >
-              Todas
-            </Button>
-          </ButtonGroup>
+          <Tabs
+            value={showsAll ? "all" : "mine"}
+            onValueChange={(scope) => handleScopeChange(scope === "all")}
+          >
+            <TabsList aria-label="Tareas que se muestran">
+              <TabsTrigger value="mine" className="px-2.5">
+                Asignadas a mí
+              </TabsTrigger>
+              <TabsTrigger value="all" className="px-2.5">
+                Todas
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         )}
         {lists !== null && lists.length > 0 && (
           <div className="w-full min-w-0 sm:mr-auto sm:w-auto">
@@ -153,7 +149,7 @@ export default function ViewTasks({
             Crear tarea
           </Button>
         )}
-        <TabsList>
+        <TabsList aria-label="Vista">
           <TabsTrigger value="kanban">
             <HugeiconsIcon icon={KanbanIcon} />
             Kanban

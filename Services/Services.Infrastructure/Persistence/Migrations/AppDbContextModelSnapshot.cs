@@ -113,6 +113,32 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.ToTable("AuditLogEntries", (string)null);
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.ChecklistItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ChecklistId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChecklistId");
+
+                    b.ToTable("TaskChecklistItems", (string)null);
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.CommentImage", b =>
                 {
                     b.Property<Guid>("CommentId")
@@ -308,6 +334,9 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
 
                     b.Property<Guid?>("TeamId")
                         .HasColumnType("uuid");
@@ -563,6 +592,29 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.ToTable("TaskAttachments", (string)null);
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.TaskChecklist", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId");
+
+                    b.ToTable("TaskChecklists", (string)null);
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.TaskComment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -795,6 +847,36 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.ToTable("Tasks", null, t =>
                         {
                             t.HasCheckConstraint("CK_Tasks_Number", "(\"ProjectId\" IS NULL) = (\"Number\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("OtherTaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OtherTaskId");
+
+                    b.HasIndex("TaskId", "OtherTaskId")
+                        .IsUnique();
+
+                    b.ToTable("TaskLinks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TaskLinks_DifferentTasks", "\"TaskId\" <> \"OtherTaskId\"");
                         });
                 });
 
@@ -1070,6 +1152,15 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("Team");
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.ChecklistItem", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.TaskChecklist", null)
+                        .WithMany("Items")
+                        .HasForeignKey("ChecklistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.CommentImage", b =>
                 {
                     b.HasOne("Services.Domain.Entities.TaskComment", null)
@@ -1259,6 +1350,15 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("UploadedBy");
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.TaskChecklist", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.TaskItem", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.TaskComment", b =>
                 {
                     b.HasOne("Services.Domain.Entities.User", "Author")
@@ -1392,6 +1492,25 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("ProjectStatus");
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.TaskLink", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.TaskItem", "OtherTask")
+                        .WithMany()
+                        .HasForeignKey("OtherTaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.TaskItem", "Task")
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OtherTask");
+
+                    b.Navigation("Task");
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.TaskNumber", b =>
                 {
                     b.HasOne("Services.Domain.Entities.Project", null)
@@ -1489,6 +1608,11 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("Statuses");
 
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.TaskChecklist", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.TaskComment", b =>

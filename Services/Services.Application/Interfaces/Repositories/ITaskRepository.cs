@@ -1,5 +1,6 @@
 ﻿using Services.Application.DTOs.Tasks;
 using Services.Domain.Entities;
+using Services.Domain.Enums;
 
 namespace Services.Application.Interfaces.Repositories;
 
@@ -62,6 +63,14 @@ public interface ITaskRepository
         Guid userId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Estado del proyecto. Dentro de una transacción, además impide que se archive o se cierre
+    /// hasta que termine.
+    /// </summary>
+    Task<ProjectLifecycleStatus?> LockProjectStatusAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default);
+
     Task<Guid?> GetProjectTeamIdAsync(
         Guid projectId,
         CancellationToken cancellationToken = default);
@@ -77,6 +86,7 @@ public interface ITaskRepository
         Guid listId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Tareas sin proyecto o de proyectos activos.</summary>
     Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(
         Guid userId,
         TaskQueryRequest query,

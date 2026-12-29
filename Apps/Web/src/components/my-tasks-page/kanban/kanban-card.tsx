@@ -9,6 +9,7 @@ import {
   DragDropVerticalIcon,
   LeftToRightListBulletIcon,
 } from "@hugeicons/core-free-icons";
+import ChecklistProgress from "@/components/checklist-progress";
 import LocalDateTime from "@/components/local-datetime";
 import ReadOnlyBadge from "@/components/read-only-badge";
 import { TaskStatusBadge } from "@/components/status-label";
@@ -181,6 +182,7 @@ function CardBody({
           {priorityLabels[task.priority] ?? "Desconocido"}
         </Badge>
         <SubtaskProgress task={task} />
+        <ChecklistProgress task={task} />
         {task.listName && (
           <p
             className="flex max-w-full min-w-0 items-center gap-1 text-muted-foreground"
@@ -199,7 +201,7 @@ function CardBody({
         )}
         <TaskDueBadge task={task} />
         <TaskBlockedBadge task={task} />
-        {task.readOnly && <ReadOnlyBadge />}
+        {task.readOnly && <ReadOnlyBadge projectStatus={task.projectStatus} />}
         <div className="ml-auto">
           <TaskAssignees assignees={task.assignees} />
         </div>

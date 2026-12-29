@@ -25,6 +25,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<TaskDependency> TaskDependencies => Set<TaskDependency>();
 
+    public DbSet<TaskLink> TaskLinks => Set<TaskLink>();
+
+    public DbSet<TaskChecklist> TaskChecklists => Set<TaskChecklist>();
+
     public DbSet<TaskHistoryEntry> TaskHistory => Set<TaskHistoryEntry>();
 
     public DbSet<Project> Projects => Set<Project>();
@@ -77,6 +81,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         modelBuilder.ApplyConfiguration(new CommentImageConfiguration());
         modelBuilder.ApplyConfiguration(new TaskAttachmentConfiguration());
         modelBuilder.ApplyConfiguration(new TaskDependencyConfiguration());
+        modelBuilder.ApplyConfiguration(new TaskLinkConfiguration());
+        modelBuilder.ApplyConfiguration(new TaskChecklistConfiguration());
+        modelBuilder.ApplyConfiguration(new ChecklistItemConfiguration());
         modelBuilder.ApplyConfiguration(new TaskHistoryEntryConfiguration());
         modelBuilder.ApplyConfiguration(new TaskFieldChangeConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());

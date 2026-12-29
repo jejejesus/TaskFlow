@@ -285,6 +285,8 @@ public sealed class CommentService(
                     taskId,
                     cancellationToken);
 
+                ProjectAccess.EnsureIsActive(access.Task.Project?.Status);
+
                 if (!access.CanComment)
                 {
                     throw new ForbiddenException(
@@ -350,7 +352,8 @@ public sealed class CommentService(
         Guid? TeamId,
         TeamRole? Role)
     {
-        public bool CanComment => Role != TeamRole.Viewer;
+        public bool CanComment => Role != TeamRole.Viewer
+            && (Task.Project is null || Task.Project.Status == ProjectLifecycleStatus.Active);
 
         public bool CanEdit(TaskComment comment)
         {
@@ -359,7 +362,7 @@ public sealed class CommentService(
 
         public bool CanDelete(TaskComment comment)
         {
-            return Role == TeamRole.Admin || CanEdit(comment);
+            return CanEdit(comment) || (CanComment && Role == TeamRole.Admin);
         }
     }
 

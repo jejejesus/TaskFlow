@@ -108,8 +108,7 @@ export default function TaskActions({
     duplicate: {
       title: "¿Duplicar tarea?",
       description:
-        `Se creará una copia de "${task.title}" como pendiente.` +
-        (task.subtaskCount > 0 ? " Sus subtareas no se copian." : ""),
+        `Se creará una copia de "${task.title}" como pendiente.` + describeNotCopied(task),
       confirmLabel: "Duplicar",
       variant: "default",
       onConfirm: duplicate,
@@ -230,6 +229,14 @@ export default function TaskActions({
       />
     </>
   );
+}
+
+function describeNotCopied(task: TaskResponse) {
+  const parts = [
+    task.subtaskCount > 0 && "subtareas",
+    task.checklistItemCount > 0 && "listas de verificación",
+  ].filter(Boolean);
+  return parts.length > 0 ? ` Sus ${parts.join(" y ")} no se copian.` : "";
 }
 
 function describeDeletion(task: TaskResponse) {

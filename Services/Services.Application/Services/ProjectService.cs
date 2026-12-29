@@ -103,24 +103,28 @@ public sealed class ProjectService(
 
     public async Task<IReadOnlyList<ProjectResponse>> GetAllAsync(
         Guid userId,
+        ProjectLifecycleStatus? status = null,
         CancellationToken cancellationToken = default)
     {
         ValidateUserId(userId);
+        ValidateStatus(status);
 
         var projects = await projectRepository.GetAllByUserIdAsync(
             userId,
             cancellationToken
         );
 
-        return projects.Select(MapToResponse).ToList();
+        return FilterByStatus(projects, status).Select(MapToResponse).ToList();
     }
 
     public async Task<IReadOnlyList<ProjectResponse>> GetByTeamIdAsync(
         Guid userId,
         Guid teamId,
+        ProjectLifecycleStatus? status = null,
         CancellationToken cancellationToken = default)
     {
         ValidateUserId(userId);
+        ValidateStatus(status);
 
         if (teamId == Guid.Empty)
         {
@@ -150,7 +154,7 @@ public sealed class ProjectService(
             cancellationToken
         );
 
-        return projects.Select(MapToResponse).ToList();
+        return FilterByStatus(projects, status).Select(MapToResponse).ToList();
     }
 
     public async Task<ProjectResponse> GetByIdAsync(
@@ -188,6 +192,8 @@ public sealed class ProjectService(
             project,
             userId,
             cancellationToken);
+
+        ProjectAccess.EnsureIsActive(project.Status);
 
         var name = ProjectName.Create(request.Name);
 
@@ -243,6 +249,85 @@ public sealed class ProjectService(
             cancellationToken);
 
         return MapToResponse(project);
+    }
+
+    public async Task<ProjectResponse> ChangeStatusAsync(
+        Guid userId,
+        Guid projectId,
+        ChangeProjectStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ValidateIdentifiers(userId, projectId);
+        ValidateStatus(request.Status);
+
+        var (project, changed) = await projectRepository.RunExclusiveAsync(
+            projectId,
+            async () =>
+            {
+                var project = await GetOwnedProjectAsync(userId, projectId, cancellationToken);
+
+                await EnsureCanManageProjectAsync(project, userId, cancellationToken);
+
+                var changed = project.ChangeStatus(request.Status);
+
+                if (changed)
+                {
+                    await projectRepository.UpdateAsync(project, cancellationToken);
+                }
+
+                return (project, changed);
+            },
+            cancellationToken);
+
+        if (!changed)
+        {
+            return MapToResponse(project);
+        }
+
+        await NotifyChangedAsync(userId, project);
+
+        var verb = project.Status switch
+        {
+            ProjectLifecycleStatus.Archived => "Archivó",
+            ProjectLifecycleStatus.Closed => "Cerró",
+            _ => "Reactivó"
+        };
+        var message = $"{verb} el proyecto '{project.Name.Value}'.";
+
+        await RecordActivityAsync(
+            userId,
+            ActivityEventType.ProjectStatusChanged,
+            message,
+            project.TeamId,
+            project.Id,
+            cancellationToken);
+
+        await RecordAuditAsync(
+            userId,
+            AuditAction.ProjectStatusChanged,
+            "Project",
+            message,
+            project.Id,
+            project.TeamId,
+            cancellationToken);
+
+        return MapToResponse(project);
+    }
+
+    private static void ValidateStatus(ProjectLifecycleStatus? status)
+    {
+        if (status is ProjectLifecycleStatus value && !Enum.IsDefined(value))
+        {
+            throw new ValidationException("El estado del proyecto no es válido.");
+        }
+    }
+
+    private static IEnumerable<Project> FilterByStatus(
+        IEnumerable<Project> projects,
+        ProjectLifecycleStatus? status)
+    {
+        return projects.Where(project => status is null || project.Status == status);
     }
 
     public async Task DeleteAsync(
@@ -510,6 +595,7 @@ public sealed class ProjectService(
             Key: project.Key.Value,
             Description: project.Description,
             Color: project.Color,
+            Status: project.Status,
             TeamId: project.TeamId,
             TeamName: project.Team?.Name.Value,
             CreatedAt: project.CreatedAt,

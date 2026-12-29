@@ -5,6 +5,7 @@ import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, Calendar05Icon } from "@hugeicons/core-free-icons";
 import { changeTaskStatus } from "@/actions/tasks-actions";
+import ChecklistProgress from "@/components/checklist-progress";
 import LocalDateTime from "@/components/local-datetime";
 import TaskActions from "@/components/my-tasks-page/task-actions";
 import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { hasStatus, type StatusOption } from "@/lib/api/statuses";
 import type { TaskResponse } from "@/lib/api/tasks";
+import ProgressBar from "./progress-bar";
 
 /** Subtareas de una tarea, con su avance. En solo lectura no aparece si no hay ninguna. */
 export default function TaskSubtasks({
@@ -69,7 +71,11 @@ export default function TaskSubtasks({
       </div>
       {subtasks.length > 0 ? (
         <>
-          <Progress completed={task.completedSubtaskCount} total={task.subtaskCount} />
+          <ProgressBar
+            label="Avance de las subtareas"
+            completed={task.completedSubtaskCount}
+            total={task.subtaskCount}
+          />
           <ul className="divide-y rounded-lg border">
             {subtasks.map((subtask) => (
               <li key={subtask.id} className="flex items-center gap-2 px-3 py-2">
@@ -87,6 +93,7 @@ export default function TaskSubtasks({
                         <LocalDateTime value={subtask.dueDate} />
                       </span>
                     )}
+                    <ChecklistProgress task={subtask} />
                     <TaskIdentifier task={subtask} />
                     <TaskDueBadge task={subtask} />
                     <TaskBlockedBadge task={subtask} />
@@ -119,30 +126,5 @@ export default function TaskSubtasks({
         onSaved={onChanged}
       />
     </section>
-  );
-}
-
-function Progress({ completed, total }: { completed: number; total: number }) {
-  const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
-
-  return (
-    <div className="flex items-center gap-3 text-sm text-muted-foreground">
-      <div
-        role="progressbar"
-        aria-label="Avance de las subtareas"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percentage}
-        className="h-2 flex-1 overflow-hidden rounded-full bg-muted"
-      >
-        <div
-          className="h-full rounded-full bg-emerald-500 transition-[width]"
-          style={{ width: `${percentage}%` }}
-        />
-      </div>
-      <span className="shrink-0 tabular-nums">
-        {completed} de {total}
-      </span>
-    </div>
   );
 }
