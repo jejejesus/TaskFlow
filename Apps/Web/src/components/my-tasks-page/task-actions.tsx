@@ -32,6 +32,8 @@ import { toast } from "@/components/ui/toast";
 import { useStatusOptions } from "@/hooks/use-status-options";
 import { getTaskStatus, type StatusOption } from "@/lib/api/statuses";
 import { TASK_TITLE_MAX_LENGTH, type ParentTask, type TaskResponse } from "@/lib/api/tasks";
+import { TRASH_RETENTION_DAYS } from "@/lib/api/trash";
+import { notifyTaskDeleted } from "@/lib/util/restore-task";
 import { getStatusWarning } from "@/lib/util/status-warning";
 import ParentTaskField from "./parent-task-field";
 import StatusWarningPopover from "./status-warning-popover";
@@ -149,7 +151,7 @@ export default function TaskActions({
       variant: "destructive",
       onConfirm: () => deleteTask(task.id),
       onConfirmed: () => {
-        notify("Tarea eliminada");
+        notifyTaskDeleted(task);
         onDeleted();
       },
     },
@@ -241,10 +243,12 @@ function describeNotCopied(task: TaskResponse) {
 }
 
 function describeDeletion(task: TaskResponse) {
-  if (task.subtaskCount === 0) return `"${task.title}" se eliminará de manera permanente.`;
+  if (task.subtaskCount === 0) {
+    return `"${task.title}" se moverá a la papelera. Podrás restaurarla durante ${TRASH_RETENTION_DAYS} días.`;
+  }
 
   const subtasks = task.subtaskCount === 1 ? "su subtarea" : `sus ${task.subtaskCount} subtareas`;
-  return `"${task.title}" y ${subtasks} se eliminarán de manera permanente.`;
+  return `"${task.title}" y ${subtasks} se moverán a la papelera. Podrás restaurarlas durante ${TRASH_RETENTION_DAYS} días.`;
 }
 
 /** Se monta al abrir el submenú, y entonces pide los estatus del proyecto. */

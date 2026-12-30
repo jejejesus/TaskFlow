@@ -221,6 +221,7 @@ public sealed class ProjectsController(
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(
         Guid id,
+        [FromQuery] bool includeTrash,
         CancellationToken cancellationToken)
     {
         try
@@ -228,6 +229,7 @@ public sealed class ProjectsController(
             await projectService.DeleteAsync(
                 GetCurrentUserId(),
                 id,
+                includeTrash,
                 cancellationToken
             );
 

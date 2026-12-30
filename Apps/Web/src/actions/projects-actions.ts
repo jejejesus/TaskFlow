@@ -75,7 +75,11 @@ export async function changeProjectStatus(
   return toResult(() => serverProjects.changeStatus(id, status));
 }
 
-export async function deleteProject(id: string): Promise<ActionResult<void>> {
+/** `includeTrash` confirma que también se eliminan sus tareas que están en la papelera. */
+export async function deleteProject(
+  id: string,
+  includeTrash: boolean,
+): Promise<ActionResult<void>> {
   if (!isGuid(id)) return { ok: false, error: "El proyecto no es válido." };
-  return toResult(() => serverProjects.remove(id));
+  return toResult(() => serverProjects.remove(id, includeTrash === true));
 }

@@ -38,9 +38,10 @@ public interface ITaskRepository
         Guid userId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Subtareas en orden de creación.</summary>
+    /// <summary>Subtareas en orden de creación. Con includeTrash, también las de la papelera.</summary>
     Task<IReadOnlyList<TaskItem>> GetSubtasksAsync(
         Guid parentTaskId,
+        bool includeTrash = false,
         CancellationToken cancellationToken = default);
 
     /// <summary>Avance de las tareas indicadas. Las que no tienen subtareas no aparecen.</summary>
@@ -53,7 +54,7 @@ public interface ITaskRepository
         TaskItem task,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Elimina la tarea y sus subtareas.</summary>
+    /// <summary>Elimina definitivamente la tarea y sus subtareas.</summary>
     Task DeleteAsync(
         TaskItem task,
         CancellationToken cancellationToken = default);

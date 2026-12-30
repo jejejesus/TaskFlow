@@ -132,6 +132,28 @@ public sealed class ProjectRepository(
             );
     }
 
+    public async Task<int> CountTasksInTrashAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default)
+    {
+        return await TasksInTrash(projectId)
+            .CountAsync(task => !task.DeletedWithParent, cancellationToken);
+    }
+
+    public async Task DeleteTasksInTrashAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default)
+    {
+        await TasksInTrash(projectId).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    private IQueryable<TaskItem> TasksInTrash(Guid projectId)
+    {
+        return dbContext.Tasks
+            .IgnoreQueryFilters()
+            .Where(task => task.ProjectId == projectId && task.DeletedAt != null);
+    }
+
     public async Task UpdateAsync(
         Project project,
         CancellationToken cancellationToken = default)

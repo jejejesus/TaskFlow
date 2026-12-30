@@ -130,6 +130,7 @@ public static class DependencyInjection
         services.AddScoped<IProjectListRepository, ProjectListRepository>();
         services.AddScoped<ICustomFieldRepository, CustomFieldRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
+        services.AddScoped<ITrashRepository, TrashRepository>();
         services.AddScoped<ITaskFollowerRepository, TaskFollowerRepository>();
         services.AddScoped<ITaskDependencyRepository, TaskDependencyRepository>();
         services.AddScoped<ITaskLinkRepository, TaskLinkRepository>();
@@ -201,6 +202,11 @@ public static class DependencyInjection
             configuration,
             SendDueRemindersJob.JobName,
             TimeSpan.FromHours(1));
+
+        services.AddScheduledJob<EmptyTrashJob>(
+            configuration,
+            EmptyTrashJob.JobName,
+            TimeSpan.FromDays(1));
 
         services.AddSingleton<ScheduledJobRunner>();
         services.AddHostedService<ScheduledJobsService>();

@@ -114,7 +114,11 @@ public sealed class TaskCustomFieldService(
             fields.AddRange(await fieldRepository.GetByProjectIdAsync(id, cancellationToken));
         }
 
-        var subtasks = await taskRepository.GetSubtasksAsync(taskId, cancellationToken);
+        // Las de la papelera se mueven con la tarea, así que también pierden sus valores.
+        var subtasks = await taskRepository.GetSubtasksAsync(
+            taskId,
+            includeTrash: true,
+            cancellationToken);
         var values = (await fieldRepository.GetValuesAsync(
                 subtasks.Select(subtask => subtask.Id).Append(taskId).ToList(),
                 cancellationToken))

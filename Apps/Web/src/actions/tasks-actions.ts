@@ -245,6 +245,7 @@ export async function checkTask(id: string): Promise<ActionResult<void>> {
   });
 }
 
+/** La mueve a la papelera. */
 export async function deleteTask(id: string): Promise<ActionResult<void>> {
   if (!isGuid(id)) return { ok: false, error: "La tarea no es válida." };
   return toResult(() => serverTasks.remove(id));

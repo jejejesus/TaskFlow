@@ -48,7 +48,18 @@ public interface IProjectRepository
         Func<Task<T>> action,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Sin contar las de la papelera.</summary>
     Task<bool> HasTasksAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Tareas del proyecto que aparecen en la papelera.</summary>
+    Task<int> CountTasksInTrashAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Elimina definitivamente las tareas del proyecto que están en la papelera.</summary>
+    Task DeleteTasksInTrashAsync(
         Guid projectId,
         CancellationToken cancellationToken = default);
 

@@ -7,9 +7,10 @@ public sealed class FakeTaskLinkRepository : ITaskLinkRepository
 {
     public List<TaskLink> Links { get; } = new();
 
-    public Task<IReadOnlyList<TaskLink>> GetByTaskIdsAsync(IReadOnlyCollection<Guid> taskIds, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<TaskLink>> GetByTaskIdsAsync(IReadOnlyCollection<Guid> taskIds, bool includeTrash = false, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<TaskLink>>(Links
             .Where(link => taskIds.Contains(link.TaskId) || taskIds.Contains(link.OtherTaskId))
+            .Where(link => includeTrash || (!link.Task!.IsInTrash && !link.OtherTask!.IsInTrash))
             .ToList());
 
     public Task<IReadOnlyList<TaskItem>> SearchCandidatesAsync(TaskItem task, string? search, int limit, CancellationToken cancellationToken = default)

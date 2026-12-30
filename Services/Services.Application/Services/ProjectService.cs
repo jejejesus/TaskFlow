@@ -333,10 +333,26 @@ public sealed class ProjectService(
     public async Task DeleteAsync(
         Guid userId,
         Guid projectId,
+        bool includeTrash = false,
         CancellationToken cancellationToken = default)
     {
         ValidateIdentifiers(userId, projectId);
 
+        // Mientras tanto, nadie crea, elimina ni restaura tareas del proyecto.
+        var project = await projectRepository.RunExclusiveAsync(
+            projectId,
+            () => DeleteLockedAsync(userId, projectId, includeTrash, cancellationToken),
+            cancellationToken);
+
+        await NotifyChangedAsync(userId, project);
+    }
+
+    private async Task<Project> DeleteLockedAsync(
+        Guid userId,
+        Guid projectId,
+        bool includeTrash,
+        CancellationToken cancellationToken)
+    {
         var project = await GetOwnedProjectAsync(
             userId,
             projectId,
@@ -357,10 +373,33 @@ public sealed class ProjectService(
             );
         }
 
+        var tasksInTrash = await projectRepository.CountTasksInTrashAsync(
+            projectId,
+            cancellationToken);
+
+        if (tasksInTrash > 0)
+        {
+            if (!includeTrash)
+            {
+                throw new InvalidOperationException(tasksInTrash == 1
+                    ? "El proyecto tiene una tarea en la papelera. Confirma que también se elimine definitivamente."
+                    : $"El proyecto tiene {tasksInTrash} tareas en la papelera. Confirma que también se eliminen definitivamente.");
+            }
+
+            await projectRepository.DeleteTasksInTrashAsync(projectId, cancellationToken);
+        }
+
+        var message = tasksInTrash switch
+        {
+            0 => $"Eliminó el proyecto '{project.Name.Value}'.",
+            1 => $"Eliminó el proyecto '{project.Name.Value}' y su tarea de la papelera.",
+            _ => $"Eliminó el proyecto '{project.Name.Value}' y sus {tasksInTrash} tareas de la papelera."
+        };
+
         await RecordActivityAsync(
             userId,
             ActivityEventType.ProjectDeleted,
-            $"Eliminó el proyecto '{project.Name.Value}'.",
+            message,
             project.TeamId,
             project.Id,
             cancellationToken);
@@ -369,7 +408,7 @@ public sealed class ProjectService(
             userId,
             AuditAction.ProjectDeleted,
             "Project",
-            $"Eliminó el proyecto '{project.Name.Value}'.",
+            message,
             project.Id,
             project.TeamId,
             cancellationToken);
@@ -379,7 +418,7 @@ public sealed class ProjectService(
             cancellationToken
         );
 
-        await NotifyChangedAsync(userId, project);
+        return project;
     }
 
     private Task NotifyChangedAsync(Guid userId, Project project)

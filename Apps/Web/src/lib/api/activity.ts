@@ -21,6 +21,8 @@ export enum ActivityEventType {
   TaskCommented = 20,
   TaskAttachmentAdded = 21,
   ProjectStatusChanged = 22,
+  TaskRestored = 23,
+  TaskPermanentlyDeleted = 24,
 }
 
 /** El equipo y el proyecto son null si el evento no los tiene o si ya se eliminaron. */

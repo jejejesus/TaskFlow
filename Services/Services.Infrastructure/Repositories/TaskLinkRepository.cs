@@ -12,9 +12,11 @@ public sealed class TaskLinkRepository(
 {
     public async Task<IReadOnlyList<TaskLink>> GetByTaskIdsAsync(
         IReadOnlyCollection<Guid> taskIds,
+        bool includeTrash = false,
         CancellationToken cancellationToken = default)
     {
         return await dbContext.TaskLinks
+            .IncludeTrash(includeTrash)
             .Include(link => link.Task!.Project)
             .Include(link => link.Task!.ProjectStatus)
             .Include(link => link.Task!.ParentTask)

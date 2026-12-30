@@ -201,22 +201,32 @@ public sealed class ProjectStatusService(
                 }
             }
 
-            if (target is not null)
+            var taskIds = await statusRepository.GetTaskIdsAsync(statusId, cancellationToken);
+
+            // Sin destino, solo quedan tareas en la papelera. Pasan al primero de su grupo o, si
+            // queda vacío, al primero pendiente, sin pedirle a nadie que lo elija.
+            var receiver = target
+                ?? (taskIds.Count == 0
+                    ? null
+                    : remaining.FirstOrDefault()
+                        ?? GetGroup(statuses, TaskCurrentStatus.Todo)[0]);
+
+            if (receiver is not null)
             {
                 await historyRepository.AddAsync(
                     TaskHistoryEntry.CreateForAll(
-                        await statusRepository.GetTaskIdsAsync(statusId, cancellationToken),
+                        taskIds,
                         userId,
                         project.TeamId,
                         TaskField.Status,
                         status.Name,
-                        target.Name),
+                        receiver.Name),
                     cancellationToken);
             }
 
             await statusRepository.DeleteAsync(
                 status,
-                target,
+                receiver,
                 cancellationToken);
 
             Renumber(remaining);

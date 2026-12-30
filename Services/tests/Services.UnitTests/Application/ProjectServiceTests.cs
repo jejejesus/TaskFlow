@@ -60,6 +60,22 @@ public class ProjectServiceTests
     }
 
     [Fact]
+    public async Task DeleteAsync_asks_to_confirm_the_tasks_in_the_trash()
+    {
+        var created = await _sut.CreateAsync(_userId, new CreateProjectRequest("Proyecto"));
+        _repository.TasksInTrash = 2;
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _sut.DeleteAsync(_userId, created.Id));
+        Assert.Contains("2 tareas en la papelera", error.Message);
+        Assert.Equal(2, _repository.TasksInTrash);
+
+        await _sut.DeleteAsync(_userId, created.Id, includeTrash: true);
+        Assert.Empty(_repository.Projects);
+        Assert.Equal(0, _repository.TasksInTrash);
+    }
+
+    [Fact]
     public async Task DeleteAsync_rejects_project_with_tasks()
     {
         var created = await _sut.CreateAsync(_userId, new CreateProjectRequest("Web"));

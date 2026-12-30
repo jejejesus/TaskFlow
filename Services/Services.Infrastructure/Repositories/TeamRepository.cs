@@ -142,7 +142,8 @@ public sealed class TeamRepository(
 
     /// <summary>
     /// La membresía se guarda primero: si alguien está asignando a esta persona, haciéndola
-    /// seguidora o eligiéndola en un campo, se espera a que termine y eso también se quita.
+    /// seguidora o eligiéndola en un campo, se espera a que termine y eso también se quita. Incluye
+    /// las tareas de la papelera, para que no la recuperen al restaurarse.
     /// </summary>
     private async Task<int> SaveMembershipAsync(
         TeamMembership membership,
@@ -158,7 +159,7 @@ public sealed class TeamRepository(
         var taskCount = unassign
             ? await dbContext.TaskAssignees
                 .Where(assignee => assignee.UserId == membership.UserId
-                    && dbContext.Tasks.Any(
+                    && dbContext.Tasks.IgnoreQueryFilters().Any(
                         task => task.Id == assignee.TaskId
                             && task.Project!.TeamId == membership.TeamId))
                 .ExecuteDeleteAsync(cancellationToken)
@@ -168,7 +169,7 @@ public sealed class TeamRepository(
         {
             await dbContext.TaskFollowers
                 .Where(follower => follower.UserId == membership.UserId
-                    && dbContext.Tasks.Any(
+                    && dbContext.Tasks.IgnoreQueryFilters().Any(
                         task => task.Id == follower.TaskId
                             && task.Project!.TeamId == membership.TeamId))
                 .ExecuteDeleteAsync(cancellationToken);

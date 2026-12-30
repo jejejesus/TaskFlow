@@ -4,9 +4,13 @@ namespace Services.Application.Interfaces.Repositories;
 
 public interface ITaskLinkRepository
 {
-    /// <summary>Vínculos de cualquiera de estas tareas, desde ambos extremos y con sus tareas.</summary>
+    /// <summary>
+    /// Vínculos de cualquiera de estas tareas, desde ambos extremos y con sus tareas. Con
+    /// includeTrash, también los que tienen una tarea en la papelera.
+    /// </summary>
     Task<IReadOnlyList<TaskLink>> GetByTaskIdsAsync(
         IReadOnlyCollection<Guid> taskIds,
+        bool includeTrash = false,
         CancellationToken cancellationToken = default);
 
     /// <summary>

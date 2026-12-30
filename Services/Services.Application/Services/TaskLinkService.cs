@@ -26,7 +26,7 @@ public sealed class TaskLinkService(
     {
         await GetTaskAsync(userId, taskId, cancellationToken);
 
-        var links = await linkRepository.GetByTaskIdsAsync([taskId], cancellationToken);
+        var links = await linkRepository.GetByTaskIdsAsync([taskId], cancellationToken: cancellationToken);
 
         return links
             .Select(link => MapToResponse(link, taskId))
@@ -100,7 +100,7 @@ public sealed class TaskLinkService(
 
         var current = await linkRepository.GetByTaskIdsAsync(
             [task.Id, other.Id],
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         if (current.Any(link => link.TaskId == task.Id && link.OtherTaskId == other.Id
             || link.TaskId == other.Id && link.OtherTaskId == task.Id))
@@ -130,6 +130,7 @@ public sealed class TaskLinkService(
         if (kind == TaskLinkKind.Duplicate)
         {
             EnsureCanBeDuplicate(current, duplicate: first, original: second);
+            await RemoveFromTrashAsync(userId, first, second, cancellationToken);
         }
 
         var newLink = TaskLink.Create(kind, first, second);
@@ -175,6 +176,35 @@ public sealed class TaskLinkService(
         }
     }
 
+    /// <summary>
+    /// Quita los vínculos con tareas de la papelera que ya no serían válidos: nadie los ve ni los
+    /// puede quitar, y volverían al restaurarlas.
+    /// </summary>
+    private async Task RemoveFromTrashAsync(
+        Guid userId,
+        TaskItem duplicate,
+        TaskItem original,
+        CancellationToken cancellationToken)
+    {
+        var hidden = (await linkRepository.GetByTaskIdsAsync(
+                [duplicate.Id, original.Id],
+                includeTrash: true,
+                cancellationToken))
+            .Where(link => link.Kind == TaskLinkKind.Duplicate
+                && (link.Task!.IsInTrash || link.OtherTask!.IsInTrash)
+                && (link.TaskId == duplicate.Id
+                    || link.TaskId == original.Id
+                    || link.OtherTaskId == duplicate.Id))
+            .ToList();
+
+        foreach (var link in hidden)
+        {
+            await RecordAsync(userId, link, added: false, cancellationToken);
+        }
+
+        await linkRepository.RemoveAsync(hidden, cancellationToken);
+    }
+
     public async Task RemoveAsync(
         Guid userId,
         Guid taskId,
@@ -187,7 +217,7 @@ public sealed class TaskLinkService(
             {
                 await GetEditableTaskAsync(userId, taskId, cancellationToken);
 
-                var links = await linkRepository.GetByTaskIdsAsync([taskId], cancellationToken);
+                var links = await linkRepository.GetByTaskIdsAsync([taskId], cancellationToken: cancellationToken);
                 var link = links.FirstOrDefault(item => item.Id == linkId)
                     ?? throw new KeyNotFoundException("El vínculo no existe.");
 
@@ -232,7 +262,10 @@ public sealed class TaskLinkService(
         return await GetTaskAsync(userId, taskId, cancellationToken);
     }
 
-    /// <summary>El vínculo queda en el historial de las dos tareas.</summary>
+    /// <summary>
+    /// El vínculo queda en el historial de las dos tareas, salvo en el de la que ya no lo veía
+    /// porque la otra está en la papelera.
+    /// </summary>
     private Task RecordAsync(
         Guid userId,
         TaskLink link,
@@ -241,6 +274,7 @@ public sealed class TaskLinkService(
     {
         return historyRepository.AddAsync(
             new[] { link.Task!, link.OtherTask! }
+                .Where(task => !link.GetOther(task.Id).IsInTrash)
                 .Select(task => RelatedTasks.CreateHistoryEntry(
                     userId,
                     task,

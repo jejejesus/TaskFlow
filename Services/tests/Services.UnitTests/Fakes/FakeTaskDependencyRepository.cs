@@ -11,14 +11,15 @@ public sealed class FakeTaskDependencyRepository : ITaskDependencyRepository
     public Task LockSpaceAsync(Guid spaceId, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
-    public Task<IReadOnlyList<TaskDependency>> GetByTaskIdsAsync(IReadOnlyCollection<Guid> taskIds, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<TaskDependency>> GetByTaskIdsAsync(IReadOnlyCollection<Guid> taskIds, bool includeTrash = false, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<TaskDependency>>(Dependencies
             .Where(item => taskIds.Contains(item.BlockingTaskId) || taskIds.Contains(item.BlockedTaskId))
+            .Where(item => includeTrash || (!item.BlockingTask!.IsInTrash && !item.BlockedTask!.IsInTrash))
             .ToList());
 
     public Task<IReadOnlyDictionary<Guid, int>> GetOpenBlockerCountsAsync(IReadOnlyCollection<Guid> taskIds, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyDictionary<Guid, int>>(Dependencies
-            .Where(item => taskIds.Contains(item.BlockedTaskId) && item.BlockingTask!.Status != TaskCurrentStatus.Done)
+            .Where(item => taskIds.Contains(item.BlockedTaskId) && item.BlockingTask is { IsInTrash: false, Status: not TaskCurrentStatus.Done })
             .GroupBy(item => item.BlockedTaskId)
             .ToDictionary(group => group.Key, group => group.Count()));
 

@@ -5,6 +5,9 @@ namespace Services.Domain.Entities;
 
 public sealed class TaskItem
 {
+    /// <summary>Cuánto tiempo queda en la papelera antes de borrarse sola.</summary>
+    public static readonly TimeSpan TrashRetention = TimeSpan.FromDays(30);
+
     public Guid Id { get; private set; }
     public TaskTitle Title { get; private set; } = null!;
     public TaskDescription? Description { get; private set; }
@@ -70,6 +73,24 @@ public sealed class TaskItem
 
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    /// <summary>
+    /// Cuándo se movió a la papelera. Las consultas excluyen las tareas que lo tienen; para
+    /// incluirlas hace falta <c>IgnoreQueryFilters</c>.
+    /// </summary>
+    public DateTimeOffset? DeletedAt { get; private set; }
+
+    public Guid? DeletedById { get; private set; }
+
+    public User? DeletedBy { get; private set; }
+
+    /// <summary>
+    /// La subtarea se eliminó junto con su tarea principal. No aparece por separado en la papelera
+    /// y se restaura con ella.
+    /// </summary>
+    public bool DeletedWithParent { get; private set; }
+
+    public bool IsInTrash => DeletedAt is not null;
 
     private TaskItem()
     {
@@ -305,6 +326,56 @@ public sealed class TaskItem
         }
 
         Touch();
+    }
+
+    /// <summary>Mueve la tarea a la papelera, con las subtareas que no estaban ya en ella.</summary>
+    public void MoveToTrash(
+        Guid userId,
+        DateTimeOffset now,
+        IEnumerable<TaskItem> subtasks)
+    {
+        ArgumentNullException.ThrowIfNull(subtasks);
+
+        if (IsInTrash)
+        {
+            throw new InvalidOperationException("La tarea ya está en la papelera.");
+        }
+
+        DeletedAt = now;
+        DeletedById = userId;
+
+        foreach (var subtask in subtasks.Where(subtask => !subtask.IsInTrash))
+        {
+            subtask.DeletedAt = now;
+            subtask.DeletedById = userId;
+            subtask.DeletedWithParent = true;
+        }
+    }
+
+    /// <summary>
+    /// Saca la tarea de la papelera, con las subtareas que se eliminaron con ella. Devuelve esas
+    /// subtareas.
+    /// </summary>
+    public IReadOnlyList<TaskItem> Restore(IEnumerable<TaskItem> subtasks)
+    {
+        ArgumentNullException.ThrowIfNull(subtasks);
+
+        if (!IsInTrash)
+        {
+            throw new InvalidOperationException("La tarea no está en la papelera.");
+        }
+
+        var restored = subtasks.Where(subtask => subtask.DeletedWithParent).ToList();
+
+        foreach (var task in restored.Append(this))
+        {
+            task.DeletedAt = null;
+            task.DeletedById = null;
+            task.DeletedBy = null;
+            task.DeletedWithParent = false;
+        }
+
+        return restored;
     }
 
     private void SetGroup(TaskCurrentStatus group)

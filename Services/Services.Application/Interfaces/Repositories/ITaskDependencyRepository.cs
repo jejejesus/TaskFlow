@@ -12,9 +12,13 @@ public interface ITaskDependencyRepository
         Guid spaceId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Dependencias de cualquiera de estas tareas, en ambos sentidos y con sus tareas.</summary>
+    /// <summary>
+    /// Dependencias de cualquiera de estas tareas, en ambos sentidos y con sus tareas. Con
+    /// includeTrash, también las que tienen una tarea en la papelera.
+    /// </summary>
     Task<IReadOnlyList<TaskDependency>> GetByTaskIdsAsync(
         IReadOnlyCollection<Guid> taskIds,
+        bool includeTrash = false,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -26,7 +30,7 @@ public interface ITaskDependencyRepository
 
     /// <summary>
     /// El camino más corto en el que cada tarea bloquea a la siguiente, con ambos extremos, o una
-    /// lista vacía si no hay ninguno.
+    /// lista vacía si no hay ninguno. Puede pasar por tareas de la papelera.
     /// </summary>
     Task<IReadOnlyList<TaskItem>> FindPathAsync(
         Guid fromTaskId,

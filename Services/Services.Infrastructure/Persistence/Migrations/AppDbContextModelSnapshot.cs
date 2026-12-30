@@ -898,6 +898,17 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("DeletedWithParent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
@@ -950,6 +961,11 @@ namespace Services.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DeletedAt")
+                        .HasFilter("\"DeletedAt\" IS NOT NULL");
+
+                    b.HasIndex("DeletedById");
+
                     b.HasIndex("ListId");
 
                     b.HasIndex("ParentTaskId");
@@ -965,6 +981,8 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.ToTable("Tasks", null, t =>
                         {
                             t.HasCheckConstraint("CK_Tasks_Number", "(\"ProjectId\" IS NULL) = (\"Number\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_Tasks_Trash", "(\"DeletedAt\" IS NULL) = (\"DeletedById\" IS NULL) AND (\"DeletedAt\" IS NOT NULL OR NOT \"DeletedWithParent\")");
                         });
                 });
 
@@ -1622,6 +1640,11 @@ namespace Services.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Services.Domain.Entities.TaskItem", b =>
                 {
+                    b.HasOne("Services.Domain.Entities.User", "DeletedBy")
+                        .WithMany()
+                        .HasForeignKey("DeletedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Services.Domain.Entities.ProjectList", "List")
                         .WithMany()
                         .HasForeignKey("ListId")
@@ -1649,6 +1672,8 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Creator");
+
+                    b.Navigation("DeletedBy");
 
                     b.Navigation("List");
 

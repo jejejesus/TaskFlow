@@ -82,6 +82,7 @@ La API hace este trabajo por su cuenta mientras está encendida. Su estado se gu
 | Nombre | Qué hace | Intervalo predeterminado |
 | --- | --- | --- |
 | `CleanUnusedFiles` | Elimina los archivos que nadie usa | Seis horas |
+| `EmptyTrash` | Elimina definitivamente las tareas con más de 30 días en la [papelera](#papelera) | Un día |
 | `SendDueReminders` | Avisa a los responsables de las tareas [por vencer y vencidas](#notificaciones-de-tareas) | Una hora |
 | `SendEmails` | Envía los correos de las notificaciones. Salen enseguida; el intervalo solo sirve para buscar los que dejó otra copia de la API | Seis horas |
 
@@ -157,6 +158,7 @@ Las tareas y los proyectos personales solo los ve su dueño. Cuando un proyecto 
 | --- | --- | --- | --- |
 | Ver proyectos y tareas del equipo | Sí | Sí | Sí |
 | Crear, editar y eliminar proyectos y tareas | Sí | Sí | No |
+| Ver la papelera, restaurar tareas y eliminarlas definitivamente | Sí | Sí | No |
 | Seguir tareas | Sí | Sí | Sí |
 | Ser responsable de tareas | Sí | Sí | No |
 | Comentar y reaccionar; editar y eliminar los comentarios propios | Sí | Sí | No |
@@ -199,7 +201,7 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `GET` | `/api/tasks/{id}/subtasks` | Listar las subtareas de una tarea |
 | `PUT` | `/api/tasks/{id}` | Actualizar una tarea, sus responsables, moverla de lista o proyecto, o convertirla en subtarea |
 | `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus, con `statusId` o con el grupo en `status` |
-| `DELETE` | `/api/tasks/{id}` | Eliminar una tarea y sus subtareas |
+| `DELETE` | `/api/tasks/{id}` | Mover una tarea y sus subtareas a la [papelera](#papelera) |
 | `GET` | `/api/tasks/{id}/move-preview?projectId=` | Consultar qué [campos personalizados](#campos-personalizados) conserva o pierde al moverla; sin `projectId`, al sacarla de su proyecto |
 | `GET` | `/api/tasks/{id}/history` | Listar los cambios de una tarea, del más reciente al más antiguo |
 | `GET` | `/api/tasks/{taskId}/dependencies` | Listar las tareas a las que espera y las que bloquea |
@@ -233,6 +235,15 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `GET` | `/api/tasks/{taskId}/attachments/{attachmentId}` | Descargar un archivo adjunto |
 | `DELETE` | `/api/tasks/{taskId}/attachments/{attachmentId}` | Eliminar un archivo adjunto |
 
+### Papelera
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/api/trash` | Listar las tareas eliminadas, de la más reciente a la más antigua; acepta `page`, `pageSize`, `projectId` y `search` |
+| `GET` | `/api/trash/{id}` | Consultar una tarea eliminada |
+| `POST` | `/api/trash/{id}/restore` | Restaurar una tarea y las subtareas que se eliminaron con ella |
+| `DELETE` | `/api/trash/{id}` | Eliminarla definitivamente, con todas sus subtareas |
+
 ### Proyectos
 
 | Método | Ruta | Descripción |
@@ -243,7 +254,7 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `GET` | `/api/projects/{id}` | Consultar un proyecto |
 | `PUT` | `/api/projects/{id}` | Actualizar un proyecto |
 | `PATCH` | `/api/projects/{id}/status` | Archivar, cerrar o reactivar un proyecto |
-| `DELETE` | `/api/projects/{id}` | Eliminar un proyecto sin tareas |
+| `DELETE` | `/api/projects/{id}` | Eliminar un proyecto sin tareas; `includeTrash=true` confirma que se eliminan también las que están en la papelera |
 | `GET` | `/api/projects/{id}/tasks` | Listar las tareas del proyecto |
 | `GET` | `/api/projects/{id}/summary` | Consultar totales y avance |
 | `GET` | `/api/projects/{id}/statuses` | Listar los estatus del proyecto y cuántas tareas tienen |
@@ -328,7 +339,7 @@ Los contratos completos de cada petición y respuesta están en Scalar.
 Cada proyecto define hasta 20 estatus y empieza con Pendiente, En progreso y Completada. Cada uno pertenece a un grupo fijo: pendiente, activo o terminado. El resumen y el avance usan el grupo.
 
 - El proyecto siempre conserva al menos un estatus pendiente y uno terminado. El grupo de un estatus no cambia después de crearlo.
-- Para eliminar un estatus con tareas hay que indicar `moveTo`; sin él, la API responde `409`.
+- Para eliminar un estatus con tareas hay que indicar `moveTo`; sin él, la API responde `409`. Las que están en la [papelera](#papelera) no lo exigen.
 - Al crear o editar una tarea, `statusId` elige un estatus y `status`, el primero de un grupo. Sin ellos, una tarea nueva empieza en el primer estatus pendiente.
 - Al mover una tarea de proyecto sin indicar su estatus, pasa al del mismo nombre dentro de su grupo, al primero del grupo o, si el grupo está vacío, al primero pendiente.
 - Las tareas sin proyecto no tienen `statusId` y usan los tres grupos.
@@ -387,6 +398,20 @@ Una subtarea es una tarea con una tarea principal. Hay un solo nivel, con hasta 
 - Una tarea con subtareas no se puede convertir en subtarea.
 - Las subtareas de una tarea sin proyecto son del dueño de esa tarea.
 
+### Papelera
+
+Una tarea eliminada pasa 30 días en la papelera y después se borra sola, con sus comentarios, archivos e historial. Mientras tanto no aparece en listas, búsquedas, resúmenes ni avisos, y sus rutas en `/api/tasks/{id}` responden `404`.
+
+- Solo ven las tareas eliminadas de un equipo quienes las pueden restaurar: los roles Admin y Member. Las personales, su dueño.
+- Al restaurarla recupera todos sus datos, también sus dependencias y vínculos con tareas que siguen existiendo. Si su estatus o su lista se eliminaron, queda en otro estatus del mismo grupo o sin lista.
+- Al eliminar una tarea, sus subtareas van con ella y regresan con ella. Una subtarea que ya estaba en la papelera no regresa, y no se puede restaurar antes que su tarea principal.
+- Si una dependencia o un vínculo que está en la papelera formaría un ciclo o una duplicada no válida con uno nuevo, se quita.
+- En un proyecto archivado o cerrado no se puede restaurar ni eliminar a mano, pero el plazo sigue corriendo.
+- El plazo es fijo, en `TaskItem.TrashRetention`, para que dos API con la misma base de datos no usen plazos distintos.
+- `EmptyTrash` revisa una vez al día, así que una tarea puede quedar hasta un día más. Con el trabajo desactivado, nada se borra solo.
+
+Necesita la migración `AddTrash`. Aplícala con la API detenida. Una versión anterior de la API sigue funcionando después de ella, pero muestra las tareas de la papelera como si no se hubieran eliminado, y lo que elimina no pasa por la papelera.
+
 ### Responsables
 
 Al crear o editar una tarea, `assigneeIds` indica quiénes son sus responsables.
@@ -414,7 +439,7 @@ Cada edición guarda quién la hizo, cuándo, y el valor anterior y el nuevo de 
 - Los campos personalizados llegan en `customFieldName` y `customFieldType`, con el nombre que tenían.
 - También se guardan los cambios por eliminar un estatus, una lista, un campo personalizado o una de sus opciones, y los que recibe una subtarea al mover su tarea principal.
 - Al mover una tarea a otro equipo, los valores del equipo anterior llegan ocultos, con `oldValueHidden` o `newValueHidden`, a quien no pertenece a él.
-- El historial empieza con la migración `AddTaskTracking` y se elimina con la tarea.
+- El historial empieza con la migración `AddTaskTracking` y se elimina al borrar definitivamente la tarea.
 
 Para registrar un campo nuevo de la tarea, agrégalo a `TaskField` y a `TaskSnapshot`, y su etiqueta a `taskFieldLabels` en la web.
 
@@ -426,7 +451,7 @@ Una tarea puede esperar a otras y bloquear a otras. En `type`, `1` significa que
 - La API rechaza las dependencias repetidas y las que formarían un ciclo, y el mensaje dice cuáles ya lo impiden.
 - Cada tarea puede tener hasta 50 dependencias.
 - `openBlockerCount` dice a cuántas tareas sin terminar espera. La API no impide cambiar el estatus de una tarea bloqueada.
-- Si una tarea pasa a otro equipo o a un espacio personal, pierde las dependencias con las que se quedan. Al eliminarla, también se quitan.
+- Si una tarea pasa a otro equipo o a un espacio personal, pierde las dependencias con las que se quedan. Si está en la [papelera](#papelera), no se muestran ni la bloquean.
 
 Las fechas reales, el historial y las dependencias necesitan la migración `AddTaskTracking`. Aplícala con la API detenida.
 
@@ -437,7 +462,7 @@ En `type`, `1` significa que las dos tareas están relacionadas; `2`, que la tar
 - Se vinculan tareas del mismo equipo o tareas personales del mismo dueño, igual que en las dependencias. Hay un solo vínculo entre cada par, y hasta 50 por tarea.
 - Una duplicada tiene una sola original, y la original no puede ser a su vez una duplicada.
 - Vincular una duplicada no cambia su estatus.
-- Si una tarea cambia de equipo o se elimina, se quitan sus vínculos.
+- Si una tarea cambia de equipo, se quitan sus vínculos. Mientras está en la [papelera](#papelera), no se muestran.
 
 ### Listas de verificación
 
@@ -492,7 +517,7 @@ Quien crea una tarea, es su responsable o la comenta la sigue de forma automáti
 | --- | --- | --- |
 | `ready` | La conexión ya recibe avisos. Es siempre el primero | Ninguno |
 | `ping` | Nada; mantiene viva la conexión cada 25 segundos | Ninguno |
-| `task` | Una tarea se creó, cambió o se eliminó. Sin identificadores, pudieron ser varias | `taskId`, `parentTaskId`, `projectId` |
+| `task` | Una tarea se creó, cambió, se eliminó o se restauró. Sin identificadores, pudieron ser varias | `taskId`, `parentTaskId`, `projectId` |
 | `comments`, `attachments`, `followers` | Cambiaron los comentarios, archivos o seguidores de una tarea | `taskId`, `parentTaskId`, `projectId` |
 | `project` | Cambió un proyecto, sus estatus, sus listas o sus campos personalizados | `projectId` |
 | `notifications` | Cambiaron las notificaciones propias | Ninguno |
@@ -524,7 +549,7 @@ Cualquiera con acceso a una tarea o subtarea puede ver y descargar sus archivos.
 - Se aceptan JPEG, PNG, WebP, GIF, PDF, Word, Excel, PowerPoint, OpenDocument, TXT, CSV, Markdown y ZIP. La API compara la extensión con el contenido, pero no revisa lo que hay dentro de un ZIP ni busca virus.
 - `previewUrl` es la ruta en la web de una versión reducida de la imagen. Es `null` en los demás archivos, en los GIF y en las imágenes que no se pueden abrir.
 - Eliminar un archivo es definitivo. Si un administrador elimina el de otra persona, queda en la auditoría.
-- Al eliminar una tarea, sus archivos dejan de estar disponibles de inmediato, y su contenido se borra en la siguiente limpieza.
+- Al eliminar una tarea, sus archivos dejan de estar disponibles. Regresan si se restaura; si se elimina definitivamente, su contenido se borra en la siguiente limpieza.
 
 ### Actualización del perfil
 

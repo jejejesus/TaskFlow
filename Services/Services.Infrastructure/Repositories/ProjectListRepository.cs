@@ -48,6 +48,7 @@ public sealed class ProjectListRepository(
         CancellationToken cancellationToken = default)
     {
         return await dbContext.Tasks
+            .IgnoreQueryFilters()
             .Where(task => task.ListId == listId)
             .Select(task => task.Id)
             .ToListAsync(cancellationToken);

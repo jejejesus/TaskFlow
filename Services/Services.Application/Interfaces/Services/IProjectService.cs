@@ -47,9 +47,14 @@ public interface IProjectService
         ChangeProjectStatusRequest request,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Elimina un proyecto sin tareas. Si tiene en la papelera, solo lo hace con includeTrash, y
+    /// también las elimina definitivamente.
+    /// </summary>
     Task DeleteAsync(
         Guid userId,
         Guid projectId,
+        bool includeTrash = false,
         CancellationToken cancellationToken = default);
 
     Task<ProjectSummaryResponse> GetSummaryAsync(

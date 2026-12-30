@@ -81,7 +81,8 @@ public sealed class TaskRepository(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        return await TasksAccessibleTo(userId)
+        return await dbContext.Tasks
+            .AccessibleTo(dbContext, userId)
             .AsNoTracking()
             .WithDetails()
             .OrderBy(task => task.DueDate == null)
@@ -95,7 +96,8 @@ public sealed class TaskRepository(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        return await TasksAccessibleTo(userId)
+        return await dbContext.Tasks
+            .AccessibleTo(dbContext, userId)
             .WithDetails()
             .FirstOrDefaultAsync(
                 task => task.Id == taskId,
@@ -108,7 +110,8 @@ public sealed class TaskRepository(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        var access = await TasksAccessibleTo(userId)
+        var access = await dbContext.Tasks
+            .AccessibleTo(dbContext, userId)
             .Where(task => task.Id == taskId)
             .Select(task => new
             {
@@ -140,9 +143,11 @@ public sealed class TaskRepository(
 
     public async Task<IReadOnlyList<TaskItem>> GetSubtasksAsync(
         Guid parentTaskId,
+        bool includeTrash = false,
         CancellationToken cancellationToken = default)
     {
         return await dbContext.Tasks
+            .IncludeTrash(includeTrash)
             .WithDetails()
             .Where(task => task.ParentTaskId == parentTaskId)
             .OrderBy(task => task.CreatedAt)
@@ -277,26 +282,6 @@ public sealed class TaskRepository(
             .FirstOrDefaultAsync(
                 list => list.Id == listId && list.ProjectId == projectId,
                 cancellationToken);
-    }
-
-    /// <summary>
-    /// Las tareas sin proyecto son de quien las creó, y sus subtareas también. Las demás dependen
-    /// del proyecto.
-    /// </summary>
-    private IQueryable<TaskItem> TasksAccessibleTo(Guid userId)
-    {
-        return dbContext.Tasks.Where(task => (task.ProjectId == null
-                && (task.ParentTaskId == null
-                    ? task.UserId
-                    : task.ParentTask!.UserId) == userId)
-            || (task.ProjectId != null
-                && task.Project!.TeamId == null
-                && task.Project.UserId == userId)
-            || (task.ProjectId != null
-                && task.Project!.TeamId != null
-                && dbContext.TeamMemberships.Any(
-                    membership => membership.TeamId == task.Project!.TeamId
-                        && membership.UserId == userId)));
     }
 
     private async Task LoadAssignedUsersAsync(
@@ -555,7 +540,8 @@ public sealed class TaskRepository(
         TaskQueryRequest query,
         CancellationToken cancellationToken = default)
     {
-        var tasks = TasksAccessibleTo(userId)
+        var tasks = dbContext.Tasks
+            .AccessibleTo(dbContext, userId)
             .AsNoTracking()
             .InActiveProjects()
             .WithDetails();
@@ -740,6 +726,54 @@ public sealed class TaskRepository(
 
 internal static class TaskQueryableExtensions
 {
+    /// <summary>
+    /// Las tareas sin proyecto son de quien las creó, y sus subtareas también. Las demás dependen
+    /// del proyecto.
+    /// </summary>
+    public static IQueryable<TaskItem> AccessibleTo(
+        this IQueryable<TaskItem> tasks,
+        AppDbContext dbContext,
+        Guid userId)
+    {
+        return tasks.Where(task => (task.ProjectId == null
+                && (task.ParentTaskId == null
+                    ? task.UserId
+                    : task.ParentTask!.UserId) == userId)
+            || (task.ProjectId != null
+                && task.Project!.TeamId == null
+                && task.Project.UserId == userId)
+            || (task.ProjectId != null
+                && task.Project!.TeamId != null
+                && dbContext.TeamMemberships.Any(
+                    membership => membership.TeamId == task.Project!.TeamId
+                        && membership.UserId == userId)));
+    }
+
+    /// <summary>
+    /// Las que la persona puede modificar por su rol: las suyas y las de los equipos donde no es
+    /// Viewer.
+    /// </summary>
+    public static IQueryable<TaskItem> EditableBy(
+        this IQueryable<TaskItem> tasks,
+        AppDbContext dbContext,
+        Guid userId)
+    {
+        return tasks
+            .AccessibleTo(dbContext, userId)
+            .Where(task => task.Project!.TeamId == null
+                || dbContext.TeamMemberships.Any(
+                    membership => membership.TeamId == task.Project!.TeamId
+                        && membership.UserId == userId
+                        && membership.Role != TeamRole.Viewer));
+    }
+
+    /// <summary>Con true, también lo que está oculto por la papelera.</summary>
+    public static IQueryable<T> IncludeTrash<T>(this IQueryable<T> items, bool includeTrash)
+        where T : class
+    {
+        return includeTrash ? items.IgnoreQueryFilters() : items;
+    }
+
     public static IQueryable<TaskItem> WithDetails(this IQueryable<TaskItem> tasks)
     {
         return tasks

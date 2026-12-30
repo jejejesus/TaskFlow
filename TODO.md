@@ -144,7 +144,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 - [ ] Tareas recurrentes.
 - [ ] Plantillas de tareas y proyectos.
 - [ ] Registro de tiempo.
-- [ ] Papelera con restauración.
+- [x] Papelera con restauración.
 
 **Terminada cuando:** una tarea puede tener responsables, fechas, subtareas, dependencias y comentarios, y sus integrantes se enteran de los cambios.
 
