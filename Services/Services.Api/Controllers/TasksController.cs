@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Services.Application.DTOs;
+using Services.Application.DTOs.CustomFields;
 using Services.Application.DTOs.History;
 using Services.Application.DTOs.Tasks;
 using Services.Application.Exceptions;
@@ -15,7 +16,8 @@ namespace Services.Api.Controllers;
 [Authorize]
 public sealed class TasksController(
     ITaskService taskService,
-    ITaskHistoryService historyService
+    ITaskHistoryService historyService,
+    ITaskCustomFieldService customFieldService
 ) : ControllerBase
 {
     [HttpPost]
@@ -152,6 +154,30 @@ public sealed class TasksController(
         catch (ValidationException ex)
         {
             return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    /// <summary>Qué campos personalizados conserva o pierde la tarea al moverla.</summary>
+    [HttpGet("{id:guid}/move-preview")]
+    public async Task<ActionResult<TaskMovePreviewResponse>> PreviewMove(
+        Guid id,
+        [FromQuery] Guid? projectId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var preview = await customFieldService.PreviewMoveAsync(
+                GetCurrentUserId(),
+                id,
+                projectId,
+                cancellationToken
+            );
+
+            return Ok(preview);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
         }
     }
 

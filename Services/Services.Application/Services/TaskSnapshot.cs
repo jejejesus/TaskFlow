@@ -6,7 +6,8 @@ namespace Services.Application.Services;
 
 /// <summary>
 /// Los datos de una tarea en un momento, para guardar en el historial lo que cambió. Un campo nuevo
-/// solo se agrega a <see cref="TaskField"/> y aquí. Las dependencias se guardan aparte.
+/// solo se agrega a <see cref="TaskField"/> y aquí. Las dependencias y los campos personalizados se
+/// guardan aparte.
 /// </summary>
 internal sealed class TaskSnapshot
 {
@@ -66,7 +67,7 @@ internal sealed class TaskSnapshot
     public TaskHistoryEntry? CreateEntry(
         TaskItem after,
         Guid userId,
-        IEnumerable<TaskFieldChange>? dependencyChanges = null)
+        IEnumerable<TaskFieldChange>? otherChanges = null)
     {
         var current = new TaskSnapshot(after);
         var changes = _values
@@ -75,7 +76,7 @@ internal sealed class TaskSnapshot
                 item.Key,
                 item.Value.Text,
                 current._values[item.Key].Text))
-            .Concat(dependencyChanges ?? [])
+            .Concat(otherChanges ?? [])
             .ToList();
 
         return changes.Count == 0

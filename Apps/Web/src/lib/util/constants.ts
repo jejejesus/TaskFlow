@@ -64,6 +64,7 @@ export const taskFieldLabels: Record<TaskField, string> = {
   [TaskField.RelatedTo]: linkTypeLabels[TaskLinkType.RelatedTo],
   [TaskField.DuplicateOf]: linkTypeLabels[TaskLinkType.DuplicateOf],
   [TaskField.DuplicatedBy]: linkTypeLabels[TaskLinkType.DuplicatedBy],
+  [TaskField.CustomField]: "Campo personalizado",
 };
 
 /** Igual que el predeterminado de la API. */

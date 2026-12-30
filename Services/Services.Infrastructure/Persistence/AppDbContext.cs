@@ -37,6 +37,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<ProjectList> ProjectLists => Set<ProjectList>();
 
+    public DbSet<CustomField> CustomFields => Set<CustomField>();
+
+    public DbSet<CustomFieldValue> CustomFieldValues => Set<CustomFieldValue>();
+
     public DbSet<ReservedProjectKey> ProjectKeys => Set<ReservedProjectKey>();
 
     public DbSet<ProjectTaskCounter> ProjectTaskCounters => Set<ProjectTaskCounter>();
@@ -89,6 +93,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectStatusConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectListConfiguration());
+        modelBuilder.ApplyConfiguration(new CustomFieldConfiguration());
+        modelBuilder.ApplyConfiguration(new CustomFieldOptionConfiguration());
+        modelBuilder.ApplyConfiguration(new CustomFieldValueConfiguration());
         modelBuilder.ApplyConfiguration(new ReservedProjectKeyConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectTaskCounterConfiguration());
         modelBuilder.ApplyConfiguration(new TaskNumberConfiguration());

@@ -176,6 +176,112 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.ToTable("CommentReactions", (string)null);
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.CustomField", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("CustomFields", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.CustomFieldOption", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FieldId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FieldId");
+
+                    b.ToTable("CustomFieldOptions", (string)null);
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.CustomFieldValue", b =>
+                {
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FieldId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("Checked")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("Number")
+                        .HasPrecision(15, 4)
+                        .HasColumnType("numeric(15,4)");
+
+                    b.Property<Guid?>("OptionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TaskId", "FieldId");
+
+                    b.HasIndex("FieldId");
+
+                    b.HasIndex("OptionId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("CustomFieldValues", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CustomFieldValues_OneValue", "num_nonnulls(\"Text\", \"Number\", \"Date\", \"Checked\", \"OptionId\", \"UserId\") = 1");
+                        });
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -699,6 +805,16 @@ namespace Services.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Services.Domain.Entities.TaskFieldChange", b =>
                 {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CustomFieldName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("CustomFieldType")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("EntryId")
                         .HasColumnType("uuid");
 
@@ -711,7 +827,9 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Property<string>("OldValue")
                         .HasColumnType("text");
 
-                    b.HasKey("EntryId", "Field");
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryId");
 
                     b.ToTable("TaskHistoryChanges", (string)null);
                 });
@@ -1191,6 +1309,55 @@ namespace Services.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Services.Domain.Entities.CustomField", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.CustomFieldOption", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.CustomField", null)
+                        .WithMany("Options")
+                        .HasForeignKey("FieldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.CustomFieldValue", b =>
+                {
+                    b.HasOne("Services.Domain.Entities.CustomField", "Field")
+                        .WithMany()
+                        .HasForeignKey("FieldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.CustomFieldOption", "Option")
+                        .WithMany()
+                        .HasForeignKey("OptionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Services.Domain.Entities.TaskItem", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Services.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Field");
+
+                    b.Navigation("Option");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Services.Domain.Entities.Notification", b =>
                 {
                     b.HasOne("Services.Domain.Entities.User", "Actor")
@@ -1601,6 +1768,11 @@ namespace Services.Infrastructure.Persistence.Migrations
                     b.Navigation("Task");
 
                     b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("Services.Domain.Entities.CustomField", b =>
+                {
+                    b.Navigation("Options");
                 });
 
             modelBuilder.Entity("Services.Domain.Entities.Project", b =>

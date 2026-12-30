@@ -26,7 +26,8 @@ public sealed class TaskHistoryService(
         TaskField.Blocks,
         TaskField.RelatedTo,
         TaskField.DuplicateOf,
-        TaskField.DuplicatedBy
+        TaskField.DuplicatedBy,
+        TaskField.CustomField
     ];
 
     public async Task<TaskHistoryPageResponse> GetAsync(
@@ -125,6 +126,7 @@ public sealed class TaskHistoryService(
             CreatedAt: entry.CreatedAt,
             Changes: entry.Changes
                 .OrderBy(change => change.Field)
+                .ThenBy(change => change.CustomFieldName, StringComparer.CurrentCultureIgnoreCase)
                 .Select(change =>
                 {
                     var isTeamField = TeamFields.Contains(change.Field);
@@ -136,7 +138,9 @@ public sealed class TaskHistoryService(
                         OldValue: hideOld ? null : change.OldValue,
                         NewValue: hideNew ? null : change.NewValue,
                         OldValueHidden: hideOld,
-                        NewValueHidden: hideNew);
+                        NewValueHidden: hideNew,
+                        CustomFieldName: change.CustomFieldName,
+                        CustomFieldType: change.CustomFieldType);
                 })
                 .ToList());
     }

@@ -1,4 +1,5 @@
-﻿using Services.Domain.Enums;
+﻿using Services.Application.DTOs.CustomFields;
+using Services.Domain.Enums;
 
 namespace Services.Application.DTOs.Tasks;
 
@@ -7,6 +8,7 @@ namespace Services.Application.DTOs.Tasks;
 /// Tarea principal. Sin ella, la tarea no es una subtarea. Con ella, el proyecto y la lista son los
 /// suyos y no hace falta enviarlos.
 /// </param>
+/// <param name="CustomFields">Campos personalizados del proyecto. Los obligatorios no pueden faltar.</param>
 public sealed record CreateTaskRequest(
     string Title,
     string? Description,
@@ -17,4 +19,5 @@ public sealed record CreateTaskRequest(
     Guid? StatusId = null,
     IReadOnlyList<Guid>? AssigneeIds = null,
     Guid? ListId = null,
-    Guid? ParentTaskId = null);
+    Guid? ParentTaskId = null,
+    IReadOnlyList<CustomFieldValueRequest>? CustomFields = null);

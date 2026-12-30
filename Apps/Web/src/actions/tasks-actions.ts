@@ -130,8 +130,8 @@ export async function setTaskParent(
     return { ok: false, error: "La tarea no es válida." };
   }
   return toResult(async () => {
-    // La API guarda la tarea completa, así que se parte de sus datos más recientes. Sin estatus ni
-    // responsables, conserva los que tiene.
+    // La API guarda la tarea completa, así que se parte de sus datos más recientes. Sin estatus,
+    // responsables ni campos personalizados, conserva los que tiene.
     const task = await serverTasks.get(id);
     return serverTasks.update(id, {
       title: task.title,
@@ -179,6 +179,7 @@ export async function saveTask(
   const parentTaskId = input?.parentTaskId ?? null;
 
   const assigneeIds = input?.assigneeIds;
+  const customFields = input?.customFields;
 
   const status = statusValue === null ? undefined : toStatusRequest(statusValue);
 
@@ -195,6 +196,15 @@ export async function saveTask(
     (parentTaskId !== null && !isGuid(parentTaskId)) ||
     (assigneeIds !== undefined &&
       !(Array.isArray(assigneeIds) && assigneeIds.every((userId) => isGuid(userId)))) ||
+    (customFields !== undefined &&
+      !(
+        Array.isArray(customFields) &&
+        customFields.every(
+          (field) =>
+            isGuid(field?.fieldId) &&
+            (field.value === null || ["string", "number", "boolean"].includes(typeof field.value)),
+        )
+      )) ||
     status === null
   ) {
     return { ok: false, error: "Los datos de la tarea no son válidos." };
@@ -209,6 +219,7 @@ export async function saveTask(
     listId,
     parentTaskId,
     assigneeIds,
+    customFields: customFields?.map(({ fieldId, value }) => ({ fieldId, value })),
     ...status,
   };
   return toResult(() => (id ? serverTasks.update(id, request) : serverTasks.create(request)));

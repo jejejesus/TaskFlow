@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import CustomFieldValueText from "@/components/custom-field-value";
 import LocalDateTime from "@/components/local-datetime";
 import { AssigneeAvatar } from "@/components/task-assignees";
+import { CustomFieldType } from "@/lib/api/custom-fields";
 import {
   TaskField,
   type TaskFieldChangeResponse,
@@ -41,8 +43,8 @@ export default function HistoryEntry({ entry }: { entry: TaskHistoryEntryRespons
           </span>
         </p>
         <ul className="flex min-w-0 flex-col gap-1">
-          {entry.changes.map((change) => (
-            <li key={change.field} className="min-w-0 wrap-anywhere">
+          {entry.changes.map((change, index) => (
+            <li key={index} className="min-w-0 wrap-anywhere">
               <Change change={change} />
             </li>
           ))}
@@ -54,9 +56,14 @@ export default function HistoryEntry({ entry }: { entry: TaskHistoryEntryRespons
 
 function Change({ change }: { change: TaskFieldChangeResponse }) {
   const { field } = change;
-  const label = taskFieldLabels[field] ?? "Otro dato";
-  const oldValue = <Value field={field} value={change.oldValue} hidden={change.oldValueHidden} />;
-  const newValue = <Value field={field} value={change.newValue} hidden={change.newValueHidden} />;
+  const label = change.customFieldName ?? taskFieldLabels[field] ?? "Otro dato";
+  const type = change.customFieldType;
+  const oldValue = (
+    <Value field={field} type={type} value={change.oldValue} hidden={change.oldValueHidden} />
+  );
+  const newValue = (
+    <Value field={field} type={type} value={change.newValue} hidden={change.newValueHidden} />
+  );
 
   if (relationFields.has(field)) {
     const added = change.newValue !== null || change.newValueHidden;
@@ -108,15 +115,20 @@ function DescriptionValue({ label, children }: { label: string; children: ReactN
 
 function Value({
   field,
+  type,
   value,
   hidden,
 }: {
   field: TaskField;
+  /** Tipo del campo personalizado. */
+  type: CustomFieldType | null;
   value: string | null;
   hidden: boolean;
 }) {
   if (hidden) return <em>De un equipo al que no perteneces</em>;
+  if (type === CustomFieldType.Checkbox) return value === null ? "No" : "Sí";
   if (value === null) return emptyLabels[field] ?? "Sin valor";
+  if (field === TaskField.CustomField) return <CustomFieldValueText type={type} value={value} />;
   if (field === TaskField.DueDate) return <LocalDateTime value={value} />;
   if (field === TaskField.Priority) return priorityLabels[Number(value)] ?? "Desconocida";
   return value;

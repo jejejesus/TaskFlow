@@ -30,9 +30,18 @@ public sealed record TaskHistoryEntryResponse(
 /// El valor anterior es de un equipo al que la persona no pertenece, y no se envía.
 /// </param>
 /// <param name="NewValueHidden">Lo mismo, con el valor nuevo.</param>
+/// <param name="CustomFieldName">
+/// Nombre que tenía el campo personalizado. Es null en los demás datos.
+/// </param>
+/// <param name="CustomFieldType">
+/// Dice cómo leer los valores: el número usa punto decimal, la fecha es AAAA-MM-DD y una casilla
+/// marcada es "true".
+/// </param>
 public sealed record TaskFieldChangeResponse(
     TaskField Field,
     string? OldValue,
     string? NewValue,
     bool OldValueHidden,
-    bool NewValueHidden);
+    bool NewValueHidden,
+    string? CustomFieldName = null,
+    CustomFieldType? CustomFieldType = null);

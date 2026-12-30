@@ -6,6 +6,7 @@ import { changeTaskStatus } from "@/actions/tasks-actions";
 import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
 import { toast } from "@/components/ui/toast";
 import { useRealtimeRefresh } from "@/hooks/use-realtime";
+import type { CustomFieldResponse } from "@/lib/api/custom-fields";
 import { hasStatus, withStatus, type StatusOption } from "@/lib/api/statuses";
 import type { TaskResponse } from "@/lib/api/tasks";
 import { affectsTask } from "@/lib/realtime";
@@ -18,6 +19,7 @@ export default function TaskDetail({
   task,
   subtasks,
   statuses,
+  customFields,
   followers,
   checklists,
   dependencies,
@@ -29,6 +31,8 @@ export default function TaskDetail({
   task: TaskResponse;
   subtasks: TaskResponse[];
   statuses: StatusOption[];
+  /** Campos personalizados del proyecto. */
+  customFields: CustomFieldResponse[];
   /** Dato de los seguidores, que se carga aparte. */
   followers: ReactNode;
   /** Sección de listas de verificación, que se carga aparte. */
@@ -106,6 +110,7 @@ export default function TaskDetail({
           <TaskProperties
             task={shownTask}
             statuses={statuses}
+            customFields={customFields}
             followers={followers}
             onStatusChange={handleStatusChange}
           />

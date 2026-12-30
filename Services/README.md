@@ -165,7 +165,7 @@ Las tareas y los proyectos personales solo los ve su dueño. Cuando un proyecto 
 | Adjuntar archivos y eliminar los propios | Sí | Sí | No |
 | Eliminar archivos de otras personas | Sí | No | No |
 | Crear, renombrar, ordenar y eliminar listas | Sí | Sí | No |
-| Configurar los estatus de los proyectos | Sí | No | No |
+| Configurar los estatus y los campos personalizados de los proyectos | Sí | No | No |
 | Administrar el equipo, integrantes e invitaciones | Sí | No | No |
 | Consultar la auditoría | Sí | No | No |
 
@@ -200,6 +200,7 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `PUT` | `/api/tasks/{id}` | Actualizar una tarea, sus responsables, moverla de lista o proyecto, o convertirla en subtarea |
 | `PATCH` | `/api/tasks/{id}/status` | Cambiar el estatus, con `statusId` o con el grupo en `status` |
 | `DELETE` | `/api/tasks/{id}` | Eliminar una tarea y sus subtareas |
+| `GET` | `/api/tasks/{id}/move-preview?projectId=` | Consultar qué [campos personalizados](#campos-personalizados) conserva o pierde al moverla; sin `projectId`, al sacarla de su proyecto |
 | `GET` | `/api/tasks/{id}/history` | Listar los cambios de una tarea, del más reciente al más antiguo |
 | `GET` | `/api/tasks/{taskId}/dependencies` | Listar las tareas a las que espera y las que bloquea |
 | `GET` | `/api/tasks/{taskId}/dependencies/candidates?search=` | Buscar hasta 20 tareas con las que se puede relacionar |
@@ -253,6 +254,10 @@ Las invitaciones vencen a los siete días. Un equipo siempre conserva al menos u
 | `POST` | `/api/projects/{id}/lists` | Crear una lista al final |
 | `PUT` | `/api/projects/{id}/lists/{listId}` | Cambiar nombre o posición |
 | `DELETE` | `/api/projects/{id}/lists/{listId}` | Eliminar una lista; sus tareas quedan en el proyecto, sin lista |
+| `GET` | `/api/projects/{id}/fields` | Listar los campos personalizados y cuántas tareas tienen valor en ellos |
+| `POST` | `/api/projects/{id}/fields` | Crear un campo al final, con `name`, `type`, `isRequired` y, si es una lista, `options` |
+| `PUT` | `/api/projects/{id}/fields/{fieldId}` | Cambiar nombre, posición, opciones o si es obligatorio |
+| `DELETE` | `/api/projects/{id}/fields/{fieldId}` | Eliminar un campo y sus valores |
 
 ### Equipos
 
@@ -336,6 +341,28 @@ Una lista agrupa tareas de un proyecto. Es opcional: los proyectos empiezan sin 
 - Una tarea sin proyecto no puede tener lista, y la API rechaza la lista de otro proyecto.
 - Al mover una tarea de proyecto, sale de su lista, salvo que `listId` indique una del nuevo proyecto.
 
+### Campos personalizados
+
+Cada proyecto puede tener hasta 30 campos propios. El tipo no cambia después de crearlos:
+
+| `type` | Tipo | `value` en una tarea |
+| --- | --- | --- |
+| `1` | Texto | Una línea de hasta 500 caracteres |
+| `2` | Número | Número menor que 100,000,000,000, con hasta 4 decimales |
+| `3` | Fecha | `AAAA-MM-DD`, sin hora |
+| `4` | Lista | `id` de una de sus opciones, que pueden ser hasta 50 |
+| `5` | Casilla | `true` o `false`; sin marcar equivale a vacía |
+| `6` | Persona | `id` de cualquier integrante del equipo o, en un proyecto personal, de su dueño |
+| `7` | Enlace | Dirección `http` o `https` |
+
+- Al crear o editar una tarea, `customFields` lleva `fieldId` y `value`. Al editar, los campos que no se envían conservan su valor, y `null` lo quita.
+- Un campo obligatorio se exige al crear la tarea, al cambiarla de proyecto y al editarla con `customFields`, no al cambiar su estatus. Una casilla no puede ser obligatoria.
+- En `PUT`, las opciones con `id` se conservan y las que faltan se eliminan junto con sus valores. Sin `options`, no cambian.
+- Al mover una tarea de proyecto, conserva los valores que tienen un campo del mismo nombre y tipo en el nuevo. Los demás se pierden, también los de sus subtareas.
+- Cuando alguien sale del equipo, se quita de los campos de sus tareas.
+
+Necesitan la migración `AddCustomFields`. Aplícala con la API detenida.
+
 ### Clave e identificador
 
 Cada proyecto tiene una clave corta, y sus tareas, un identificador formado con ella y un número consecutivo, por ejemplo `WEB-42`.
@@ -380,11 +407,12 @@ Al crear o editar una tarea, `assigneeIds` indica quiénes son sus responsables.
 
 ### Historial
 
-Cada edición guarda quién la hizo, cuándo, y el valor anterior y el nuevo de cada campo que cambió: título, descripción, estatus, prioridad, fecha límite, proyecto, lista, tarea principal, responsables, dependencias y vínculos. Lo puede consultar cualquier persona con acceso a la tarea.
+Cada edición guarda quién la hizo, cuándo, y el valor anterior y el nuevo de cada campo que cambió: título, descripción, estatus, prioridad, fecha límite, proyecto, lista, tarea principal, responsables, dependencias, vínculos y campos personalizados. Lo puede consultar cualquier persona con acceso a la tarea.
 
 - La respuesta trae hasta `pageSize` ediciones, de 1 a 100, y `nextCursor`, que se envía en `cursor` para pedir las anteriores.
 - Los valores se guardan como texto. Si después cambia el nombre de un proyecto o de una persona, el historial conserva el que tenía. La fecha límite llega en ISO 8601, y la prioridad, con su número.
-- También se guardan los cambios por eliminar un estatus o una lista, y los que recibe una subtarea al mover su tarea principal.
+- Los campos personalizados llegan en `customFieldName` y `customFieldType`, con el nombre que tenían.
+- También se guardan los cambios por eliminar un estatus, una lista, un campo personalizado o una de sus opciones, y los que recibe una subtarea al mover su tarea principal.
 - Al mover una tarea a otro equipo, los valores del equipo anterior llegan ocultos, con `oldValueHidden` o `newValueHidden`, a quien no pertenece a él.
 - El historial empieza con la migración `AddTaskTracking` y se elimina con la tarea.
 
@@ -423,7 +451,7 @@ Una tarea puede tener hasta 10 listas de verificación, con hasta 100 elementos 
 
 `PATCH /api/projects/{id}/status` recibe `status`: `1` activo, `2` archivado o `3` cerrado. Lo pueden cambiar los roles Admin y Member, de cualquiera a cualquiera.
 
-- Un proyecto archivado o cerrado es de solo lectura, con sus listas, estatus, tareas, comentarios, archivos, listas de verificación y vínculos. Al intentar cambiarlos, la API responde `403`. Seguir una tarea sí se permite.
+- Un proyecto archivado o cerrado es de solo lectura, con sus listas, estatus, campos personalizados, tareas, comentarios, archivos, listas de verificación y vínculos. Al intentar cambiarlos, la API responde `403`. Seguir una tarea sí se permite.
 - Sus tareas no aparecen en `GET /api/tasks` ni en las búsquedas para vincular, y no envían avisos de fechas. Se siguen viendo en `GET /api/projects/{id}/tasks`.
 - Una dependencia o un vínculo con una tarea de un proyecto activo se puede quitar desde esa otra tarea. Una tarea archivada sin terminar sigue bloqueando a las que la esperan.
 - `GET /api/projects` devuelve todos; `status` filtra por uno.
@@ -466,7 +494,7 @@ Quien crea una tarea, es su responsable o la comenta la sigue de forma automáti
 | `ping` | Nada; mantiene viva la conexión cada 25 segundos | Ninguno |
 | `task` | Una tarea se creó, cambió o se eliminó. Sin identificadores, pudieron ser varias | `taskId`, `parentTaskId`, `projectId` |
 | `comments`, `attachments`, `followers` | Cambiaron los comentarios, archivos o seguidores de una tarea | `taskId`, `parentTaskId`, `projectId` |
-| `project` | Cambió un proyecto, sus estatus o sus listas | `projectId` |
+| `project` | Cambió un proyecto, sus estatus, sus listas o sus campos personalizados | `projectId` |
 | `notifications` | Cambiaron las notificaciones propias | Ninguno |
 | `access` | La persona entró a un equipo, salió de él o cambió de rol | Ninguno |
 

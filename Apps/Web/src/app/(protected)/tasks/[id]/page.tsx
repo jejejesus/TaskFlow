@@ -17,7 +17,7 @@ import TaskDetail from "@/components/task-detail-page/task-detail";
 import TaskNotFound from "@/components/task-detail-page/task-not-found";
 import { getErrorMessage, isGuid } from "@/lib/api/action-result";
 import { ApiError } from "@/lib/api/helper";
-import { serverStatuses, serverTasks } from "@/lib/api/server";
+import { serverCustomFields, serverStatuses, serverTasks } from "@/lib/api/server";
 import { groupStatusOptions, toStatusOption } from "@/lib/api/statuses";
 import { getReadOnlyProjectIds, markReadOnlyTasks } from "@/lib/api/workspace";
 
@@ -31,11 +31,12 @@ async function TaskData({ params }: { params: Promise<{ id: string }> }) {
       getReadOnlyProjectIds(),
     ]);
     const [shownTask] = markReadOnlyTasks([task], readOnlyProjects);
-    const [statuses, subtasks] = await Promise.all([
+    const [statuses, subtasks, customFields] = await Promise.all([
       task.projectId
         ? serverStatuses.list(task.projectId).then((items) => items.map(toStatusOption))
         : groupStatusOptions,
       task.subtaskCount > 0 ? serverTasks.subtasks(id) : [],
+      task.projectId ? serverCustomFields.list(task.projectId) : [],
     ]);
     return (
       <TaskDetail
@@ -43,6 +44,7 @@ async function TaskData({ params }: { params: Promise<{ id: string }> }) {
         task={shownTask}
         subtasks={markReadOnlyTasks(subtasks, readOnlyProjects)}
         statuses={statuses}
+        customFields={customFields}
         followers={
           <Suspense fallback={shownTask.projectId && <FollowersLoading />}>
             <TaskFollowers task={shownTask} />

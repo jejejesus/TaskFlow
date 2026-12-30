@@ -1,4 +1,5 @@
-﻿using Services.Domain.Enums;
+﻿using Services.Application.DTOs.CustomFields;
+using Services.Domain.Enums;
 
 namespace Services.Application.DTOs.Tasks;
 
@@ -10,6 +11,7 @@ namespace Services.Application.DTOs.Tasks;
 /// <param name="CompletedSubtaskCount">Subtareas con un estatus del grupo terminado.</param>
 /// <param name="OpenBlockerCount">Tareas sin terminar a las que espera esta.</param>
 /// <param name="ChecklistItemCount">Elementos de todas sus listas de verificación.</param>
+/// <param name="CustomFields">Campos personalizados que tienen valor, en el orden del proyecto.</param>
 public sealed record TaskResponse(
     Guid Id,
     string? Identifier,
@@ -39,5 +41,6 @@ public sealed record TaskResponse(
     Guid CreatedById,
     string? CreatedByName,
     IReadOnlyList<TaskAssigneeResponse> Assignees,
+    IReadOnlyList<CustomFieldValueResponse> CustomFields,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);

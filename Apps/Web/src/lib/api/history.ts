@@ -1,3 +1,5 @@
+import type { CustomFieldType } from "./custom-fields";
+
 /** Datos de la tarea que guarda el historial. */
 export enum TaskField {
   Title = 1,
@@ -14,6 +16,7 @@ export enum TaskField {
   RelatedTo = 12,
   DuplicateOf = 13,
   DuplicatedBy = 14,
+  CustomField = 15,
 }
 
 export interface TaskFieldChangeResponse {
@@ -24,6 +27,9 @@ export interface TaskFieldChangeResponse {
   /** El valor es de un equipo al que la persona no pertenece, así que no llega. */
   oldValueHidden: boolean;
   newValueHidden: boolean;
+  /** Nombre que tenía el campo personalizado, y su tipo; null en los demás datos. */
+  customFieldName: string | null;
+  customFieldType: CustomFieldType | null;
 }
 
 /** Lo que una persona cambió en una misma edición. */

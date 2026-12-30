@@ -1,15 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
-import { es } from "react-day-picker/locale";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Calendar03Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { listProjectsForTask, saveTask } from "@/actions/tasks-actions";
+import DatePicker from "@/components/date-picker";
 import { StatusLabel } from "@/components/status-label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
-import { Calendar } from "@/components/ui/calendar";
 import {
   Drawer,
   DrawerClose,
@@ -25,9 +21,10 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
   FieldTitle,
 } from "@/components/ui/field";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -38,6 +35,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
+import { useCustomFields, useMovePreview } from "@/hooks/use-custom-fields";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useProjectAssignees } from "@/hooks/use-project-assignees";
 import { useOpenKey } from "@/hooks/use-open-key";
@@ -55,8 +53,11 @@ import {
   type TaskResponse,
 } from "@/lib/api/tasks";
 import { priorityLabels } from "@/lib/util/constants";
+import { parseDraft, toDraft, type FieldDraft } from "@/lib/util/custom-fields";
 import { getStatusWarning } from "@/lib/util/status-warning";
 import AssigneesField from "./assignees-field";
+import CustomFieldInput, { getFieldInputId } from "./custom-fields/custom-field-input";
+import LostFieldsAlert from "./custom-fields/lost-fields-alert";
 import MentionInput from "./mentions/mention-input";
 import MentionTextarea from "./mentions/mention-textarea";
 import StatusWarningPopover from "./status-warning-popover";
@@ -65,12 +66,6 @@ const NO_PROJECT = "none";
 const NO_LIST = "none";
 
 const priorityOptions = Object.entries(priorityLabels).map(([value, label]) => ({ value, label }));
-
-const dateFormat = new Intl.DateTimeFormat("es-MX", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
 
 /** Drawer para crear (`task` null) o editar una tarea. */
 export default function TaskFormDrawer({
@@ -180,9 +175,12 @@ function TaskForm({
   const [dueDate, setDueDate] = useState<Date | undefined>(
     task?.dueDate ? new Date(task.dueDate) : undefined,
   );
-  const [calendarOpen, setCalendarOpen] = useState(false);
   const [projects, setProjects] = useState<ProjectResponse[] | null>(null);
   const [projectsError, setProjectsError] = useState<string | null>(null);
+  // Solo los campos personalizados que se cambiaron aquí, por su id. Los demás no se envían.
+  const [fieldDrafts, setFieldDrafts] = useState<Record<string, FieldDraft>>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [fieldsKey, setFieldsKey] = useState(0);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -192,6 +190,9 @@ function TaskForm({
   useRealtimeEvents((event) => {
     if (task && !saving && event.type === "task" && event.taskId === task.id) {
       setChangedByOthers(true);
+    }
+    if (event.type === "project" && event.projectId === projectId) {
+      setFieldsKey((current) => current + 1);
     }
   });
 
@@ -257,15 +258,52 @@ function TaskForm({
   const shownAssignees =
     assignable?.members?.filter((member) => assigneeIds.includes(member.userId)) ?? null;
 
+  const { fields: customFields, error: fieldsError } = useCustomFields(
+    projectId === NO_PROJECT ? null : projectId,
+    fieldsKey,
+  );
+  const isMoving = task !== null && projectId !== (task.projectId ?? NO_PROJECT);
+  const mayLoseFields = isMoving && (task.customFields.length > 0 || task.subtaskCount > 0);
+  const move = useMovePreview(
+    mayLoseFields ? task.id : null,
+    projectId === NO_PROJECT ? null : projectId,
+  );
+  const savedFields = (isMoving ? move.preview?.customFields : task?.customFields) ?? [];
+  const shownFields = (customFields ?? []).map((field) => ({
+    field,
+    draft:
+      fieldDrafts[field.id] ??
+      toDraft(
+        field,
+        savedFields.find((value) => value.fieldId === field.id),
+      ),
+  }));
+
+  /** Marca los campos que no son válidos y lleva al primero. */
+  function validateFields() {
+    const errors: Record<string, string> = {};
+    for (const { field, draft } of shownFields) {
+      const parsed = parseDraft(field, draft);
+      if ("error" in parsed) errors[field.id] = parsed.error;
+    }
+    setFieldErrors(errors);
+
+    const invalid = shownFields.find(({ field }) => errors[field.id]);
+    if (invalid) document.getElementById(getFieldInputId(invalid.field))?.focus();
+    return !invalid;
+  }
+
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (saving) return;
+    if (saving || move.loading) return;
 
     if (!title.trim()) {
       setTitleError("El título es obligatorio.");
       document.getElementById("task-title")?.focus();
       return;
     }
+
+    if (!validateFields()) return;
 
     if (task && chosenStatus && shownStatus && getStatusWarning(task, shownStatus.group)) {
       setWarningOpen(true);
@@ -294,6 +332,12 @@ function TaskForm({
             (chosenAssignees ?? initialAssignees) && shownAssignees
               ? shownAssignees.map((member) => member.userId)
               : undefined,
+          customFields: customFields
+            ?.filter((field) => field.id in fieldDrafts)
+            .map((field) => {
+              const parsed = parseDraft(field, fieldDrafts[field.id]);
+              return { fieldId: field.id, value: "value" in parsed ? parsed.value : null };
+            }),
         },
         chosenStatus && shownStatus ? shownStatus.value : null,
       );
@@ -410,6 +454,13 @@ function TaskForm({
                 )}
               </Field>
 
+              {move.preview && <LostFieldsAlert fields={move.preview.lostFields} />}
+              {move.error && (
+                <FieldError>
+                  No se pudo revisar qué campos se conservan al mover la tarea. {move.error}
+                </FieldError>
+              )}
+
               {lists !== null && lists.length > 0 && (
                 <Field>
                   <FieldLabel htmlFor="task-list">Lista</FieldLabel>
@@ -524,49 +575,38 @@ function TaskForm({
 
           <Field>
             <FieldLabel htmlFor="task-due-date">Vencimiento</FieldLabel>
-            <ButtonGroup>
-              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                <PopoverTrigger
-                  id="task-due-date"
-                  disabled={saving}
-                  render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="flex-1 justify-start font-normal"
-                    />
-                  }
-                >
-                  <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} />
-                  {dueDate ? dateFormat.format(dueDate) : "Sin fecha límite"}
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    locale={es}
-                    selected={dueDate}
-                    defaultMonth={dueDate}
-                    onSelect={(date) => {
-                      setDueDate(date);
-                      setCalendarOpen(false);
-                    }}
-                  />
-                </PopoverContent>
-              </Popover>
-              {dueDate && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label="Quitar fecha límite"
-                  onClick={() => setDueDate(undefined)}
-                  disabled={saving}
-                >
-                  <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
-                </Button>
-              )}
-            </ButtonGroup>
+            <DatePicker
+              id="task-due-date"
+              value={dueDate}
+              onValueChange={setDueDate}
+              emptyLabel="Sin fecha límite"
+              clearLabel="Quitar fecha límite"
+              disabled={saving}
+            />
           </Field>
+
+          {shownFields.length > 0 && (
+            <FieldSet>
+              <FieldLegend>Campos del proyecto</FieldLegend>
+              {shownFields.map(({ field, draft }) => (
+                <CustomFieldInput
+                  key={field.id}
+                  field={field}
+                  draft={draft}
+                  onDraftChange={(next) => {
+                    setFieldDrafts((current) => ({ ...current, [field.id]: next }));
+                    setFieldErrors((current) => ({ ...current, [field.id]: "" }));
+                  }}
+                  people={assignable?.people ?? null}
+                  error={fieldErrors[field.id]}
+                  disabled={saving}
+                />
+              ))}
+            </FieldSet>
+          )}
+          {fieldsError && (
+            <FieldError>No se pudieron cargar los campos del proyecto. {fieldsError}</FieldError>
+          )}
         </FieldGroup>
       </div>
 
@@ -574,7 +614,7 @@ function TaskForm({
         <DrawerClose render={<Button type="button" variant="outline" disabled={saving} />}>
           Cancelar
         </DrawerClose>
-        <Button ref={submitRef} type="submit" disabled={saving}>
+        <Button ref={submitRef} type="submit" disabled={saving || move.loading}>
           {saving && <Spinner />}
           {saving
             ? "Guardando..."

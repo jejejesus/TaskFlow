@@ -1,6 +1,7 @@
 ﻿using Services.Application.DTOs;
 using Services.Application.DTOs.Activity;
 using Services.Application.DTOs.Checklists;
+using Services.Application.DTOs.CustomFields;
 using Services.Application.DTOs.Followers;
 using Services.Application.DTOs.Realtime;
 using Services.Application.DTOs.Tasks;
@@ -26,7 +27,8 @@ public sealed class TaskService(
     ITaskHistoryRepository? historyRepository = null,
     ITaskDependencyRepository? dependencyRepository = null,
     ITaskLinkRepository? linkRepository = null,
-    ITaskChecklistRepository? checklistRepository = null
+    ITaskChecklistRepository? checklistRepository = null,
+    ITaskCustomFieldService? customFieldService = null
 ) : ITaskService
 {
     public const int MaxSubtasksPerTask = 100;
@@ -153,6 +155,16 @@ public sealed class TaskService(
             cancellationToken));
 
         await taskRepository.AddAsync(task, cancellationToken);
+
+        await SaveCustomFieldsAsync(
+            new SaveCustomFields(
+                task,
+                teamId,
+                OwnerId: projectId is null ? task.OwnerId : userId,
+                request.CustomFields,
+                ProjectChanged: true,
+                Subtasks: []),
+            cancellationToken);
 
         await AddFollowersAsync(
             teamId,
@@ -447,8 +459,22 @@ public sealed class TaskService(
         var dependencies = task.SpaceId != previousSpaceId
             ? await DetachAsync(userId, snapshots, cancellationToken)
             : DetachedRelations.None;
+        var customFields = await SaveCustomFieldsAsync(
+            new SaveCustomFields(
+                task,
+                teamId,
+                ownerId,
+                request.CustomFields,
+                projectChanged,
+                Subtasks: projectChanged ? subtasks : []),
+            cancellationToken);
 
-        await RecordHistoryAsync(userId, snapshots, dependencies, cancellationToken);
+        await RecordHistoryAsync(
+            userId,
+            snapshots,
+            dependencies.Changes,
+            customFields,
+            cancellationToken);
 
         // Las tareas relacionadas muestran el título y el estatus de esta.
         var relatedTasks = dependencies.RelatedTasks
@@ -503,6 +529,16 @@ public sealed class TaskService(
     {
         return followerService?.AddAsync(teamId, followers, cancellationToken)
             ?? Task.CompletedTask;
+    }
+
+    /// <summary>Devuelve lo que cambió en cada tarea.</summary>
+    private async Task<ILookup<Guid, TaskFieldChange>?> SaveCustomFieldsAsync(
+        SaveCustomFields change,
+        CancellationToken cancellationToken)
+    {
+        return customFieldService is null
+            ? null
+            : await customFieldService.SaveAsync(change, cancellationToken);
     }
 
     private Task NotifyAssignedAsync(
@@ -713,7 +749,8 @@ public sealed class TaskService(
     private async Task RecordHistoryAsync(
         Guid userId,
         IReadOnlyDictionary<TaskItem, TaskSnapshot> snapshots,
-        DetachedRelations dependencies,
+        ILookup<Guid, TaskFieldChange> dependencies,
+        ILookup<Guid, TaskFieldChange>? customFields,
         CancellationToken cancellationToken)
     {
         if (historyRepository is null)
@@ -725,7 +762,7 @@ public sealed class TaskService(
             .Select(item => item.Value.CreateEntry(
                 item.Key,
                 userId,
-                dependencies.Changes[item.Key.Id]))
+                dependencies[item.Key.Id].Concat(customFields?[item.Key.Id] ?? [])))
             .OfType<TaskHistoryEntry>()
             .ToList();
 
@@ -818,7 +855,8 @@ public sealed class TaskService(
         await RecordHistoryAsync(
             userId,
             snapshots,
-            DetachedRelations.None,
+            DetachedRelations.None.Changes,
+            customFields: null,
             cancellationToken);
 
         return (task, await GetRelatedTasksAsync([taskId], cancellationToken));
@@ -1689,12 +1727,19 @@ public sealed class TaskService(
                     cancellationToken)
                 : new Dictionary<Guid, ChecklistCounts>();
 
+        var customFields = tasks.Count > 0 && customFieldService is not null
+            ? await customFieldService.GetAsync(
+                tasks.Select(task => task.Id).ToList(),
+                cancellationToken)
+            : new Dictionary<Guid, IReadOnlyList<CustomFieldValueResponse>>();
+
         return tasks
             .Select(task => MapToResponse(
                 task,
                 counts.GetValueOrDefault(task.Id),
                 openBlockers.GetValueOrDefault(task.Id),
-                checklistItems.GetValueOrDefault(task.Id)))
+                checklistItems.GetValueOrDefault(task.Id),
+                customFields.GetValueOrDefault(task.Id) ?? []))
             .ToList();
     }
 
@@ -1702,7 +1747,8 @@ public sealed class TaskService(
         TaskItem task,
         SubtaskCounts subtasks,
         int openBlockers,
-        ChecklistCounts checklistItems)
+        ChecklistCounts checklistItems,
+        IReadOnlyList<CustomFieldValueResponse> customFields)
     {
         return new TaskResponse(
             Id: task.Id,
@@ -1740,6 +1786,7 @@ public sealed class TaskService(
                     ProfilePhotoUrl: assignee.User?.ProfilePhotoUrl?.Value))
                 .OrderBy(assignee => assignee.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList(),
+            CustomFields: customFields,
             CreatedAt: task.CreatedAt,
             UpdatedAt: task.UpdatedAt
         );
