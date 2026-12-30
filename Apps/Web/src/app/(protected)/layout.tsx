@@ -1,4 +1,6 @@
 import NotificationsBell from "@/components/notifications-bell";
+import QuickCreateButton from "@/components/quick-create/quick-create-button";
+import { QuickCreateProvider } from "@/components/quick-create/quick-create-provider";
 import RealtimeConnection from "@/components/realtime/realtime-connection";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import TimeZoneSync from "@/components/time-zone-sync";
@@ -59,30 +61,33 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       >
         <AuthenticatedSidebar />
       </Suspense>
-      <SidebarInset className="min-w-0">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2 px-4">
-            <SidebarTrigger className="-ml-1" />
-            <Separator
-              orientation="vertical"
-              className="mr-2 data-vertical:h-4 data-vertical:self-auto"
-            />
-            <InputGroup className="w-full max-w-sm">
-              <InputGroupInput placeholder="Buscar..." />
-              <InputGroupAddon>
-                <HugeiconsIcon icon={Search01Icon} />
-              </InputGroupAddon>
-              {/*<InputGroupAddon align="inline-end">12 results</InputGroupAddon>*/}
-            </InputGroup>
-          </div>
+      <QuickCreateProvider>
+        <SidebarInset className="min-w-0">
+          <header className="flex h-16 shrink-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 px-4">
+              <SidebarTrigger className="-ml-1" />
+              <Separator
+                orientation="vertical"
+                className="mr-2 data-vertical:h-4 data-vertical:self-auto"
+              />
+              <InputGroup className="w-full max-w-sm">
+                <InputGroupInput placeholder="Buscar..." />
+                <InputGroupAddon>
+                  <HugeiconsIcon icon={Search01Icon} />
+                </InputGroupAddon>
+                {/*<InputGroupAddon align="inline-end">12 results</InputGroupAddon>*/}
+              </InputGroup>
+            </div>
 
-          <Suspense fallback={<NotificationsBell loading />}>
-            <UnreadBell />
-          </Suspense>
-        </header>
+            <QuickCreateButton />
+            <Suspense fallback={<NotificationsBell loading />}>
+              <UnreadBell />
+            </Suspense>
+          </header>
 
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0">{children}</div>
-      </SidebarInset>
+          <div className="flex flex-1 flex-col gap-4 p-4 pt-0">{children}</div>
+        </SidebarInset>
+      </QuickCreateProvider>
     </SidebarProvider>
   );
 }
