@@ -11,13 +11,19 @@ public sealed class TaskFieldChangeConfiguration
     {
         builder.ToTable("TaskHistoryChanges");
 
-        builder.HasKey(change => new
-        {
-            change.EntryId,
-            change.Field
-        });
+        // Una edición puede cambiar varios campos personalizados, así que Field se puede repetir.
+        builder.HasKey(change => change.Id);
+
+        builder.Property(change => change.Id)
+            .ValueGeneratedNever();
 
         builder.Property(change => change.Field)
             .HasConversion<int>();
+
+        builder.Property(change => change.CustomFieldName)
+            .HasMaxLength(CustomField.MaxNameLength);
+
+        builder.Property(change => change.CustomFieldType)
+            .HasConversion<int?>();
     }
 }

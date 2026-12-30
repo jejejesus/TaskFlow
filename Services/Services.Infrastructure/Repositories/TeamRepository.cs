@@ -123,7 +123,7 @@ public sealed class TeamRepository(
         return await SaveMembershipAsync(
             membership,
             unassign: !membership.CanBeAssigned,
-            unfollow: false,
+            leaves: false,
             cancellationToken);
     }
 
@@ -136,18 +136,18 @@ public sealed class TeamRepository(
         return await SaveMembershipAsync(
             membership,
             unassign: true,
-            unfollow: true,
+            leaves: true,
             cancellationToken);
     }
 
     /// <summary>
-    /// La membresía se guarda primero: si alguien está asignando a esta persona o la está haciendo
-    /// seguidora, se espera a que termine y eso también se quita.
+    /// La membresía se guarda primero: si alguien está asignando a esta persona, haciéndola
+    /// seguidora o eligiéndola en un campo, se espera a que termine y eso también se quita.
     /// </summary>
     private async Task<int> SaveMembershipAsync(
         TeamMembership membership,
         bool unassign,
-        bool unfollow,
+        bool leaves,
         CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database
@@ -164,13 +164,21 @@ public sealed class TeamRepository(
                 .ExecuteDeleteAsync(cancellationToken)
             : 0;
 
-        if (unfollow)
+        if (leaves)
         {
             await dbContext.TaskFollowers
                 .Where(follower => follower.UserId == membership.UserId
                     && dbContext.Tasks.Any(
                         task => task.Id == follower.TaskId
                             && task.Project!.TeamId == membership.TeamId))
+                .ExecuteDeleteAsync(cancellationToken);
+
+            // Los campos de tipo persona solo aceptan a integrantes.
+            await dbContext.CustomFieldValues
+                .Where(value => value.UserId == membership.UserId
+                    && dbContext.Projects.Any(
+                        project => project.Id == value.Field.ProjectId
+                            && project.TeamId == membership.TeamId))
                 .ExecuteDeleteAsync(cancellationToken);
         }
 

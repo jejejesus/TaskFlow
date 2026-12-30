@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import CustomFieldValueText from "@/components/custom-field-value";
 import LocalDateTime from "@/components/local-datetime";
 import StatusWarningPopover from "@/components/my-tasks-page/status-warning-popover";
 import { StatusLabel, TaskStatusBadge } from "@/components/status-label";
@@ -15,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CustomFieldType, type CustomFieldResponse } from "@/lib/api/custom-fields";
 import { getTaskStatus, type StatusOption } from "@/lib/api/statuses";
 import type { TaskResponse } from "@/lib/api/tasks";
 import { DEFAULT_PROJECT_COLOR, priorityLabels, priorityStyles } from "@/lib/util/constants";
@@ -24,11 +26,14 @@ import TaskProperty from "./task-property";
 export default function TaskProperties({
   task,
   statuses,
+  customFields,
   followers,
   onStatusChange,
 }: {
   task: TaskResponse;
   statuses: StatusOption[];
+  /** Campos personalizados del proyecto, también los que la tarea no tiene. */
+  customFields: CustomFieldResponse[];
   /** Dato de los seguidores, que se carga aparte. */
   followers: ReactNode;
   onStatusChange: (status: StatusOption) => void;
@@ -157,6 +162,20 @@ export default function TaskProperties({
           </Link>
         </TaskProperty>
       )}
+      {customFields.map((field) => {
+        const value = task.customFields.find((item) => item.fieldId === field.id);
+        return (
+          <TaskProperty key={field.id} label={field.name}>
+            {value ? (
+              <CustomFieldValueText {...value} />
+            ) : field.type === CustomFieldType.Checkbox ? (
+              "No"
+            ) : (
+              <span className="text-muted-foreground">Sin valor</span>
+            )}
+          </TaskProperty>
+        );
+      })}
       <TaskProperty label="Creada por">
         <span className="min-w-0 wrap-anywhere">{task.createdByName ?? "Usuario"}</span>
       </TaskProperty>

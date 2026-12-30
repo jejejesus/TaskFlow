@@ -6,7 +6,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
-import Image from "next/image";
 
 /** Botón con `children` que abre la imagen en grande. */
 export default function ImageViewer({
@@ -48,7 +47,7 @@ export default function ImageViewer({
               <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
             </Dialog.Close>
           </div>
-          <Image
+          <img
             src={src}
             alt={name}
             className="mx-auto max-h-[calc(100dvh-5rem)] min-h-0 max-w-full rounded-md bg-popover object-contain"

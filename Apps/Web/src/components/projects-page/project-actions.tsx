@@ -13,6 +13,7 @@ import {
   KanbanIcon,
   LeftToRightListBulletIcon,
   MoreVerticalIcon,
+  TextIcon,
 } from "@hugeicons/core-free-icons";
 import { changeProjectStatus, deleteProject } from "@/actions/projects-actions";
 import ConfirmPopover from "@/components/confirm-popover";
@@ -44,6 +45,7 @@ export default function ProjectActions({
   onEdit,
   onConfigureStatuses,
   onManageLists,
+  onConfigureFields,
   onStatusChanged,
   onDeleted,
   trigger = <Button variant="ghost" size="icon" className="size-8" />,
@@ -59,6 +61,8 @@ export default function ProjectActions({
   onConfigureStatuses?: () => void;
   /** Sin él, no se ofrece administrar las listas. */
   onManageLists?: () => void;
+  /** Sin él, no se ofrece configurar los campos personalizados. */
+  onConfigureFields?: () => void;
   /** Se archivó, se cerró o se reactivó. */
   onStatusChanged: () => void;
   onDeleted: () => void;
@@ -161,6 +165,12 @@ export default function ProjectActions({
                 <DropdownMenuItem onClick={onManageLists}>
                   <HugeiconsIcon icon={LeftToRightListBulletIcon} />
                   Administrar listas
+                </DropdownMenuItem>
+              )}
+              {onConfigureFields && (
+                <DropdownMenuItem onClick={onConfigureFields}>
+                  <HugeiconsIcon icon={TextIcon} />
+                  Configurar campos
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />

@@ -117,7 +117,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 - [ ] Etiquetas.
 - [ ] Tipos de tarea: tarea, error, historia, épica e hito.
 - [ ] Estimación de tiempo y puntos.
-- [ ] Campos personalizados: texto, número, fecha, lista, casilla, persona y enlace.
+- [x] Campos personalizados: texto, número, fecha, lista, casilla, persona y enlace.
 
 ### Relaciones
 

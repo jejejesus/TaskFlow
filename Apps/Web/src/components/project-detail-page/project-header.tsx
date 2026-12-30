@@ -12,6 +12,7 @@ export default function ProjectHeader({
   onEdit,
   onConfigureStatuses,
   onManageLists,
+  onConfigureFields,
   onStatusChanged,
   onDeleted,
 }: {
@@ -19,6 +20,7 @@ export default function ProjectHeader({
   onEdit: () => void;
   onConfigureStatuses: () => void;
   onManageLists: () => void;
+  onConfigureFields: () => void;
   onStatusChanged: () => void;
   onDeleted: () => void;
 }) {
@@ -44,6 +46,7 @@ export default function ProjectHeader({
           onEdit={onEdit}
           onConfigureStatuses={project.canConfigure ? onConfigureStatuses : undefined}
           onManageLists={onManageLists}
+          onConfigureFields={project.canConfigure ? onConfigureFields : undefined}
           onStatusChanged={onStatusChanged}
           onDeleted={onDeleted}
         />

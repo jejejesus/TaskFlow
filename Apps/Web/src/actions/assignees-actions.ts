@@ -1,10 +1,21 @@
 "use server";
 
 import { isGuid, toResult, type ActionResult } from "@/lib/api/action-result";
-import type { ProjectAssignees } from "@/lib/api/assignees";
+import type { AssignableMember, ProjectAssignees } from "@/lib/api/assignees";
 import { serverProjects, serverTeams } from "@/lib/api/server";
-import { canBeAssigned } from "@/lib/api/teams";
+import { canBeAssigned, type TeamMemberResponse } from "@/lib/api/teams";
 import { getUser } from "@/lib/api/users";
+
+function toMember(
+  person: Pick<TeamMemberResponse, "userId" | "fullName" | "email" | "profilePhotoUrl">,
+): AssignableMember {
+  return {
+    userId: person.userId,
+    name: person.fullName?.trim() || person.email,
+    email: person.email,
+    profilePhotoUrl: person.profilePhotoUrl,
+  };
+}
 
 /** Personas asignables en las tareas de un proyecto. */
 export async function listProjectAssignees(
@@ -17,13 +28,8 @@ export async function listProjectAssignees(
     const members = project.teamId ? await serverTeams.members(project.teamId) : null;
     return {
       currentUserId: me.id,
-      members:
-        members?.filter(canBeAssigned).map((member) => ({
-          userId: member.userId,
-          name: member.fullName?.trim() || member.email,
-          email: member.email,
-          profilePhotoUrl: member.profilePhotoUrl,
-        })) ?? null,
+      members: members?.filter(canBeAssigned).map(toMember) ?? null,
+      people: members?.map(toMember) ?? [toMember({ ...me, userId: me.id })],
     };
   });
 }

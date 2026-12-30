@@ -25,5 +25,8 @@ public enum TaskField
     DuplicateOf = 13,
 
     /// <summary>Sus duplicadas.</summary>
-    DuplicatedBy = 14
+    DuplicatedBy = 14,
+
+    /// <summary>Un campo personalizado del proyecto. El cambio lleva su nombre y su tipo.</summary>
+    CustomField = 15
 }

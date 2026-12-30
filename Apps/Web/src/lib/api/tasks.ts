@@ -1,4 +1,5 @@
 import { isGuid } from "./action-result";
+import type { CustomFieldValue, CustomFieldValueRequest } from "./custom-fields";
 import type { ListFilterValue } from "./lists";
 import type { ProjectLifecycleStatus } from "./projects";
 
@@ -89,6 +90,8 @@ export interface TaskResponse {
   createdByName: string | null;
   /** Por nombre. En las tareas personales es su dueño. */
   assignees: TaskAssigneeResponse[];
+  /** Campos personalizados que tienen valor, en el orden del proyecto. */
+  customFields: CustomFieldValue[];
   createdAt: string;
   updatedAt: string;
   /** Lo agrega la web cuando el rol en el equipo o el estado del proyecto no permiten modificarla. */
@@ -110,6 +113,8 @@ export interface CreateTaskRequest {
   statusId?: string;
   /** Sin ella, la API conserva a los responsables o usa los predeterminados. */
   assigneeIds?: string[];
+  /** Los obligatorios no pueden faltar. */
+  customFields?: CustomFieldValueRequest[];
 }
 
 export interface UpdateTaskRequest {
@@ -127,6 +132,8 @@ export interface UpdateTaskRequest {
   statusId?: string;
   /** Sin ella, la API conserva a los responsables o usa los predeterminados. */
   assigneeIds?: string[];
+  /** Los que no se envían conservan su valor. Sin la lista, no se piden los obligatorios. */
+  customFields?: CustomFieldValueRequest[];
 }
 
 /** Tarea que puede tener subtareas. */

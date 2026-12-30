@@ -99,6 +99,7 @@ export default function TaskActions({
       listId: task.parentTaskId ? null : task.listId,
       parentTaskId: task.parentTaskId,
       assigneeIds: task.assignees.map((assignee) => assignee.userId),
+      customFields: task.customFields.map(({ fieldId, value }) => ({ fieldId, value })),
     });
     copy.current = result.ok ? result.data : null;
     return result;

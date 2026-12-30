@@ -7,6 +7,7 @@ import ProjectFormDrawer from "@/components/projects-page/project-form-drawer";
 import { useRealtimeRefresh } from "@/hooks/use-realtime";
 import type { ProjectResponse, ProjectSummaryResponse } from "@/lib/api/projects";
 import { affectsTasks } from "@/lib/realtime";
+import FieldsDrawer from "./fields/fields-drawer";
 import ListsDrawer from "./lists/lists-drawer";
 import ProjectHeader from "./project-header";
 import StatusesDrawer from "./statuses/statuses-drawer";
@@ -24,7 +25,8 @@ export default function ProjectDetail({
   const [formOpen, setFormOpen] = useState(false);
   const [statusesOpen, setStatusesOpen] = useState(false);
   const [listsOpen, setListsOpen] = useState(false);
-  // Al incrementarse, las tareas se vuelven a pedir con los nuevos estatus, listas o clave.
+  const [fieldsOpen, setFieldsOpen] = useState(false);
+  // Al incrementarse, las tareas se vuelven a pedir con los nuevos estatus, listas, campos o clave.
   const [settingsKey, setSettingsKey] = useState(0);
 
   useRealtimeRefresh((event) => affectsTasks(event, project.id));
@@ -53,6 +55,7 @@ export default function ProjectDetail({
         onEdit={() => setFormOpen(true)}
         onConfigureStatuses={() => setStatusesOpen(true)}
         onManageLists={() => setListsOpen(true)}
+        onConfigureFields={() => setFieldsOpen(true)}
         onStatusChanged={handleSettingsChanged}
         onDeleted={leave}
       />
@@ -69,6 +72,14 @@ export default function ProjectDetail({
           projectId={project.id}
           open={statusesOpen}
           onOpenChange={setStatusesOpen}
+          onChanged={handleSettingsChanged}
+        />
+      )}
+      {project.canConfigure && (
+        <FieldsDrawer
+          projectId={project.id}
+          open={fieldsOpen}
+          onOpenChange={setFieldsOpen}
           onChanged={handleSettingsChanged}
         />
       )}

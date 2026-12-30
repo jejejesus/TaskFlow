@@ -20,6 +20,12 @@ import type {
   ProjectListResponse,
   UpdateProjectListRequest,
 } from "./lists";
+import type {
+  CreateCustomFieldRequest,
+  CustomFieldResponse,
+  TaskMovePreview,
+  UpdateCustomFieldRequest,
+} from "./custom-fields";
 import {
   buildNotificationsQuery,
   type GetNotificationsQuery,
@@ -117,6 +123,11 @@ export const serverTasks = {
   },
   subtasks(id: string) {
     return serverApiFetch<TaskResponse[]>(`/tasks/${encodeURIComponent(id)}/subtasks`);
+  },
+  /** Con `projectId` null, la tarea quedaría sin proyecto. */
+  movePreview(id: string, projectId: string | null) {
+    const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : "";
+    return serverApiFetch<TaskMovePreview>(`/tasks/${encodeURIComponent(id)}/move-preview${query}`);
   },
   forProject(id: string, query: GetTasksQuery = {}) {
     return serverApiFetch<PagedResponse<TaskResponse>>(
@@ -380,6 +391,33 @@ export const serverProjects = {
     return serverApiFetch<void>(`/projects/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
 };
+
+export const serverCustomFields = {
+  list(projectId: string) {
+    return serverApiFetch<CustomFieldResponse[]>(fieldsPath(projectId));
+  },
+  create(projectId: string, request: CreateCustomFieldRequest) {
+    return serverApiFetch<CustomFieldResponse>(fieldsPath(projectId), {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  },
+  update(projectId: string, id: string, request: UpdateCustomFieldRequest) {
+    return serverApiFetch<CustomFieldResponse>(
+      `${fieldsPath(projectId)}/${encodeURIComponent(id)}`,
+      { method: "PUT", body: JSON.stringify(request) },
+    );
+  },
+  remove(projectId: string, id: string) {
+    return serverApiFetch<void>(`${fieldsPath(projectId)}/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+};
+
+function fieldsPath(projectId: string) {
+  return `/projects/${encodeURIComponent(projectId)}/fields`;
+}
 
 export const serverStatuses = {
   list(projectId: string) {
