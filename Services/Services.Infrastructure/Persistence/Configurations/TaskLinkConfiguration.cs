@@ -30,6 +30,10 @@ public sealed class TaskLinkConfiguration
 
         builder.HasIndex(link => link.OtherTaskId);
 
+        // No se ve mientras una de las dos tareas esté en la papelera.
+        builder.HasQueryFilter(link => link.Task!.DeletedAt == null
+            && link.OtherTask!.DeletedAt == null);
+
         builder.HasOne(link => link.Task)
             .WithMany()
             .HasForeignKey(link => link.TaskId)

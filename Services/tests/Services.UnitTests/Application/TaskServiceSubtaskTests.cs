@@ -179,7 +179,7 @@ public class TaskServiceSubtaskTests
 
         await sut.DeleteAsync(_userId, parent.Id);
 
-        Assert.Empty(_repository.Tasks);
+        Assert.All(_repository.Tasks, task => Assert.True(task.IsInTrash));
         Assert.Equal("Eliminó la tarea 'T' y sus 2 subtareas.", Assert.Single(activity.Events).Message);
     }
 

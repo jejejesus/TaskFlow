@@ -152,7 +152,8 @@ public class TaskLinkServiceTests
                 linkRepository: _links)
             .DeleteAsync(_userId, a);
 
-        Assert.Empty(_links.Links);
+        Assert.Single(_links.Links);
+        Assert.Empty(await _sut.GetAsync(_userId, b));
         var entry = Assert.Single(_history.Entries);
         var change = Assert.Single(entry.Changes);
         Assert.Equal(

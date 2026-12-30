@@ -16,6 +16,7 @@ import {
   TextIcon,
 } from "@hugeicons/core-free-icons";
 import { changeProjectStatus, deleteProject } from "@/actions/projects-actions";
+import { countProjectTrash } from "@/actions/trash-actions";
 import ConfirmPopover from "@/components/confirm-popover";
 import { Button } from "@/components/ui/button";
 import {
@@ -74,10 +75,20 @@ export default function ProjectActions({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [confirmation, setConfirmation] = useState<Confirmation>("delete");
   const [confirmOpen, setConfirmOpen] = useState(false);
+  /** Tareas en la papelera; null mientras se cuentan. */
+  const [trashCount, setTrashCount] = useState<number | null>(null);
 
   function askConfirmation(next: Confirmation) {
     setConfirmation(next);
     setConfirmOpen(true);
+    if (next === "delete") void loadTrashCount();
+  }
+
+  // Si falla, la API rechaza la eliminación cuando hay tareas en la papelera.
+  async function loadTrashCount() {
+    setTrashCount(null);
+    const result = await countProjectTrash(project.id).catch(() => null);
+    setTrashCount(result?.ok ? result.data : 0);
   }
 
   function changeStatus(
@@ -117,9 +128,11 @@ export default function ProjectActions({
     },
     delete: {
       title: "¿Eliminar proyecto?",
-      description: `"${project.name}" se eliminará de manera permanente.`,
+      description:
+        `"${project.name}" se eliminará de manera permanente` + describeTrash(trashCount ?? 0),
       confirmLabel: "Eliminar",
-      onConfirm: () => deleteProject(project.id),
+      confirmDisabled: trashCount === null,
+      onConfirm: () => deleteProject(project.id, Boolean(trashCount)),
       onConfirmed: () => {
         toast.add({ title: "Proyecto eliminado", description: project.name, type: "success" });
         onDeleted();
@@ -216,4 +229,10 @@ export default function ProjectActions({
       />
     </>
   );
+}
+
+function describeTrash(count: number) {
+  if (count === 0) return ".";
+  if (count === 1) return ", junto con la tarea que está en la papelera.";
+  return `, junto con las ${count} tareas que están en la papelera.`;
 }

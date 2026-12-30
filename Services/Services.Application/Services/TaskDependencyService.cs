@@ -27,7 +27,7 @@ public sealed class TaskDependencyService(
 
         var dependencies = await dependencyRepository.GetByTaskIdsAsync(
             [taskId],
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         return dependencies
             .Select(dependency => MapToResponse(dependency, taskId))
@@ -109,7 +109,7 @@ public sealed class TaskDependencyService(
 
         var current = await dependencyRepository.GetByTaskIdsAsync(
             [task.Id, other.Id],
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         if (current.Any(item => item.BlockingTaskId == blocking.Id
             && item.BlockedTaskId == blocked.Id))
@@ -129,14 +129,17 @@ public sealed class TaskDependencyService(
             }
         }
 
-        var path = await dependencyRepository.FindPathAsync(
+        while (await dependencyRepository.FindPathAsync(
             blocked.Id,
             blocking.Id,
-            cancellationToken);
-
-        if (path.Count > 0)
+            cancellationToken) is { Count: > 0 } path)
         {
-            throw new ValidationException(DescribeCycle(path));
+            if (!path.Any(item => item.IsInTrash))
+            {
+                throw new ValidationException(DescribeCycle(path));
+            }
+
+            await RemoveFromTrashAsync(userId, path, cancellationToken);
         }
 
         var dependency = TaskDependency.Create(blocking, blocked);
@@ -145,6 +148,31 @@ public sealed class TaskDependencyService(
         await RecordAsync(userId, dependency, added: true, cancellationToken);
 
         return dependency;
+    }
+
+    /// <summary>
+    /// Quita las dependencias del camino que tienen una tarea en la papelera: nadie las ve ni las
+    /// puede quitar, y al restaurar la tarea se formaría el ciclo.
+    /// </summary>
+    private async Task RemoveFromTrashAsync(
+        Guid userId,
+        IReadOnlyList<TaskItem> path,
+        CancellationToken cancellationToken)
+    {
+        var steps = path.Zip(path.Skip(1), (first, second) => (first.Id, second.Id)).ToHashSet();
+        var hidden = (await dependencyRepository.GetByTaskIdsAsync(
+                path.Where(item => item.IsInTrash).Select(item => item.Id).ToList(),
+                includeTrash: true,
+                cancellationToken))
+            .Where(item => steps.Contains((item.BlockingTaskId, item.BlockedTaskId)))
+            .ToList();
+
+        foreach (var dependency in hidden)
+        {
+            await RecordAsync(userId, dependency, added: false, cancellationToken);
+        }
+
+        await dependencyRepository.RemoveAsync(hidden, cancellationToken);
     }
 
     public async Task RemoveAsync(
@@ -161,7 +189,7 @@ public sealed class TaskDependencyService(
 
                 var dependencies = await dependencyRepository.GetByTaskIdsAsync(
                     [taskId],
-                    cancellationToken);
+                    cancellationToken: cancellationToken);
                 var dependency = dependencies.FirstOrDefault(item => item.Id == dependencyId)
                     ?? throw new KeyNotFoundException("La dependencia no existe.");
 
@@ -206,7 +234,10 @@ public sealed class TaskDependencyService(
         return await GetTaskAsync(userId, taskId, cancellationToken);
     }
 
-    /// <summary>La dependencia queda en el historial de las dos tareas.</summary>
+    /// <summary>
+    /// La dependencia queda en el historial de las dos tareas, salvo en el de la que ya no la veía
+    /// porque la otra está en la papelera.
+    /// </summary>
     private Task RecordAsync(
         Guid userId,
         TaskDependency dependency,
@@ -217,12 +248,15 @@ public sealed class TaskDependencyService(
         var blocked = dependency.BlockedTask!;
 
         return historyRepository.AddAsync(
-            [
-                RelatedTasks.CreateHistoryEntry(
-                    userId, blocked, TaskField.WaitsFor, blocking, added),
-                RelatedTasks.CreateHistoryEntry(
-                    userId, blocking, TaskField.Blocks, blocked, added)
-            ],
+            new[]
+            {
+                (Task: blocked, Field: TaskField.WaitsFor, Other: blocking),
+                (Task: blocking, Field: TaskField.Blocks, Other: blocked)
+            }
+                .Where(item => !item.Other.IsInTrash)
+                .Select(item => RelatedTasks.CreateHistoryEntry(
+                    userId, item.Task, item.Field, item.Other, added))
+                .ToList(),
             cancellationToken);
     }
 

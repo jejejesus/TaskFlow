@@ -27,6 +27,10 @@ public sealed class TaskDependencyConfiguration
 
         builder.HasIndex(dependency => dependency.BlockingTaskId);
 
+        // No se ve mientras una de las dos tareas esté en la papelera.
+        builder.HasQueryFilter(dependency => dependency.BlockingTask!.DeletedAt == null
+            && dependency.BlockedTask!.DeletedAt == null);
+
         builder.HasOne(dependency => dependency.BlockingTask)
             .WithMany()
             .HasForeignKey(dependency => dependency.BlockingTaskId)

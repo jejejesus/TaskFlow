@@ -21,7 +21,7 @@ public sealed class FakeProjectStatusRepository : IProjectStatusRepository
 
     public Task<IReadOnlyDictionary<Guid, int>> GetTaskCountsAsync(Guid projectId, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyDictionary<Guid, int>>(Tasks
-            .Where(task => task.ProjectId == projectId && task.StatusId != null)
+            .Where(task => !task.IsInTrash && task.ProjectId == projectId && task.StatusId != null)
             .GroupBy(task => task.StatusId!.Value)
             .ToDictionary(group => group.Key, group => group.Count()));
 

@@ -43,6 +43,17 @@ public sealed class FakeProjectRepository : IProjectRepository
     public Task<bool> HasTasksAsync(Guid projectId, CancellationToken cancellationToken = default)
         => Task.FromResult(HasTasks);
 
+    public int TasksInTrash { get; set; }
+
+    public Task<int> CountTasksInTrashAsync(Guid projectId, CancellationToken cancellationToken = default)
+        => Task.FromResult(TasksInTrash);
+
+    public Task DeleteTasksInTrashAsync(Guid projectId, CancellationToken cancellationToken = default)
+    {
+        TasksInTrash = 0;
+        return Task.CompletedTask;
+    }
+
     public Task UpdateAsync(Project project, CancellationToken cancellationToken = default)
     {
         Keys[(project.SpaceId, project.Key.Value)] = project.Id;

@@ -20,6 +20,8 @@ export enum AuditAction {
   CommentDeleted = 17,
   AttachmentDeleted = 18,
   ProjectStatusChanged = 19,
+  TaskRestored = 20,
+  TaskPermanentlyDeleted = 21,
 }
 
 export interface AuditLogResponse {

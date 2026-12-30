@@ -46,6 +46,8 @@ public sealed class UserMentionConfiguration
 
         builder.HasIndex(mention => mention.MentionedUserId);
 
+        builder.HasQueryFilter(mention => mention.Task!.DeletedAt == null);
+
         builder.HasOne(mention => mention.Task)
             .WithMany()
             .HasForeignKey(mention => mention.TaskId)

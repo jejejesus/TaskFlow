@@ -22,9 +22,11 @@ public sealed class TaskDependencyRepository(
 
     public async Task<IReadOnlyList<TaskDependency>> GetByTaskIdsAsync(
         IReadOnlyCollection<Guid> taskIds,
+        bool includeTrash = false,
         CancellationToken cancellationToken = default)
     {
         return await dbContext.TaskDependencies
+            .IncludeTrash(includeTrash)
             .Include(dependency => dependency.BlockingTask!.Project)
             .Include(dependency => dependency.BlockingTask!.ProjectStatus)
             .Include(dependency => dependency.BlockingTask!.ParentTask)
@@ -65,6 +67,7 @@ public sealed class TaskDependencyRepository(
         while (current.Count > 0 && !previous.ContainsKey(toTaskId))
         {
             var links = await dbContext.TaskDependencies
+                .IgnoreQueryFilters()
                 .Where(dependency => current.Contains(dependency.BlockingTaskId))
                 .Select(dependency => new
                 {
@@ -92,6 +95,7 @@ public sealed class TaskDependencyRepository(
         }
 
         var tasks = await dbContext.Tasks
+            .IgnoreQueryFilters()
             .Include(task => task.Project)
             .Where(task => path.Contains(task.Id))
             .ToDictionaryAsync(task => task.Id, cancellationToken);

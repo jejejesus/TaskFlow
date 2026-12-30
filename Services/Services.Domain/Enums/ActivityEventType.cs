@@ -23,5 +23,7 @@ public enum ActivityEventType
     TaskAssigneesChanged = 19,
     TaskCommented = 20,
     TaskAttachmentAdded = 21,
-    ProjectStatusChanged = 22
+    ProjectStatusChanged = 22,
+    TaskRestored = 23,
+    TaskPermanentlyDeleted = 24
 }

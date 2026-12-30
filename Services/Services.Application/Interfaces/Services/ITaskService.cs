@@ -37,6 +37,7 @@ public interface ITaskService
         ChangeTaskStatusRequest request,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Mueve la tarea y sus subtareas a la papelera.</summary>
     Task DeleteAsync(
         Guid userId,
         Guid taskId,

@@ -11,9 +11,18 @@ public sealed class TaskItemConfiguration
     public void Configure(EntityTypeBuilder<TaskItem> builder)
     {
         // Impide que una versión anterior de la API guarde tareas sin número.
-        builder.ToTable("Tasks", table => table.HasCheckConstraint(
-            "CK_Tasks_Number",
-            """("ProjectId" IS NULL) = ("Number" IS NULL)"""));
+        builder.ToTable("Tasks", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_Tasks_Number",
+                """("ProjectId" IS NULL) = ("Number" IS NULL)""");
+            table.HasCheckConstraint(
+                "CK_Tasks_Trash",
+                """("DeletedAt" IS NULL) = ("DeletedById" IS NULL) AND ("DeletedAt" IS NOT NULL OR NOT "DeletedWithParent")""");
+        });
+
+        // Ninguna consulta ve las tareas de la papelera, salvo con IgnoreQueryFilters.
+        builder.HasQueryFilter(task => task.DeletedAt == null);
 
         builder.HasKey(task => task.Id);
 
@@ -63,6 +72,11 @@ public sealed class TaskItemConfiguration
         builder.Ignore(task => task.OwnerId);
         builder.Ignore(task => task.SpaceId);
         builder.Ignore(task => task.Identifier);
+        builder.Ignore(task => task.IsInTrash);
+
+        // Con valor predeterminado, para que una versión anterior de la API pueda crear tareas.
+        builder.Property(task => task.DeletedWithParent)
+            .HasDefaultValue(false);
 
         builder.Property(task => task.CreatedAt)
             .IsRequired();
@@ -76,6 +90,16 @@ public sealed class TaskItemConfiguration
             task.UserId,
             task.Status
         });
+
+        builder.HasIndex(task => task.DeletedAt)
+            .HasFilter("""
+                "DeletedAt" IS NOT NULL
+                """);
+
+        builder.HasOne(task => task.DeletedBy)
+            .WithMany()
+            .HasForeignKey(task => task.DeletedById)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(task => task.Project)
             .WithMany(project => project.Tasks)

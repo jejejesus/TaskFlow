@@ -18,6 +18,7 @@ import type { ProjectResponse } from "@/lib/api/projects";
 import type { Workspace } from "@/lib/api/teams";
 import {
   CheckListIcon,
+  Delete02Icon,
   Activity01Icon,
   Notification01Icon,
   DashboardSpeed01Icon,
@@ -61,6 +62,11 @@ const data = {
       title: "Notificaciones",
       url: "/notifications",
       icon: Notification01Icon,
+    },
+    {
+      title: "Papelera",
+      url: "/trash",
+      icon: Delete02Icon,
     },
   ],
 };

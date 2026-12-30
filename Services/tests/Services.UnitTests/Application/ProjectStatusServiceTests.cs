@@ -203,6 +203,20 @@ public class ProjectStatusServiceTests
     }
 
     [Fact]
+    public async Task DeleteAsync_moves_the_tasks_in_the_trash_without_a_target()
+    {
+        var project = AddProject();
+        var active = Of(project, TaskCurrentStatus.InProgress);
+        var task = AddTask(project, active);
+        task.MoveToTrash(_userId, DateTimeOffset.UtcNow, []);
+
+        await _sut.DeleteAsync(_userId, project.Id, active.Id, null);
+
+        Assert.Equal(Of(project, TaskCurrentStatus.Todo).Id, task.StatusId);
+        Assert.Equal(task.Id, Assert.Single(_history.Entries).TaskId);
+    }
+
+    [Fact]
     public async Task DeleteAsync_renumbers_the_group()
     {
         var project = AddProject();

@@ -14,10 +14,11 @@ import TaskHistory from "@/components/task-detail-page/history/task-history";
 import TaskLinks from "@/components/task-detail-page/links/task-links";
 import RelationsLoading from "@/components/task-detail-page/relations/relations-loading";
 import TaskDetail from "@/components/task-detail-page/task-detail";
+import TaskInTrash from "@/components/task-detail-page/task-in-trash";
 import TaskNotFound from "@/components/task-detail-page/task-not-found";
 import { getErrorMessage, isGuid } from "@/lib/api/action-result";
 import { ApiError } from "@/lib/api/helper";
-import { serverCustomFields, serverStatuses, serverTasks } from "@/lib/api/server";
+import { serverCustomFields, serverStatuses, serverTasks, serverTrash } from "@/lib/api/server";
 import { groupStatusOptions, toStatusOption } from "@/lib/api/statuses";
 import { getReadOnlyProjectIds, markReadOnlyTasks } from "@/lib/api/workspace";
 
@@ -85,7 +86,8 @@ async function TaskData({ params }: { params: Promise<{ id: string }> }) {
   } catch (error) {
     // La API responde 404 tanto si no existe como si la persona no tiene acceso.
     if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {
-      return <TaskNotFound />;
+      const trashedTask = await serverTrash.get(id).catch(() => null);
+      return trashedTask ? <TaskInTrash task={trashedTask} /> : <TaskNotFound />;
     }
     return <ProjectsError message={getErrorMessage(error)} />;
   }

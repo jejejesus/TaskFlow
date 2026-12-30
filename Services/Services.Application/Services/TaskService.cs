@@ -226,7 +226,7 @@ public sealed class TaskService(
 
         var subtasks = await taskRepository.GetSubtasksAsync(
             taskId,
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         return await MapToResponseAsync(subtasks, cancellationToken);
     }
@@ -351,8 +351,10 @@ public sealed class TaskService(
             cancellationToken
         );
 
+        // Las de la papelera también, para que sigan en el proyecto de su tarea principal.
         var subtasks = await taskRepository.GetSubtasksAsync(
             taskId,
+            includeTrash: true,
             cancellationToken);
 
         if (parent is not null && parent.Id != task.ParentTaskId)
@@ -365,8 +367,9 @@ public sealed class TaskService(
 
             if (subtasks.Count > 0)
             {
-                throw new ValidationException(
-                    "Una tarea con subtareas no se puede convertir en subtarea.");
+                throw new ValidationException(subtasks.All(subtask => subtask.IsInTrash)
+                    ? "La tarea tiene subtareas en la papelera. Restáuralas o elimínalas definitivamente antes de convertirla en subtarea."
+                    : "Una tarea con subtareas no se puede convertir en subtarea.");
             }
 
             await EnsureHasRoomForSubtaskAsync(parent.Id, cancellationToken);
@@ -637,10 +640,10 @@ public sealed class TaskService(
     {
         var dependencies = dependencyRepository is null
             ? []
-            : await dependencyRepository.GetByTaskIdsAsync(taskIds, cancellationToken);
+            : await dependencyRepository.GetByTaskIdsAsync(taskIds, cancellationToken: cancellationToken);
         var links = linkRepository is null
             ? []
-            : await linkRepository.GetByTaskIdsAsync(taskIds, cancellationToken);
+            : await linkRepository.GetByTaskIdsAsync(taskIds, cancellationToken: cancellationToken);
 
         return dependencies
             .SelectMany(dependency => new[] { dependency.BlockingTask!, dependency.BlockedTask! })
@@ -660,89 +663,57 @@ public sealed class TaskService(
         IReadOnlyDictionary<TaskItem, TaskSnapshot> snapshots,
         CancellationToken cancellationToken)
     {
-        var moved = snapshots.Values.ToDictionary(snapshot => snapshot.TaskId);
-        bool IsSeparated(Guid first, Guid second) =>
-            moved.ContainsKey(first) != moved.ContainsKey(second);
-
-        // Cada relación, vista desde la tarea que se va y desde la que se queda.
-        var relations =
-            new List<(Guid MovedId, TaskField MovedField, TaskItem Other, TaskField OtherField)>();
+        var labels = snapshots.Values.ToDictionary(
+            snapshot => snapshot.TaskId,
+            snapshot => snapshot.Label);
+        var inTrash = snapshots.Keys
+            .Where(task => task.IsInTrash)
+            .Select(task => task.Id)
+            .ToHashSet();
+        var relations = await RelatedTasks.GetRelationsAsync(
+            dependencyRepository,
+            linkRepository,
+            labels.Keys,
+            cancellationToken);
 
         if (dependencyRepository is not null)
         {
-            var dependencies = (await dependencyRepository.GetByTaskIdsAsync(
-                    moved.Keys,
-                    cancellationToken))
-                .Where(item => IsSeparated(item.BlockingTaskId, item.BlockedTaskId))
-                .ToList();
-
-            relations.AddRange(dependencies.Select(item => moved.ContainsKey(item.BlockedTaskId)
-                ? (item.BlockedTaskId, TaskField.WaitsFor, item.BlockingTask!, TaskField.Blocks)
-                : (item.BlockingTaskId, TaskField.Blocks, item.BlockedTask!, TaskField.WaitsFor)));
-
-            await dependencyRepository.RemoveAsync(dependencies, cancellationToken);
+            await dependencyRepository.RemoveAsync(
+                relations.Select(relation => relation.Dependency).OfType<TaskDependency>().ToList(),
+                cancellationToken);
         }
 
         if (linkRepository is not null)
         {
-            var links = (await linkRepository.GetByTaskIdsAsync(moved.Keys, cancellationToken))
-                .Where(link => IsSeparated(link.TaskId, link.OtherTaskId))
-                .ToList();
-
-            relations.AddRange(links.Select(link =>
-            {
-                var movedId = moved.ContainsKey(link.TaskId) ? link.TaskId : link.OtherTaskId;
-                var other = link.GetOther(movedId);
-
-                return (movedId, link.GetField(movedId), other, link.GetField(other.Id));
-            }));
-
-            await linkRepository.RemoveAsync(links, cancellationToken);
+            await linkRepository.RemoveAsync(
+                relations.Select(relation => relation.Link).OfType<TaskLink>().ToList(),
+                cancellationToken);
         }
 
         if (historyRepository is not null)
         {
-            var entries = relations
-                .GroupBy(relation => relation.Other)
-                .Select(group =>
-                {
-                    var teamId = group.Key.Project?.TeamId;
-
-                    return TaskHistoryEntry.Create(
-                        group.Key.Id,
-                        userId,
-                        teamId,
-                        teamId,
-                        RemoveLabels(group.Select(relation =>
-                            (relation.OtherField, moved[relation.MovedId].Label))));
-                })
-                .ToList();
-
-            await historyRepository.AddAsync(entries, cancellationToken);
+            // Si la tarea estaba en la papelera, el historial de la otra ya dice que se quitó.
+            await historyRepository.AddAsync(
+                RelatedTasks.CreateHistoryEntries(
+                    userId,
+                    relations.Where(relation => !inTrash.Contains(relation.TaskId)),
+                    labels,
+                    added: false),
+                cancellationToken);
         }
 
         return new DetachedRelations(
             relations
-                .GroupBy(relation => relation.MovedId)
+                .Where(relation => !relation.Other.IsInTrash)
+                .GroupBy(relation => relation.TaskId)
                 .SelectMany(
-                    group => RemoveLabels(group.Select(relation =>
-                        (relation.MovedField, TaskSnapshot.GetLabel(relation.Other)))),
+                    group => RelatedTasks.CreateChanges(
+                        group.Select(relation =>
+                            (relation.Field, TaskSnapshot.GetLabel(relation.Other))),
+                        added: false),
                     (group, change) => (TaskId: group.Key, Change: change))
                 .ToLookup(item => item.TaskId, item => item.Change),
             relations.Select(relation => RelatedTask.Of(relation.Other)).ToList());
-    }
-
-    /// <summary>Un cambio por campo, con todas las tareas que se quitaron.</summary>
-    private static List<TaskFieldChange> RemoveLabels(
-        IEnumerable<(TaskField Field, string Label)> removed)
-    {
-        return removed
-            .GroupBy(item => item.Field, item => item.Label)
-            .Select(group => new TaskFieldChange(
-                group.Key,
-                string.Join(", ", group),
-                newValue: null))
-            .ToList();
     }
 
     /// <summary>Guarda lo que cambió desde que se tomaron los datos. Sin cambios, no guarda nada.</summary>
@@ -871,7 +842,7 @@ public sealed class TaskService(
 
         var (location, relatedTasks) = await taskRepository.RunExclusiveAsync(
             GetTaskIds(taskId),
-            () => DeleteLockedAsync(userId, taskId, cancellationToken),
+            () => MoveToTrashAsync(userId, taskId, cancellationToken),
             cancellationToken);
 
         await NotifyChangedAsync(userId, taskId, location);
@@ -879,7 +850,7 @@ public sealed class TaskService(
     }
 
     /// <summary>Devuelve dónde estaba la tarea y las que se relacionaban con ella.</summary>
-    private async Task<(TaskLocation Location, IReadOnlyList<RelatedTask> RelatedTasks)> DeleteLockedAsync(
+    private async Task<(TaskLocation Location, IReadOnlyList<RelatedTask> RelatedTasks)> MoveToTrashAsync(
         Guid userId,
         Guid taskId,
         CancellationToken cancellationToken)
@@ -898,15 +869,14 @@ public sealed class TaskService(
 
         var teamIdForDelete = task.Project?.TeamId;
         var location = GetLocation(task, teamIdForDelete);
-        var counts = await taskRepository.GetSubtaskCountsAsync(
-            [taskId],
-            cancellationToken);
-        var subtaskCount = counts.GetValueOrDefault(taskId).Total;
-        var message = subtaskCount switch
+        var subtasks = await taskRepository.GetSubtasksAsync(
+            taskId,
+            cancellationToken: cancellationToken);
+        var message = subtasks.Count switch
         {
             0 => $"Eliminó la tarea '{task.Title.Value}'.",
             1 => $"Eliminó la tarea '{task.Title.Value}' y su subtarea.",
-            _ => $"Eliminó la tarea '{task.Title.Value}' y sus {subtaskCount} subtareas."
+            _ => $"Eliminó la tarea '{task.Title.Value}' y sus {subtasks.Count} subtareas."
         };
 
         await RecordActivityAsync(
@@ -927,15 +897,29 @@ public sealed class TaskService(
             teamIdForDelete,
             cancellationToken);
 
-        var subtasks = await taskRepository.GetSubtasksAsync(taskId, cancellationToken);
-        var dependencies = await DetachAsync(
-            userId,
-            subtasks.Prepend(task).ToDictionary(item => item, TaskSnapshot.Of),
+        // Sus dependencias y vínculos se conservan para cuando se restaure, pero dejan de verse en
+        // las otras tareas.
+        var labels = subtasks.Prepend(task).ToDictionary(item => item.Id, TaskSnapshot.GetLabel);
+        var relations = await RelatedTasks.GetRelationsAsync(
+            dependencyRepository,
+            linkRepository,
+            labels.Keys,
             cancellationToken);
 
-        await taskRepository.DeleteAsync(task, cancellationToken);
+        if (historyRepository is not null)
+        {
+            await historyRepository.AddAsync(
+                RelatedTasks.CreateHistoryEntries(userId, relations, labels, added: false),
+                cancellationToken);
+        }
 
-        return (location, dependencies.RelatedTasks);
+        task.MoveToTrash(userId, DateTimeOffset.UtcNow, subtasks);
+
+        await taskRepository.UpdateAsync(task, cancellationToken);
+
+        return (
+            location,
+            relations.Select(relation => RelatedTask.Of(relation.Other)).ToList());
     }
 
     public async Task<PagedResponse<TaskResponse>> GetAllAsync(

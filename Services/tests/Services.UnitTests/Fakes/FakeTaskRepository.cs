@@ -22,12 +22,12 @@ public sealed class FakeTaskRepository : ITaskRepository
     public Task<T> RunExclusiveAsync<T>(IReadOnlyCollection<Guid> taskIds, Func<Task<T>> action, CancellationToken cancellationToken = default)
         => action();
 
-    public Task<IReadOnlyList<TaskItem>> GetSubtasksAsync(Guid parentTaskId, CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<TaskItem>>(Tasks.Where(t => t.ParentTaskId == parentTaskId).ToList());
+    public Task<IReadOnlyList<TaskItem>> GetSubtasksAsync(Guid parentTaskId, bool includeTrash = false, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<TaskItem>>(Tasks.Where(t => t.ParentTaskId == parentTaskId && (includeTrash || !t.IsInTrash)).ToList());
 
     public Task<IReadOnlyDictionary<Guid, SubtaskCounts>> GetSubtaskCountsAsync(IReadOnlyCollection<Guid> taskIds, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyDictionary<Guid, SubtaskCounts>>(Tasks
-            .Where(t => t.ParentTaskId is Guid id && taskIds.Contains(id))
+            .Where(t => !t.IsInTrash && t.ParentTaskId is Guid id && taskIds.Contains(id))
             .GroupBy(t => t.ParentTaskId!.Value)
             .ToDictionary(
                 group => group.Key,
@@ -46,7 +46,7 @@ public sealed class FakeTaskRepository : ITaskRepository
         => Task.FromResult<IReadOnlyList<TaskItem>>(Tasks.Where(t => t.UserId == userId).ToList());
 
     public Task<TaskItem?> GetByIdAsync(Guid taskId, Guid userId, CancellationToken cancellationToken = default)
-        => Task.FromResult(Tasks.FirstOrDefault(t => t.Id == taskId && (t.UserId == userId || TeamUserIds.Contains(userId))));
+        => Task.FromResult(Tasks.FirstOrDefault(t => !t.IsInTrash && t.Id == taskId && (t.UserId == userId || TeamUserIds.Contains(userId))));
 
     /// <summary>Rol de cada persona del equipo. Sin rol, la tarea es personal.</summary>
     public Dictionary<Guid, TeamRole> TeamRoles { get; } = new();

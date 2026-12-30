@@ -49,6 +49,7 @@ public sealed class ProjectStatusRepository(
         CancellationToken cancellationToken = default)
     {
         return await dbContext.Tasks
+            .IgnoreQueryFilters()
             .Where(task => task.StatusId == statusId)
             .Select(task => task.Id)
             .ToListAsync(cancellationToken);
@@ -86,6 +87,7 @@ public sealed class ProjectStatusRepository(
             var reopens = target.Group != TaskCurrentStatus.Done;
 
             await dbContext.Tasks
+                .IgnoreQueryFilters()
                 .Where(task => task.StatusId == status.Id)
                 .ExecuteUpdateAsync(
                     setters => setters

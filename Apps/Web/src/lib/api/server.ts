@@ -67,6 +67,7 @@ import type {
   UpdateChecklistRequest,
 } from "./checklists";
 import type { TaskLinkResponse, TaskLinkType } from "./links";
+import { buildTrashQuery, type GetTrashQuery, type TrashedTaskResponse } from "./trash";
 import { fetchServerApi } from "./fetch-server";
 
 function apiBaseUrl(): string {
@@ -163,8 +164,25 @@ export const serverTasks = {
       body: JSON.stringify(request),
     });
   },
+  /** La mueve a la papelera, junto con sus subtareas. */
   remove(id: string) {
     return serverApiFetch<void>(`/tasks/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+};
+
+export const serverTrash = {
+  list(query: GetTrashQuery = {}) {
+    return serverApiFetch<PagedResponse<TrashedTaskResponse>>(`/trash${buildTrashQuery(query)}`);
+  },
+  get(id: string) {
+    return serverApiFetch<TrashedTaskResponse>(`/trash/${encodeURIComponent(id)}`);
+  },
+  restore(id: string) {
+    return serverApiFetch<void>(`/trash/${encodeURIComponent(id)}/restore`, { method: "POST" });
+  },
+  /** La elimina definitivamente. */
+  remove(id: string) {
+    return serverApiFetch<void>(`/trash/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
 };
 
@@ -387,8 +405,12 @@ export const serverProjects = {
       body: JSON.stringify({ status }),
     });
   },
-  remove(id: string) {
-    return serverApiFetch<void>(`/projects/${encodeURIComponent(id)}`, { method: "DELETE" });
+  /** Con `includeTrash`, también se eliminan sus tareas que están en la papelera. */
+  remove(id: string, includeTrash: boolean) {
+    return serverApiFetch<void>(
+      `/projects/${encodeURIComponent(id)}?includeTrash=${includeTrash}`,
+      { method: "DELETE" },
+    );
   },
 };
 
