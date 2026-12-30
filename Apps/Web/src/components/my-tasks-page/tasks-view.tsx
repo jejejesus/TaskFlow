@@ -8,6 +8,7 @@ import ListFilter from "@/components/my-tasks-page/list-filter";
 import TasksList from "@/components/my-tasks-page/section-tasks-list";
 import TasksKanban from "@/components/my-tasks-page/section-tasks-kanban";
 import TaskFormDrawer from "@/components/my-tasks-page/task-form-drawer";
+import { QuickCreateDefaults } from "@/components/quick-create/quick-create-provider";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProjectLists } from "@/hooks/use-project-lists";
@@ -99,6 +100,7 @@ export default function ViewTasks({
   }
 
   const canCreate = !project?.readOnly;
+  const newTaskListId = list === WITHOUT_LIST ? undefined : list;
   const viewProps = {
     canCreate,
     projectId: project?.id,
@@ -170,13 +172,21 @@ export default function ViewTasks({
           {...viewProps}
         />
       </TabsContent>
+      {canCreate && (
+        <QuickCreateDefaults
+          projectId={project?.id}
+          projectName={project?.name}
+          listId={newTaskListId}
+          assignToMe={onlyMine}
+        />
+      )}
       <TaskFormDrawer
         open={formOpen}
         onOpenChange={setFormOpen}
         task={editingTask}
         defaultProject={project}
         assignToMe={onlyMine}
-        defaultListId={list === WITHOUT_LIST ? undefined : list}
+        defaultListId={newTaskListId}
         onSaved={reload}
       />
     </Tabs>

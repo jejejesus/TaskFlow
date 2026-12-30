@@ -139,7 +139,7 @@ Es la base de todos los demás módulos: tableros, sprints, Gantt, paneles y met
 
 - [x] Vista detallada de tarea con su propia dirección para compartir.
 - [x] Sección "Asignadas a mí".
-- [ ] Creación rápida desde cualquier página.
+- [x] Creación rápida desde cualquier página.
 - [ ] Edición en línea y acciones masivas.
 - [ ] Tareas recurrentes.
 - [ ] Plantillas de tareas y proyectos.

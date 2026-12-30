@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { listProjectsForTask, saveTask } from "@/actions/tasks-actions";
 import DatePicker from "@/components/date-picker";
 import { StatusLabel } from "@/components/status-label";
@@ -34,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { useCustomFields, useMovePreview } from "@/hooks/use-custom-fields";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -88,7 +91,8 @@ export default function TaskFormDrawer({
   parent?: ParentTask;
   /** Una tarea nueva empieza asignada a la persona, para que aparezca entre las suyas. */
   assignToMe?: boolean;
-  onSaved: () => void;
+  /** Con "Crear otra", se llama por cada tarea y el formulario sigue abierto. */
+  onSaved: (task: TaskResponse) => void;
 }) {
   const isMobile = useIsMobile();
   const formKey = useOpenKey(open);
@@ -105,7 +109,7 @@ export default function TaskFormDrawer({
       }}
       swipeDirection={isMobile ? "down" : "right"}
     >
-      <DrawerContent>
+      <DrawerContent initialFocus={task ? undefined : getTitleInput}>
         <DrawerHeader>
           <DrawerTitle>{task ? `Editar ${noun}` : `Nueva ${noun}`}</DrawerTitle>
           <DrawerDescription>
@@ -114,7 +118,7 @@ export default function TaskFormDrawer({
               : `Completa los datos para crear una nueva ${noun}.`}
           </DrawerDescription>
         </DrawerHeader>
-        <TaskForm
+        <TaskFormSession
           key={formKey}
           task={task}
           defaultProject={defaultProject}
@@ -123,13 +127,56 @@ export default function TaskFormDrawer({
           assignToMe={assignToMe && !task}
           saving={saving}
           onSavingChange={setSaving}
-          onSaved={() => {
-            onOpenChange(false);
-            onSaved();
-          }}
+          onClose={() => onOpenChange(false)}
+          onSaved={onSaved}
         />
       </DrawerContent>
     </Drawer>
+  );
+}
+
+type TaskFormProps = {
+  task: TaskResponse | null;
+  defaultProject?: Pick<ProjectResponse, "id" | "name">;
+  /** Lista de `defaultProject` con la que empieza una tarea nueva. */
+  defaultListId?: string;
+  parent: ParentTask | null;
+  assignToMe: boolean;
+  saving: boolean;
+  onSavingChange: (saving: boolean) => void;
+  onClose: () => void;
+  onSaved: (task: TaskResponse) => void;
+};
+
+/** Lo que pasa mientras el drawer está abierto. Con "Crear otra", son varios formularios. */
+function TaskFormSession({ onSaved, ...props }: TaskFormProps) {
+  const { task, parent, onClose } = props;
+  const [another, setAnother] = useState(false);
+  const [created, setCreated] = useState<TaskResponse | null>(null);
+  const canCreateAnother = !task && !parent;
+
+  useEffect(() => {
+    if (created) getTitleInput()?.focus();
+  }, [created]);
+
+  return (
+    <TaskForm
+      key={created?.id}
+      {...props}
+      {...(created && {
+        defaultProject: created.projectId
+          ? { id: created.projectId, name: created.projectName ?? "Proyecto actual" }
+          : undefined,
+        defaultListId: created.listId ?? undefined,
+      })}
+      created={created}
+      another={canCreateAnother ? { value: another, onValueChange: setAnother } : undefined}
+      onSaved={(saved) => {
+        if (canCreateAnother && another) setCreated(saved);
+        else onClose();
+        onSaved(saved);
+      }}
+    />
   );
 }
 
@@ -141,18 +188,17 @@ function TaskForm({
   assignToMe,
   saving,
   onSavingChange,
+  created,
+  another,
+  onClose,
   onSaved,
-}: {
-  task: TaskResponse | null;
-  defaultProject?: Pick<ProjectResponse, "id" | "name">;
-  /** Lista de `defaultProject` con la que empieza una tarea nueva. */
-  defaultListId?: string;
-  parent: ParentTask | null;
-  assignToMe: boolean;
-  saving: boolean;
-  onSavingChange: (saving: boolean) => void;
-  onSaved: () => void;
+}: TaskFormProps & {
+  /** La que se acaba de crear en este mismo drawer. */
+  created: TaskResponse | null;
+  /** Opción "Crear otra". Falta donde no se ofrece. */
+  another?: { value: boolean; onValueChange: (value: boolean) => void };
 }) {
+  const router = useRouter();
   const source = task ?? parent;
   const initialProject = source
     ? source.projectId
@@ -345,17 +391,32 @@ function TaskForm({
         setError(result.error);
         return;
       }
-      toast.add({
-        title: `${parent ? "Subtarea" : "Tarea"} ${task ? "actualizada" : "creada"}`,
-        description: result.data.title,
-        type: "success",
-      });
-      onSaved();
+      // Si el drawer sigue abierto taparía el aviso, así que la confirmación va en el formulario.
+      if (!another?.value) notifySaved(result.data);
+      onSaved(result.data);
     } catch {
       setError("No se pudo conectar con el servidor.");
     } finally {
       onSavingChange(false);
     }
+  }
+
+  function notifySaved(saved: TaskResponse) {
+    const id = toast.add({
+      title: `${parent ? "Subtarea" : "Tarea"} ${task ? "actualizada" : "creada"}`,
+      description: saved.title,
+      type: "success",
+      actionProps:
+        task || parent
+          ? undefined
+          : {
+              children: "Ver tarea",
+              onClick: () => {
+                toast.close(id);
+                router.push(`/tasks/${saved.id}`);
+              },
+            },
+    });
   }
 
   return (
@@ -366,6 +427,18 @@ function TaskForm({
             <Alert variant="destructive" role="alert">
               <AlertTitle>No se pudo guardar la tarea</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          {created && (
+            <Alert role="status">
+              <AlertTitle>Tarea creada</AlertTitle>
+              <AlertDescription>
+                <span className="wrap-anywhere">{created.title}</span>{" "}
+                <Link href={`/tasks/${created.id}`} onClick={onClose}>
+                  Ver tarea
+                </Link>
+              </AlertDescription>
             </Alert>
           )}
 
@@ -610,7 +683,18 @@ function TaskForm({
         </FieldGroup>
       </div>
 
-      <DrawerFooter className="flex-row justify-end">
+      <DrawerFooter className="flex-row items-center justify-end">
+        {another && (
+          <Field orientation="horizontal" className="mr-auto w-auto">
+            <Switch
+              id="task-create-another"
+              checked={another.value}
+              onCheckedChange={another.onValueChange}
+              disabled={saving}
+            />
+            <FieldLabel htmlFor="task-create-another">Crear otra</FieldLabel>
+          </Field>
+        )}
         <DrawerClose render={<Button type="button" variant="outline" disabled={saving} />}>
           Cancelar
         </DrawerClose>
@@ -636,6 +720,10 @@ function TaskForm({
       )}
     </form>
   );
+}
+
+function getTitleInput() {
+  return document.getElementById("task-title");
 }
 
 /** El proyecto y la lista de una subtarea son los de su tarea principal. */
